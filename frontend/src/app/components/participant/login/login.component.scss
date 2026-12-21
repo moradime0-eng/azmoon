@@ -1,0 +1,662 @@
+// ============================================
+// Variables
+// ============================================
+$primary:        #667eea;
+$primary-dark:   #4f5fcf;
+$primary-light:  #8b9cf7;
+$accent:         #764ba2;
+$accent-light:   #9b6fc2;
+$primary-bg:     rgba(102, 126, 234, 0.07);
+$success:        #10b981;
+$text-primary:   #0f172a;
+$text-secondary: #475569;
+$text-muted:     #94a3b8;
+$border:         #e2e8f0;
+$bg-page:        #f8fafc;
+$shadow-lg:      0 20px 60px rgba(0, 0, 0, 0.08);
+$shadow-primary: 0 8px 30px rgba(102, 126, 234, 0.28);
+$radius-sm:      10px;
+$radius-md:      16px;
+$radius-lg:      24px;
+$radius-xl:      28px;
+$ease-out:       cubic-bezier(0.4, 0, 0.2, 1);
+$ease-spring:    cubic-bezier(0.34, 1.56, 0.64, 1);
+
+// ============================================
+// Page
+// ============================================
+.auth-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+  background: $bg-page;
+  background-image:
+    radial-gradient(ellipse at 15% 50%, rgba($primary, 0.05) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 20%, rgba($accent, 0.05) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 95%, rgba($primary, 0.04) 0%, transparent 50%);
+}
+
+// ============================================
+// Background Decorations
+// ============================================
+.bg-decoration {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bg-circle {
+  position: absolute;
+  border-radius: 50%;
+
+  &-1 {
+    width: 380px;
+    height: 380px;
+    top: -80px;
+    left: -80px;
+    background: radial-gradient(circle, rgba($primary, 0.07) 0%, transparent 70%);
+    animation: drift 22s ease-in-out infinite;
+  }
+
+  &-2 {
+    width: 280px;
+    height: 280px;
+    bottom: -40px;
+    right: -40px;
+    background: radial-gradient(circle, rgba($accent, 0.06) 0%, transparent 70%);
+    animation: drift 18s ease-in-out infinite reverse;
+  }
+
+  &-3 {
+    width: 180px;
+    height: 180px;
+    top: 55%;
+    left: 65%;
+    background: radial-gradient(circle, rgba($primary-light, 0.05) 0%, transparent 70%);
+    animation: drift 14s ease-in-out infinite 4s;
+  }
+}
+
+.bg-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba($primary, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba($primary, 0.025) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, black 20%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 20%, transparent 75%);
+}
+
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%       { transform: translate(20px, -15px) scale(1.04); }
+  66%       { transform: translate(-15px, 12px) scale(0.97); }
+}
+
+// ============================================
+// Card Wrapper
+// ============================================
+.auth-card-wrapper {
+  width: 100%;
+  max-width: 440px;
+  position: relative;
+  z-index: 1;
+  animation: wrapperEnter 0.6s $ease-spring both;
+}
+
+@keyframes wrapperEnter {
+  from { opacity: 0; transform: translateY(28px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+
+// ============================================
+// Card
+// ============================================
+.auth-card {
+  border-radius: $radius-xl !important;
+  padding: 40px 36px 32px !important;
+  box-shadow: $shadow-lg !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  position: relative;
+  overflow: visible !important;
+
+  // Gradient top accent
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 55%;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, $primary, $accent, transparent);
+    border-radius: 0 0 4px 4px;
+    opacity: 0.75;
+  }
+}
+
+// ============================================
+// Header
+// ============================================
+.auth-header {
+  text-align: center;
+  margin-bottom: 22px;
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: $text-primary;
+    letter-spacing: -0.3px;
+    line-height: 1.3;
+    font-family: 'Vazirmatn';
+  }
+
+  .subtitle {
+    margin: 0;
+    color: $text-secondary;
+    font-size: 0.9rem;
+    font-weight: 400;
+  }
+}
+
+// ============================================
+// Logo
+// ============================================
+.logo-container {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  margin: 0 auto 18px;
+}
+
+.logo {
+  width: 74px;
+  height: 74px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, $primary 0%, $accent 100%);
+  box-shadow: $shadow-primary;
+  position: relative;
+  z-index: 1;
+  transition: transform 0.3s $ease-out;
+
+  &:hover {
+    transform: scale(1.06) rotate(-3deg);
+  }
+
+  mat-icon {
+    color: #fff;
+    font-size: 34px;
+    width: 34px;
+    height: 34px;
+  }
+}
+
+.logo-ring {
+  position: absolute;
+  inset: -5px;
+  border-radius: 27px;
+  border: 2px solid rgba($primary, 0.18);
+  animation: ringPulse 2.5s ease-in-out infinite;
+}
+
+@keyframes ringPulse {
+  0%, 100% { transform: scale(1);    opacity: 0.6; }
+  50%       { transform: scale(1.09); opacity: 0; }
+}
+
+// ============================================
+// Info Banner
+// ============================================
+.info-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: $primary-bg;
+  border: 1px solid rgba($primary, 0.12);
+  border-radius: $radius-sm;
+  margin-bottom: 22px;
+  color: $primary-dark;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.5;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    opacity: 0.8;
+  }
+}
+
+// ============================================
+// Form
+// ============================================
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-wrapper {
+  width: 100%;
+}
+
+.full-width {
+  width: 100%;
+}
+
+// ============================================
+// Custom Field Overrides
+// ============================================
+.custom-field {
+  .field-icon {
+    color: $text-muted;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    margin-left: 4px;
+    transition: color 0.2s $ease-out;
+  }
+}
+
+::ng-deep .auth-card {
+
+  // Outline border default
+  .custom-field {
+    .mdc-notched-outline__leading,
+    .mdc-notched-outline__notch,
+    .mdc-notched-outline__trailing {
+      border-color: $border !important;
+      transition: border-color 0.2s $ease-out;
+    }
+
+    // Rounded corners
+    .mdc-notched-outline__leading {
+      border-radius: $radius-sm 0 0 $radius-sm !important;
+      width: $radius-sm !important;
+    }
+
+    .mdc-notched-outline__trailing {
+      border-radius: 0 $radius-sm $radius-sm 0 !important;
+    }
+
+    .mdc-text-field--outlined {
+      border-radius: $radius-sm !important;
+    }
+
+    // Focus state
+    &.mat-focused {
+      .mdc-notched-outline__leading,
+      .mdc-notched-outline__notch,
+      .mdc-notched-outline__trailing {
+        border-color: $primary !important;
+        border-width: 2px !important;
+      }
+
+      .field-icon {
+        color: $primary;
+      }
+    }
+
+    // Hint & error typography
+    .mat-mdc-form-field-hint {
+      font-size: 0.73rem;
+      color: $text-muted;
+    }
+
+    .mat-mdc-form-field-error {
+      font-size: 0.76rem;
+      font-weight: 500;
+    }
+
+    .mat-mdc-form-field-subscript-wrapper {
+      margin-top: 4px;
+    }
+
+    // Input text
+    .mat-mdc-input-element {
+      font-size: 0.95rem;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+
+      &::placeholder {
+        color: $text-muted;
+        font-weight: 400;
+        letter-spacing: 0;
+      }
+    }
+
+    // Label
+    .mdc-floating-label {
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+  }
+}
+
+// ============================================
+// Submit Button
+// ============================================
+.submit-btn {
+  width: 100%;
+  height: 52px;
+  margin-top: 14px;
+  border: none;
+  border-radius: $radius-sm;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, $primary 0%, $accent 100%);
+  color: #fff;
+  box-shadow: 0 4px 18px rgba($primary, 0.32);
+  transition: all 0.28s $ease-out;
+
+  &:hover:not([disabled]) {
+    box-shadow: 0 8px 28px rgba($primary, 0.42);
+    transform: translateY(-2px);
+  }
+
+  &:active:not([disabled]) {
+    transform: translateY(0);
+    box-shadow: 0 3px 12px rgba($primary, 0.28);
+  }
+
+  &[disabled] {
+    opacity: 0.52;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  &.loading {
+    pointer-events: none;
+  }
+}
+
+.btn-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  span {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+}
+
+.btn-spinner {
+  ::ng-deep circle {
+    stroke: #fff !important;
+  }
+}
+
+// Shimmer sweep on hover
+.btn-shimmer {
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.18) 50%,
+    transparent 100%
+  );
+  transition: left 0.65s ease;
+  pointer-events: none;
+}
+
+.submit-btn:hover:not([disabled]) .btn-shimmer {
+  left: 100%;
+}
+
+// ============================================
+// Footer
+// ============================================
+.auth-footer {
+  margin-top: 26px;
+}
+
+.divider-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.divider-line {
+  flex: 1;
+  height: 1px;
+  background: $border;
+}
+
+.divider-text {
+  color: $text-muted;
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+// Admin button
+.admin-btn {
+  width: 100%;
+  background: transparent;
+  border: 1.5px solid $border;
+  border-radius: $radius-md;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.25s $ease-out;
+  overflow: hidden;
+
+  &:hover {
+    border-color: rgba($primary, 0.35);
+    background: $primary-bg;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba($primary, 0.1);
+
+    .admin-icon-wrap {
+      background: linear-gradient(135deg, $primary 0%, $accent 100%);
+
+      mat-icon { color: #fff; }
+    }
+
+    .admin-title  { color: $primary-dark; }
+    .admin-arrow  { color: $primary; opacity: 1; }
+  }
+
+  &:active {
+    transform: translateY(0);
+    box-shadow: none;
+  }
+}
+
+.admin-btn-inner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+}
+
+.admin-icon-wrap {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba($primary, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.25s $ease-out;
+
+  mat-icon {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+    color: $primary;
+    transition: color 0.25s $ease-out;
+  }
+}
+
+.admin-btn-text {
+  flex: 1;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-title {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: $text-primary;
+  transition: color 0.25s $ease-out;
+  line-height: 1.3;
+}
+
+.admin-sub {
+  display: block;
+  font-size: 0.75rem;
+  color: $text-muted;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.admin-arrow {
+  color: $text-muted;
+  opacity: 0.5;
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  transition: all 0.25s $ease-out;
+  flex-shrink: 0;
+}
+
+// ============================================
+// Security Badge
+// ============================================
+.security-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 20px;
+  color: $text-muted;
+  font-size: 0.73rem;
+  font-weight: 400;
+  opacity: 0.65;
+
+  mat-icon {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    color: $success;
+  }
+}
+
+// ============================================
+// Responsive
+// ============================================
+@media (max-width: 480px) {
+  .auth-page {
+    padding: 16px;
+    align-items: flex-start;
+    padding-top: 8vh;
+  }
+
+  .auth-card {
+    padding: 32px 22px 26px !important;
+    border-radius: $radius-lg !important;
+  }
+
+  .auth-header h1 {
+    font-size: 1.35rem;
+  }
+
+  .logo-container {
+    width: 62px;
+    height: 62px;
+    margin-bottom: 14px;
+  }
+
+  .logo {
+    width: 62px;
+    height: 62px;
+    border-radius: 18px;
+
+    mat-icon {
+      font-size: 28px;
+      width: 28px;
+      height: 28px;
+    }
+  }
+
+  .logo-ring {
+    border-radius: 23px;
+  }
+
+  .submit-btn {
+    height: 48px;
+  }
+
+  .info-banner {
+    font-size: 0.78rem;
+    padding: 9px 12px;
+  }
+
+  .bg-circle-1 { width: 220px; height: 220px; }
+  .bg-circle-2 { width: 180px; height: 180px; }
+  .bg-circle-3 { display: none; }
+}
+
+@media (max-width: 360px) {
+  .auth-card {
+    padding: 28px 18px 22px !important;
+  }
+
+  .auth-header h1 { font-size: 1.2rem; }
+
+  .admin-btn-inner { padding: 12px 14px; }
+}
+
+// ============================================
+// Accessibility
+// ============================================
+@media (prefers-reduced-motion: reduce) {
+  .bg-circle    { animation: none !important; }
+  .logo-ring    { animation: none !important; }
+  .auth-card-wrapper { animation: none !important; }
+  .submit-btn   { transition: none !important; }
+  .admin-btn    { transition: none !important; }
+  .btn-shimmer  { display: none; }
+}

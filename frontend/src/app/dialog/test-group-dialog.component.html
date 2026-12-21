@@ -1,0 +1,106 @@
+<div class="dialog-wrapper">
+
+  <!-- Header -->
+  <div class="dialog-header">
+    <div class="header-icon-wrap">
+      <mat-icon>{{ isEditMode ? 'edit' : 'create_new_folder' }}</mat-icon>
+    </div>
+    <div class="header-text">
+      <h2>{{ isEditMode ? 'ویرایش گروه آزمون' : 'ساخت گروه جدید' }}</h2>
+      <p>{{ isEditMode ? 'اطلاعات گروه را ویرایش کنید' : 'گروه جدیدی برای دسته‌بندی آزمون‌ها بسازید' }}</p>
+    </div>
+    <button mat-icon-button class="close-btn" (click)="onCancel()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- Body -->
+  <div class="dialog-body">
+    <form [formGroup]="form">
+
+      <!-- نام گروه -->
+      <div class="field-block">
+        <label class="field-label">
+          <mat-icon>label</mat-icon>
+          نام گروه
+          <span class="req">*</span>
+        </label>
+        <mat-form-field appearance="outline" class="w100">
+          <input
+            matInput
+            formControlName="name"
+            placeholder="مثال: گروه آزمون‌های ریاضی ترم اول"
+          />
+          <mat-error *ngIf="form.get('name')?.hasError('required')">نام گروه الزامی است</mat-error>
+          <mat-error *ngIf="form.get('name')?.hasError('minlength')">حداقل ۲ کاراکتر</mat-error>
+        </mat-form-field>
+      </div>
+
+      <!-- سازمان -->
+      <div class="field-block">
+        <label class="field-label">
+          <mat-icon>business</mat-icon>
+          سازمان
+          <span class="req">*</span>
+        </label>
+        <mat-form-field appearance="outline" class="w100">
+          <input
+            matInput
+            formControlName="organization"
+            placeholder="مثال: دانشگاه تهران"
+          />
+          <mat-error *ngIf="form.get('organization')?.hasError('required')">نام سازمان الزامی است</mat-error>
+        </mat-form-field>
+      </div>
+
+
+
+      <!-- Toggles -->
+      <div class="toggles-wrap">
+        <div class="toggle-item">
+          <div class="toggle-left">
+            <div class="t-icon" style="background:#fffbeb; color:#f59e0b">
+              <mat-icon>lock</mat-icon>
+            </div>
+            <div class="t-text">
+              <span class="t-title">ثبت‌نام انحصاری</span>
+              <span class="t-desc">فقط اعضای این گروه می‌توانند شرکت کنند</span>
+            </div>
+          </div>
+          <mat-slide-toggle formControlName="exclusiveRegistration" color="primary"></mat-slide-toggle>
+        </div>
+
+        <div class="toggle-item">
+          <div class="toggle-left">
+            <div class="t-icon" style="background:#ecfdf5; color:#10b981">
+              <mat-icon>power_settings_new</mat-icon>
+            </div>
+            <div class="t-text">
+              <span class="t-title">فعال</span>
+              <span class="t-desc">گروه در لیست انتخاب نمایش داده شود</span>
+            </div>
+          </div>
+          <mat-slide-toggle formControlName="isActive" color="primary"></mat-slide-toggle>
+        </div>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- Footer -->
+  <div class="dialog-footer">
+    <button class="btn-cancel" (click)="onCancel()" type="button">
+      انصراف
+    </button>
+    <button
+      class="btn-submit"
+      (click)="onSubmit()"
+      [disabled]="form.invalid"
+      type="button"
+    >
+      <mat-icon>{{ isEditMode ? 'save' : 'add_circle' }}</mat-icon>
+      {{ isEditMode ? 'ذخیره تغییرات' : 'ساخت گروه' }}
+    </button>
+  </div>
+
+</div>

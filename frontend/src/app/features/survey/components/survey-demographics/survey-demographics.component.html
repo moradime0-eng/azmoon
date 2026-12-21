@@ -1,0 +1,66 @@
+<div class="demo" dir="rtl">
+  <div class="demo__container">
+    <div class="demo__header">
+      <h1 class="demo__title">{{ title }}</h1>
+      <p class="demo__intro" *ngIf="introText">{{ introText }}</p>
+
+      <div class="demo__progress-bar">
+        <div
+          class="demo__progress-fill"
+          [style.width.%]="(completedCount() / totalFields()) * 100"
+        ></div>
+      </div>
+      <p class="demo__hint">
+        {{ completedCount() }} از {{ totalFields() }} مورد تکمیل شده
+      </p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="section" *ngFor="let s of sections; trackBy: trackBySection">
+        <h3 class="section__title">{{ s.title }}</h3>
+
+        <div class="field" *ngFor="let f of s.fields; trackBy: trackByField">
+          <label class="field__label">
+            {{ f.label }}
+            <span class="field__req" *ngIf="f.required">*</span>
+          </label>
+
+          <div class="field__options">
+            <button
+              type="button"
+              class="chip"
+              *ngFor="let o of f.options; trackBy: trackByOption"
+              [class.chip--selected]="isSelected(f.key, o.value)"
+              (click)="selectOption(f.key, o.value)"
+            >
+              {{ o.label }}
+            </button>
+          </div>
+
+          <p
+            class="field__error"
+            *ngIf="form.get(f.key)?.touched && form.get(f.key)?.invalid"
+          >
+            این فیلد الزامی است
+          </p>
+        </div>
+      </div>
+
+      <div class="demo__footer">
+        <button type="submit" class="btn-submit" [disabled]="form.invalid">
+          {{ buttonText }}
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <path d="M19 12H5M12 5l-7 7 7 7" />
+          </svg>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

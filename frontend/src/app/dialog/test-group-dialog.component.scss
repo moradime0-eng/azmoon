@@ -1,0 +1,343 @@
+$primary: #6366f1;
+$primary-50: #eef2ff;
+$slate-100: #f1f5f9;
+$slate-200: #e2e8f0;
+$slate-400: #94a3b8;
+$slate-500: #64748b;
+$slate-600: #475569;
+$slate-700: #334155;
+$slate-800: #1e293b;
+$red: #ef4444;
+$font: 'Vazirmatn', Tahoma, sans-serif;
+
+:host {
+  direction: rtl;
+  font-family: $font;
+}
+
+// ── Wrapper ──────────────────────────────────────────────
+.dialog-wrapper {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 90vh;
+  background: #fff;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+// ── Header ───────────────────────────────────────────────
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 24px 18px;
+  background: linear-gradient(135deg, #f8faff, #f0f3ff);
+  border-bottom: 1px solid #e8eaf6;
+  flex-shrink: 0;
+
+  .header-icon-wrap {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, $primary, #818cf8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba($primary, 0.3);
+
+    mat-icon {
+      font-size: 22px;
+      width: 22px;
+      height: 22px;
+    }
+  }
+
+  .header-text {
+    flex: 1;
+    min-width: 0;
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: $slate-800;
+      font-family: $font;
+    }
+
+    p {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: $slate-400;
+      font-family: $font;
+    }
+  }
+
+  .close-btn {
+    color: $slate-400;
+    border-radius: 10px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+
+    &:hover {
+      background: #fef2f2;
+      color: $red;
+    }
+  }
+}
+
+// ── Body ─────────────────────────────────────────────────
+.dialog-body {
+  padding: 24px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+// ── Field Block ──────────────────────────────────────────
+.field-block {
+  margin-bottom: 18px;
+}
+
+.field-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 18px;
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.field-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: $slate-600;
+  margin-bottom: 7px;
+  font-family: $font;
+
+  mat-icon {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+    color: $primary;
+  }
+
+  .req {
+    color: $red;
+    font-weight: 800;
+    font-size: 13px;
+  }
+
+  .opt {
+    font-size: 10px;
+    font-weight: 600;
+    color: $slate-400;
+    background: $slate-100;
+    padding: 2px 7px;
+    border-radius: 99px;
+    margin-right: 2px;
+  }
+}
+
+.w100 { width: 100%; }
+
+// ── Toggles ──────────────────────────────────────────────
+.toggles-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.toggle-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fafbfc;
+  border: 1.5px solid $slate-200;
+  transition: all 0.2s;
+
+  &:hover {
+    border-color: #c7d2fe;
+    background: #f8f9ff;
+  }
+
+  .toggle-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .t-icon {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    mat-icon {
+      font-size: 19px;
+      width: 19px;
+      height: 19px;
+    }
+  }
+
+  .t-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .t-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: $slate-700;
+    font-family: $font;
+  }
+
+  .t-desc {
+    font-size: 11.5px;
+    color: $slate-400;
+    font-family: $font;
+  }
+}
+
+// ── Footer ───────────────────────────────────────────────
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid $slate-200;
+  background: #fafbfc;
+  flex-shrink: 0;
+}
+
+.btn-cancel {
+  padding: 0 20px;
+  height: 42px;
+  border: 1.5px solid $slate-200;
+  border-radius: 11px;
+  background: #fff;
+  color: $slate-500;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: $font;
+  transition: all 0.2s;
+
+  &:hover {
+    border-color: $red;
+    color: $red;
+    background: #fef2f2;
+  }
+}
+
+.btn-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 22px;
+  height: 42px;
+  border: none;
+  border-radius: 11px;
+  background: linear-gradient(135deg, $primary, #818cf8);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: $font;
+  box-shadow: 0 3px 12px rgba($primary, 0.3);
+  transition: all 0.25s;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 18px rgba($primary, 0.4);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+// ── Material Overrides ───────────────────────────────────
+::ng-deep {
+  .mat-mdc-text-field-wrapper {
+    border-radius: 12px !important;
+    background: #fff !important;
+  }
+
+  .mdc-text-field--outlined .mdc-notched-outline__leading,
+  .mdc-text-field--outlined .mdc-notched-outline__notch,
+  .mdc-text-field--outlined .mdc-notched-outline__trailing {
+    border-color: #e2e8f0 !important;
+  }
+
+  .mdc-text-field--focused .mdc-notched-outline__leading,
+  .mdc-text-field--focused .mdc-notched-outline__notch,
+  .mdc-text-field--focused .mdc-notched-outline__trailing {
+    border-color: $primary !important;
+    border-width: 2px !important;
+  }
+
+  .mat-mdc-form-field-subscript-wrapper {
+    margin-top: 2px;
+  }
+}
+
+@media (max-width: 480px) {
+  .dialog-header {
+    padding: 18px 16px 14px;
+
+    .header-icon-wrap {
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      border-radius: 12px;
+    }
+
+    .header-text h2 { font-size: 14px; }
+  }
+
+  .dialog-body { padding: 18px 16px; }
+  .dialog-footer {
+    padding: 14px 16px;
+    flex-direction: column-reverse;
+
+    .btn-cancel, .btn-submit {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  .toggle-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+
+    mat-slide-toggle { align-self: flex-end; }
+  }
+}

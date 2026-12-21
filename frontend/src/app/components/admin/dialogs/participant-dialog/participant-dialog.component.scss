@@ -1,0 +1,358 @@
+// ══════════════════════════════════════════════════════════
+// Tokens
+// ══════════════════════════════════════════════════════════
+$primary-50 : #eef2ff;
+$primary-100: #e0e7ff;
+$primary-400: #818cf8;
+$primary-500: #6366f1;
+$primary-600: #4f46e5;
+$primary-700: #4338ca;
+
+$emerald-50 : #ecfdf5;
+$emerald-500: #10b981;
+
+$amber-500  : #f59e0b;
+
+$red-400    : #f87171;
+$red-500    : #ef4444;
+$red-50     : #fef2f2;
+
+$slate-50   : #f8fafc;
+$slate-100  : #f1f5f9;
+$slate-200  : #e2e8f0;
+$slate-300  : #cbd5e1;
+$slate-400  : #94a3b8;
+$slate-500  : #64748b;
+$slate-600  : #475569;
+$slate-700  : #334155;
+$slate-800  : #1e293b;
+$slate-900  : #0f172a;
+
+$radius-sm  : 10px;
+$radius-md  : 12px;
+$radius-lg  : 16px;
+$radius-xl  : 24px;
+
+$shadow-xl  : 0 20px 25px -5px rgba(0,0,0,.10), 0 10px 10px -5px rgba(0,0,0,.04);
+
+@mixin smooth($dur: .2s) {
+  transition: all $dur ease;
+}
+
+// ══════════════════════════════════════════════════════════
+// Host
+// ══════════════════════════════════════════════════════════
+:host {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  direction: rtl;
+  font-family: "Vazirmatn", "Tahoma", "Arial", sans-serif;
+}
+
+// ══════════════════════════════════════════════════════════
+// Main Wrapper
+// ══════════════════════════════════════════════════════════
+.participant-dialog {
+  width: 100%;
+}
+
+.dialog-shell {
+  width: 100%;
+  background: white;
+  border-radius: $radius-xl;
+  box-shadow: $shadow-xl;
+  overflow: hidden;
+  animation: fadeInUp 0.4s ease-out;
+  
+}
+
+// ══════════════════════════════════════════════════════════
+// Header
+// ══════════════════════════════════════════════════════════
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 28px;
+  border-bottom: 1px solid $slate-100;
+  background: white;
+
+  &__left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+}
+
+.dialog-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: $emerald-50;
+  color: $emerald-500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  &.edit-mode {
+    background: #fff7ed;
+    color: $amber-500;
+  }
+
+  svg {
+    display: block;
+  }
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: $slate-800;
+  line-height: 1.4;
+}
+
+.close-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: $slate-400;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  @include smooth;
+
+  &:hover {
+    background: $slate-100;
+    color: $slate-600;
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// Form Layout
+// ══════════════════════════════════════════════════════════
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog-body {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+// ══════════════════════════════════════════════════════════
+// Fields
+// ══════════════════════════════════════════════════════════
+.field-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.field-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: $slate-700;
+  margin-bottom: 10px;
+}
+
+.req {
+  color: $red-400;
+}
+
+.input-field {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1.5px solid $slate-200;
+  border-radius: 12px;
+  font-size: 14px;
+  color: $slate-800;
+  background: white;
+  outline: none;
+  font-family: inherit;
+  @include smooth;
+
+  &:focus {
+    border-color: $primary-500;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.10);
+  }
+
+  &::placeholder {
+    color: $slate-400;
+  }
+
+  &.input-error {
+    border-color: $red-500;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.08);
+  }
+
+  &:disabled {
+    background: $slate-50;
+    color: $slate-400;
+  }
+}
+
+.ltr-input {
+  direction: ltr;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.field-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: $slate-400;
+  line-height: 1.5;
+}
+
+.field-error {
+  margin-top: 8px;
+  font-size: 12px;
+  color: $red-500;
+  line-height: 1.5;
+  animation: shakeX 0.35s ease;
+}
+
+// ══════════════════════════════════════════════════════════
+// Footer
+// ══════════════════════════════════════════════════════════
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 20px 28px;
+  border-top: 1px solid $slate-100;
+  background: white;
+}
+
+// ══════════════════════════════════════════════════════════
+// Buttons
+// ══════════════════════════════════════════════════════════
+.btn-primary {
+  background: linear-gradient(135deg, $primary-500, $primary-400);
+  color: white;
+  font-weight: 700;
+  border-radius: 12px;
+  padding: 10px 24px;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+  transition: all 0.2s ease;
+  cursor: pointer;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-family: inherit;
+
+  &:hover:not(:disabled) {
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45);
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  &.edit-mode {
+    background: linear-gradient(135deg, #f59e0b, #fbbf24);
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+
+    &:hover:not(:disabled) {
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.45);
+    }
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.btn-ghost {
+  background: transparent;
+  color: $slate-500;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 8px 16px;
+  border: none;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-family: inherit;
+
+  &:hover {
+    background: $slate-100;
+    color: $slate-700;
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// Animations
+// ══════════════════════════════════════════════════════════
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shakeX {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.4s ease-out;
+}
+
+// ══════════════════════════════════════════════════════════
+// Responsive
+// ══════════════════════════════════════════════════════════
+@media (max-width: 600px) {
+  :host {
+    max-width: 100%;
+  }
+
+  .dialog-shell {
+    border-radius: 20px;
+  }
+
+  .dialog-header {
+    padding: 18px 18px;
+  }
+
+  .dialog-body {
+    padding: 20px 18px;
+    gap: 18px;
+  }
+
+  .dialog-footer {
+    padding: 18px;
+    gap: 10px;
+  }
+
+  .btn-primary,
+  .btn-ghost {
+    font-size: 13px;
+  }
+}

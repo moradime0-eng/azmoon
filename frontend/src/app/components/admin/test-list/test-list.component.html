@@ -1,0 +1,554 @@
+<!-- ══ Loading Overlay ══════════════════════════════════════ -->
+<div class="loading-overlay" *ngIf="isLoading">
+  <div class="loading-box">
+    <div class="loading-icon-wrapper">
+      <div class="loading-glow"></div>
+      <div class="loading-icon">
+        <mat-spinner diameter="36" color="accent"></mat-spinner>
+      </div>
+    </div>
+    <p class="loading-text">در حال بارگذاری آزمون‌ها...</p>
+  </div>
+</div>
+
+<div class="page-wrapper" [class.is-loading]="isLoading" dir="rtl">
+
+  <!-- ══ Top Bar ══════════════════════════════════════════════ -->
+  <div class="top-bar">
+    <button class="back-btn" (click)="goBack()" matTooltip="بازگشت">
+      <mat-icon>arrow_forward</mat-icon>
+    </button>
+
+    <div class="top-bar-info">
+      <h1 class="page-title">لیست آزمون‌ها</h1>
+      <div class="breadcrumb">
+        <span class="breadcrumb-item" (click)="goBack()">داشبورد</span>
+        <mat-icon class="breadcrumb-divider">chevron_left</mat-icon>
+        <span class="breadcrumb-item current">آزمون‌ها</span>
+      </div>
+    </div>
+
+    <div class="top-bar-actions">
+      <button class="create-btn" (click)="createNewTest()">
+        <mat-icon>add_circle</mat-icon>
+        آزمون جدید
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ Stats Row ════════════════════════════════════════════ -->
+  <div class="stats-row" *ngIf="!isLoading">
+
+    <div class="stat-card">
+      <div class="stat-glow stat-glow-primary"></div>
+      <div class="stat-icon stat-icon-primary">
+        <mat-icon>list_alt</mat-icon>
+      </div>
+      <div class="stat-info">
+        <span class="stat-value">{{ statusCounts.all }}</span>
+        <span class="stat-label">کل آزمون‌ها</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-glow stat-glow-blue"></div>
+      <div class="stat-icon stat-icon-blue">
+        <mat-icon>event_upcoming</mat-icon>
+      </div>
+      <div class="stat-info">
+        <span class="stat-value">{{ statusCounts.upcoming }}</span>
+        <span class="stat-label">آینده</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-glow stat-glow-green"></div>
+      <div class="stat-icon stat-icon-green">
+        <mat-icon>play_circle</mat-icon>
+      </div>
+      <div class="stat-info">
+        <span class="stat-value">{{ ongoingCount }}</span>
+        <span class="stat-label">در جریان</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-glow stat-glow-gray"></div>
+      <div class="stat-icon stat-icon-gray">
+        <mat-icon>check_circle</mat-icon>
+      </div>
+      <div class="stat-info">
+        <span class="stat-value">{{ statusCounts.finished }}</span>
+        <span class="stat-label">پایان یافته</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ Filter Bar ════════════════════════════════════════════ -->
+  <div class="filter-bar" *ngIf="!isLoading">
+
+    <!-- Search -->
+    <div class="search-wrapper">
+      <mat-icon class="search-icon">search</mat-icon>
+      <input
+        class="search-input"
+        [formControl]="searchCtrl"
+        placeholder="جستجو در آزمون‌ها..."
+      />
+      <button
+        class="search-clear-btn"
+        *ngIf="searchCtrl.value"
+        (click)="searchCtrl.setValue('')"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <!-- Organization Filter -->
+    <div class="search-wrapper">
+      <mat-icon class="search-icon">business</mat-icon>
+      <input
+        class="search-input"
+        [formControl]="organizationCtrl"
+        placeholder="فیلتر بر اساس سازمان..."
+      />
+      <button
+        class="search-clear-btn"
+        *ngIf="organizationCtrl.value"
+        (click)="organizationCtrl.setValue('')"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="group-filter-wrapper" *ngIf="testGroups.length > 0">
+      <mat-icon class="group-filter-icon">folder_special</mat-icon>
+      <select
+        class="group-filter-select"
+        [value]="selectedGroupId"
+        (change)="onGroupFilterChange($any($event.target).value)"
+      >
+        <option value="">همه گروه‌ها</option>
+        <option *ngFor="let g of testGroups" [value]="g._id">
+          {{ g.name }} — {{ g.organization }}
+        </option>
+      </select>
+      <button
+        class="search-clear-btn"
+        *ngIf="selectedGroupId"
+        (click)="onGroupFilterChange('')"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <!-- Filter chips -->
+    <div class="filter-chips">
+      <button
+        class="filter-chip"
+        *ngFor="let f of filterOptions"
+        [class.active]="activeFilter === f.value"
+        (click)="setFilter(f.value)"
+      >
+        <mat-icon>{{ f.icon }}</mat-icon>
+        {{ f.label }}
+        <span class="chip-count" *ngIf="f.value === 'all'">
+          {{ statusCounts.all }}
+        </span>
+        <span class="chip-count" *ngIf="f.value === 'upcoming'">
+          {{ statusCounts.upcoming }}
+        </span>
+        <span class="chip-count" *ngIf="f.value === 'ongoing'">
+          {{ ongoingCount }}
+        </span>
+        <span class="chip-count" *ngIf="f.value === 'finished'">
+          {{ statusCounts.finished }}
+        </span>
+      </button>
+    </div>
+
+    <div class="active-group-badge" *ngIf="selectedGroupId">
+      <mat-icon>folder_special</mat-icon>
+      <span>{{ getGroupName(selectedGroupId) }}</span>
+      <button class="active-group-clear" (click)="onGroupFilterChange('')">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <!-- Reset filters -->
+    <button
+      class="reset-filters-btn"
+      *ngIf="hasActiveFilters"
+      (click)="resetFilters()"
+      matTooltip="پاک کردن فیلترها"
+    >
+      <mat-icon>filter_alt_off</mat-icon>
+    </button>
+
+  </div>
+
+  <!-- ══ Table Toolbar ══════════════════════════════════════════ -->
+  <div class="table-toolbar" *ngIf="!isLoading && tests.length > 0">
+
+    <div class="toolbar-info">
+      <span class="total-label">
+        <mat-icon>grid_view</mat-icon>
+        نمایش
+        <strong>{{ tests.length }}</strong>
+        از
+        <strong>{{ pagination.total }}</strong>
+        آزمون
+      </span>
+    </div>
+
+    <div class="toolbar-actions">
+
+      <!-- Sort -->
+      <div class="sort-wrapper">
+        <mat-icon class="sort-icon">sort</mat-icon>
+        <select
+          class="sort-select"
+          #sortField
+          (change)="onSortChange(
+            $any(sortField.value),
+            sortOrder
+          )"
+        >
+          <option value="startTime" [selected]="sortBy === 'startTime'">
+            زمان شروع
+          </option>
+          <option value="createdAt" [selected]="sortBy === 'createdAt'">
+            تاریخ ایجاد
+          </option>
+          <option value="title" [selected]="sortBy === 'title'">
+            عنوان
+          </option>
+        </select>
+
+        <button
+          class="sort-dir-btn"
+          (click)="onSortChange(sortBy)"
+          [matTooltip]="sortOrder === 'asc' ? 'صعودی' : 'نزولی'"
+        >
+          <mat-icon>
+            {{ sortOrder === 'asc' ? 'arrow_upward' : 'arrow_downward' }}
+          </mat-icon>
+        </button>
+      </div>
+
+      <!-- Per-page -->
+      <div class="per-page-wrapper">
+        <span class="per-page-label">تعداد:</span>
+        <div class="per-page-select-wrap">
+          <select
+            class="per-page-select"
+            #limitRef
+            [value]="pagination.limit"
+            (change)="onLimitChange(+limitRef.value)"
+          >
+            <option
+              *ngFor="let opt of limitOptions"
+              [value]="opt"
+              [selected]="opt === pagination.limit"
+            >
+              {{ opt }}
+            </option>
+          </select>
+          <mat-icon class="per-page-arrow">expand_more</mat-icon>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ Tests Grid ════════════════════════════════════════════ -->
+  <div class="tests-grid" *ngIf="!isLoading && tests.length > 0">
+    <div
+      class="test-card"
+      *ngFor="let test of tests; trackBy: trackByTestId"
+      [class.status-upcoming]="getStatus(test) === 'upcoming'"
+      [class.status-ongoing]="getStatus(test) === 'ongoing'"
+      [class.status-finished]="getStatus(test) === 'finished'"
+    >
+      <!-- Status stripe -->
+      <div class="status-stripe"></div>
+
+      <!-- Card Body -->
+        <div class="card-body" (click)="test._id && viewTestDetails(test)" style="cursor:pointer">
+
+          <!-- Header -->
+          <div class="card-header">
+            <div class="card-header-right">
+              <h2 class="card-title">{{ test.title }}</h2>
+            <span class="card-group-badge" *ngIf="getTestGroupName(test)">
+              <mat-icon>folder_special</mat-icon>
+              {{ getTestGroupName(test) }}
+            </span>
+          </div>
+          <span class="status-badge" [ngClass]="'badge-' + getStatus(test)">
+            <mat-icon>{{ getStatusIcon(test) }}</mat-icon>
+            {{ getStatusLabel(test) }}
+          </span>
+        </div>
+
+        <!-- Description -->
+        <p class="card-desc">
+          {{ (test.description || '') | slice:0:100
+          }}{{ (test.description || '').length > 100 ? '...' : '' }}
+        </p>
+
+        <!-- Meta Columns -->
+        <div class="meta-columns">
+
+          <!-- ستون اول -->
+          <div class="meta-column">
+            <div class="meta-item">
+              <div class="meta-icon meta-icon-calendar">
+                <mat-icon>calendar_today</mat-icon>
+              </div>
+              <div class="meta-text">
+                <span class="meta-label">تاریخ</span>
+                <span class="meta-value">{{ formatDate(test.startTime) }}</span>
+              </div>
+            </div>
+
+            <div class="meta-item">
+              <div class="meta-icon meta-icon-clock">
+                <mat-icon>schedule</mat-icon>
+              </div>
+              <div class="meta-text">
+                <span class="meta-label">شروع</span>
+                <span class="meta-value">{{ formatTime(test.startTime) }}</span>
+              </div>
+            </div>
+
+            <div class="meta-item">
+              <div class="meta-icon meta-icon-timer">
+                <mat-icon>timer</mat-icon>
+              </div>
+              <div class="meta-text">
+                <span class="meta-label">مدت</span>
+                <span class="meta-value">{{ test.duration }} دقیقه</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ستون دوم -->
+          <div class="meta-column">
+            <div class="meta-item">
+              <div class="meta-icon meta-icon-quiz">
+                <mat-icon>quiz</mat-icon>
+              </div>
+              <div class="meta-text">
+                <span class="meta-label">سوالات</span>
+                <span class="meta-value">{{ test.questionCount || 0 }}</span>
+              </div>
+            </div>
+
+            <div class="meta-item">
+              <div class="meta-icon meta-icon-business">
+                <mat-icon>business</mat-icon>
+              </div>
+              <div class="meta-text">
+                <span class="meta-label">سازمان</span>
+                <span class="meta-value">{{ test.organization || '—' }}</span>
+              </div>
+            </div>
+
+            <div class="meta-item">
+              <div class="meta-icon meta-icon-people">
+                <mat-icon>people</mat-icon>
+              </div>
+              <div class="meta-text">
+                <span class="meta-label">شرکت‌کنندگان</span>
+                <span class="meta-value">
+                  {{ test.participantCount || 0 }} نفر
+                </span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="delay-indicator" *ngIf="test.delayMinutes && test.delayMinutes > 0">
+          <mat-icon>timer_off</mat-icon>
+          <span>تاخیر شروع: {{ test.delayMinutes }} دقیقه</span>
+        </div>
+
+      </div>
+
+      <!-- Divider -->
+      <div class="card-divider"></div>
+
+      <!-- Actions -->
+      <div class="card-actions">
+
+        <button
+          class="action-btn action-btn-edit"
+          (click)="test._id && editTest(test._id)"
+          matTooltip="ویرایش آزمون"
+        >
+          <mat-icon>edit</mat-icon>
+          ویرایش
+        </button>
+
+        <div class="action-divider"></div>
+
+        <button
+          class="action-btn action-btn-results"
+          (click)="viewResults(test)"
+          matTooltip="مشاهده نتایج"
+        >
+          <mat-icon>assessment</mat-icon>
+          نتایج
+        </button>
+
+        <div class="action-divider"></div>
+
+        <button
+          class="action-btn action-btn-delete"
+          (click)="deleteTest(test)"
+          [disabled]="test._id ? isDeleting(test._id) : false"
+          matTooltip="حذف آزمون"
+        >
+          <mat-spinner
+            *ngIf="test._id && isDeleting(test._id)"
+            diameter="14"
+            class="delete-spinner"
+          ></mat-spinner>
+          <mat-icon *ngIf="!(test._id && isDeleting(test._id))">
+            delete_outline
+          </mat-icon>
+          حذف
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ Pagination ════════════════════════════════════════════ -->
+  <div
+    class="pagination-wrapper"
+    *ngIf="!isLoading && pagination.totalPages > 1"
+  >
+    <span class="pagination-info">
+      صفحه <strong>{{ pagination.page }}</strong>
+      از <strong>{{ pagination.totalPages }}</strong>
+    </span>
+
+    <div class="pagination-controls">
+
+      <button
+        class="page-btn page-btn-nav"
+        (click)="goToPage(1)"
+        [disabled]="!pagination.hasPrevPage"
+        matTooltip="صفحه اول"
+      >
+        <mat-icon>last_page</mat-icon>
+      </button>
+
+      <button
+        class="page-btn page-btn-nav"
+        (click)="goToPage(pagination.page - 1)"
+        [disabled]="!pagination.hasPrevPage"
+        matTooltip="صفحه قبل"
+      >
+        <mat-icon>chevron_right</mat-icon>
+      </button>
+
+      <ng-container *ngFor="let p of pageNumbers">
+        <span class="page-ellipsis" *ngIf="p === -1">…</span>
+        <button
+          class="page-btn page-btn-number"
+          *ngIf="p !== -1"
+          [class.active]="p === pagination.page"
+          (click)="goToPage(p)"
+        >
+          {{ p }}
+        </button>
+      </ng-container>
+
+      <button
+        class="page-btn page-btn-nav"
+        (click)="goToPage(pagination.page + 1)"
+        [disabled]="!pagination.hasNextPage"
+        matTooltip="صفحه بعد"
+      >
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+
+      <button
+        class="page-btn page-btn-nav"
+        (click)="goToPage(pagination.totalPages)"
+        [disabled]="!pagination.hasNextPage"
+        matTooltip="صفحه آخر"
+      >
+        <mat-icon>first_page</mat-icon>
+      </button>
+
+    </div>
+
+    <div class="per-page-wrapper">
+      <span class="per-page-label">در صفحه:</span>
+      <div class="per-page-select-wrap">
+        <select
+          class="per-page-select"
+          #limitRefBottom
+          [value]="pagination.limit"
+          (change)="onLimitChange(+limitRefBottom.value)"
+        >
+          <option
+            *ngFor="let opt of limitOptions"
+            [value]="opt"
+            [selected]="opt === pagination.limit"
+          >
+            {{ opt }}
+          </option>
+        </select>
+        <mat-icon class="per-page-arrow">expand_more</mat-icon>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ No Results ════════════════════════════════════════════ -->
+  <div
+    class="no-results-card"
+    *ngIf="!isLoading && tests.length === 0 && statusCounts.all > 0"
+  >
+    <div class="no-results-icon">
+      <mat-icon>search_off</mat-icon>
+    </div>
+    <h3 class="no-results-title">نتیجه‌ای یافت نشد</h3>
+    <p class="no-results-text">
+      فیلترها را تغییر دهید یا جستجوی دیگری امتحان کنید
+    </p>
+    <button class="no-results-btn" (click)="resetFilters()">
+      <mat-icon>refresh</mat-icon>
+      پاک کردن فیلترها
+    </button>
+  </div>
+
+  <!-- ══ Empty State ═══════════════════════════════════════════ -->
+  <div
+    class="empty-card"
+    *ngIf="!isLoading && statusCounts.all === 0 && !hasActiveFilters"
+  >
+    <div class="empty-icon-wrapper">
+      <div class="empty-glow"></div>
+      <div class="empty-icon">
+        <mat-icon>quiz</mat-icon>
+      </div>
+    </div>
+    <h3 class="empty-title">هنوز آزمونی ایجاد نشده</h3>
+    <p class="empty-text">
+      اولین آزمون خود را ایجاد کنید و مدیریت آزمون‌ها را شروع کنید
+    </p>
+    <button class="empty-create-btn" (click)="createNewTest()">
+      <mat-icon>add_circle</mat-icon>
+      ایجاد آزمون
+    </button>
+  </div>
+
+</div>

@@ -1,0 +1,254 @@
+<div class="loading-screen" *ngIf="isLoading">
+  <div class="loading-card">
+    <mat-spinner diameter="44"></mat-spinner>
+    <p>در حال بارگذاری...</p>
+  </div>
+</div>
+
+<div class="dashboard" dir="rtl" *ngIf="!isLoading">
+  <section class="hero-card">
+    <div class="hero-bg">
+      <span class="bg-c c1"></span>
+      <span class="bg-c c2"></span>
+      <span class="bg-c c3"></span>
+    </div>
+    <div class="hero-left">
+      <div class="hero-avatar">
+        <span>{{ userInitials }}</span>
+        <span class="avatar-dot"></span>
+      </div>
+      <div class="hero-text">
+        <p class="hero-greeting">{{ greeting }}،</p>
+        <h1 class="hero-name">{{ userName }}</h1>
+        <p class="hero-sub">به سامانه ثبت‌نام آزمون خوش آمدید</p>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div class="datetime-widget">
+        <div class="dt-time">{{ currentTime }}</div>
+        <div class="dt-date">{{ currentDate }}</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="stats-grid">
+    <div class="stat-card indigo">
+      <div class="stat-icon"><mat-icon>assignment</mat-icon></div>
+      <div class="stat-body">
+        <span class="stat-val">{{ toPersian(totalRegistrations) }}</span>
+        <span class="stat-lbl">کل ثبت‌نام‌ها</span>
+      </div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-icon"><mat-icon>upcoming</mat-icon></div>
+      <div class="stat-body">
+        <span class="stat-val">{{ toPersian(upcomingCount) }}</span>
+        <span class="stat-lbl">پیش‌رو</span>
+      </div>
+    </div>
+    <div class="stat-card emerald">
+      <div class="stat-icon"><mat-icon>task_alt</mat-icon></div>
+      <div class="stat-body">
+        <span class="stat-val">{{ toPersian(passedCount) }}</span>
+        <span class="stat-lbl">شرکت شده</span>
+      </div>
+    </div>
+    <div class="stat-card sky">
+      <div class="stat-icon"><mat-icon>percent</mat-icon></div>
+      <div class="stat-body">
+        <span class="stat-val">{{ toPersian(completionRate) }}%</span>
+        <span class="stat-lbl">نرخ تکمیل</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-header">
+    <mat-icon>bolt</mat-icon>
+    <h2>دسترسی سریع</h2>
+  </div>
+  <div class="actions-grid">
+    <a class="action-card primary" routerLink="/calendar">
+      <div class="ac-icon"><mat-icon>calendar_month</mat-icon></div>
+      <div class="ac-text">
+        <span class="ac-title">تقویم آزمون‌ها</span>
+        <span class="ac-sub">مشاهده آزمون‌های برنامه‌ریزی شده</span>
+      </div>
+      <mat-icon class="ac-arrow">arrow_back_ios_new</mat-icon>
+    </a>
+    <a class="action-card emerald" routerLink="/my-registrations">
+      <div class="ac-icon"><mat-icon>list_alt</mat-icon></div>
+      <div class="ac-text">
+        <span class="ac-title">ثبت‌نام‌های من</span>
+        <span class="ac-sub">مدیریت آزمون‌های ثبت‌نام شده</span>
+      </div>
+      <mat-icon class="ac-arrow">arrow_back_ios_new</mat-icon>
+    </a>
+    <a class="action-card amber" routerLink="/profile">
+      <div class="ac-icon"><mat-icon>manage_accounts</mat-icon></div>
+      <div class="ac-text">
+        <span class="ac-title">پروفایل من</span>
+        <span class="ac-sub">ویرایش اطلاعات شخصی</span>
+      </div>
+      <mat-icon class="ac-arrow">arrow_back_ios_new</mat-icon>
+    </a>
+    <a class="action-card sky" routerLink="/calendar">
+      <div class="ac-icon"><mat-icon>search</mat-icon></div>
+      <div class="ac-text">
+        <span class="ac-title">جستجوی آزمون</span>
+        <span class="ac-sub">یافتن آزمون و ثبت‌نام آنلاین</span>
+      </div>
+      <mat-icon class="ac-arrow">arrow_back_ios_new</mat-icon>
+    </a>
+  </div>
+
+  <div class="bottom-grid">
+    <div class="exams-panel">
+      <div class="panel-head">
+        <div class="panel-title">
+          <mat-icon>event_note</mat-icon>
+          <h2>آزمون‌های من</h2>
+        </div>
+        <div class="tab-group">
+          <button
+            class="tab-btn"
+            [class.active]="activeTab === 'upcoming'"
+            (click)="setTab('upcoming')"
+          >
+            پیش‌رو <span class="tab-count">{{ toPersian(upcomingCount) }}</span>
+          </button>
+          <button class="tab-btn" [class.active]="activeTab === 'past'" (click)="setTab('past')">
+            گذشته <span class="tab-count">{{ toPersian(passedCount) }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="empty-state" *ngIf="displayedExams.length === 0">
+        <div class="empty-icon">
+          <mat-icon>{{ activeTab === 'upcoming' ? 'event_busy' : 'history_toggle_off' }}</mat-icon>
+        </div>
+        <p class="empty-title">
+          {{ activeTab === 'upcoming' ? 'آزمون پیش‌رویی ندارید' : 'آزمون گذشته‌ای یافت نشد' }}
+        </p>
+        <a class="empty-btn" routerLink="/calendar" *ngIf="activeTab === 'upcoming'">
+          <mat-icon>calendar_month</mat-icon>مشاهده تقویم
+        </a>
+      </div>
+
+      <div class="exam-list" *ngIf="displayedExams.length > 0">
+        <div
+          class="exam-item"
+          *ngFor="let reg of displayedExams; trackBy: trackByExam"
+          [class.urgent]="getDaysClass(reg.test.testDate) === 'urgent'"
+          [class.past-item]="activeTab === 'past'"
+        >
+          <div class="status-bar" [class]="getDaysClass(reg.test.testDate)"></div>
+          <div class="exam-body">
+            <div class="exam-row">
+              <div class="exam-icon" [class.done]="activeTab === 'past'">
+                <mat-icon>{{ activeTab === 'upcoming' ? 'quiz' : 'done_all' }}</mat-icon>
+              </div>
+              <div class="exam-info">
+                <h3 class="exam-title">{{ reg.test.title }}</h3>
+                <span class="exam-cat" *ngIf="reg.test.category">
+                  <mat-icon>label</mat-icon>{{ reg.test.category }}
+                </span>
+              </div>
+              <span class="days-pill" [class]="getDaysClass(reg.test.testDate)">
+                {{ getDaysLabel(reg.test.testDate) }}
+              </span>
+            </div>
+            <div class="exam-chips">
+              <span class="chip"
+                ><mat-icon>calendar_today</mat-icon>{{ formatDate(reg.test.testDate) }}</span
+              >
+              <span class="chip" *ngIf="reg.test.startTime"
+                ><mat-icon>schedule</mat-icon>{{ formatTime(reg.test.startTime) }}</span
+              >
+              <span class="chip"
+                ><mat-icon>timer</mat-icon>{{ toPersian(reg.test.duration) }} دقیقه</span
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <a class="see-all" routerLink="/my-registrations" *ngIf="displayedExams.length > 0">
+        مشاهده همه <mat-icon>arrow_back_ios_new</mat-icon>
+      </a>
+    </div>
+
+    <div class="right-col">
+      <div class="tips-card">
+        <div class="tips-head"><mat-icon>lightbulb</mat-icon><span>راهنمای سریع</span></div>
+        <ul>
+          <li>
+            <mat-icon>check_circle</mat-icon
+            ><span>برای ثبت‌نام به <a routerLink="/calendar">تقویم</a> مراجعه کنید</span>
+          </li>
+          <li>
+            <mat-icon>check_circle</mat-icon
+            ><span
+              >وضعیت آزمون‌ها را در
+              <a routerLink="/my-registrations">ثبت‌نام‌های من</a> ببینید</span
+            >
+          </li>
+          <li>
+            <mat-icon>check_circle</mat-icon
+            ><span>اطلاعات <a routerLink="/profile">پروفایل</a> خود را بروزرسانی کنید</span>
+          </li>
+<li>
+  <mat-icon>check_circle</mat-icon>
+  <span>
+    از طریق
+    <a routerLink="/landing">کاتالوگ</a>
+    می‌توانید از وضعیت همه آزمون‌ها مطلع شوید.
+  </span>
+</li>
+        </ul>
+      </div>
+      <div class="countdown-card" *ngIf="upcomingExams.length > 0">
+        <div class="cd-header"><mat-icon>alarm</mat-icon><span>نزدیک‌ترین آزمون</span></div>
+        <h3 class="cd-title">{{ upcomingExams[0].test.title }}</h3>
+        <div class="cd-days">
+          <span class="cd-num">{{ toPersian(getDaysUntil(upcomingExams[0].test.testDate)) }}</span>
+          <span class="cd-unit">روز مانده</span>
+        </div>
+        <div class="cd-date">
+          <mat-icon>calendar_today</mat-icon>{{ formatDate(upcomingExams[0].test.testDate) }}
+        </div>
+        <div class="cd-bar">
+          <div
+            class="cd-fill"
+            [style.width.%]="Math.min(100, 100 - getDaysUntil(upcomingExams[0].test.testDate) * 2)"
+          ></div>
+        </div>
+      </div>
+
+      <div class="no-exam-card" *ngIf="upcomingExams.length === 0">
+        <mat-icon>event_available</mat-icon>
+        <p>آزمون پیش‌رویی ندارید</p>
+        <a routerLink="/calendar">ثبت‌نام در آزمون</a>
+      </div>
+
+      <div class="activity-card" *ngIf="recentActivity.length > 0">
+        <div class="ac-card-title"><mat-icon>history</mat-icon>فعالیت‌های اخیر</div>
+        <div class="activity-list">
+          <div
+            class="act-item"
+            *ngFor="let act of recentActivity; let last = last"
+            [class.last]="last"
+          >
+            <div class="act-line" *ngIf="!last"></div>
+            <div class="act-dot" [class]="act.color">
+              <mat-icon>{{ act.icon }}</mat-icon>
+            </div>
+            <div class="act-info">
+              <p>{{ act.title }}</p>
+              <span>{{ act.time }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

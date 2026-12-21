@@ -1,0 +1,559 @@
+<div class="detail-dialog">
+
+  <!-- ═══ Header ═══ -->
+  <div class="dialog-header">
+    <div class="header-right">
+      <div class="header-icon-wrap">
+        <mat-icon>analytics</mat-icon>
+      </div>
+      <div class="header-text">
+        <h2>کارنامه آزمون</h2>
+        <span class="header-subtitle" *ngIf="result?.participantInfo">
+          {{ result!.participantInfo!.fullName }}
+        </span>
+      </div>
+    </div>
+    <button mat-icon-button (click)="close()" class="close-btn">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- ═══ Loading ═══ -->
+  <div class="state-wrapper" *ngIf="isLoading">
+    <div class="state-content">
+      <mat-spinner diameter="44" color="primary"></mat-spinner>
+      <p>در حال بارگذاری اطلاعات...</p>
+    </div>
+  </div>
+
+  <!-- ═══ Error ═══ -->
+  <div class="state-wrapper error" *ngIf="error && !isLoading">
+    <div class="state-content">
+      <div class="error-icon-circle"><mat-icon>wifi_off</mat-icon></div>
+      <h3>خطا در دریافت اطلاعات</h3>
+      <p>{{ error }}</p>
+      <button mat-flat-button color="primary" (click)="loadResult()">
+        <mat-icon>refresh</mat-icon> تلاش مجدد
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ آزمون هنوز تمام نشده ═══ -->
+  <div
+    class="state-wrapper exam-running"
+    *ngIf="!isLoading && !error && result && examStillRunning"
+  >
+    <div class="state-content">
+      <div class="running-icon-circle">
+        <mat-icon>hourglass_top</mat-icon>
+      </div>
+      <h3>آزمون در حال برگزاری است</h3>
+      <p>{{ examStillRunningMessage }}</p>
+      <div class="running-info-strip" *ngIf="result.participantInfo">
+        <div class="running-info-item">
+          <mat-icon>person</mat-icon>
+          <span>{{ result.participantInfo.fullName }}</span>
+        </div>
+        <div class="running-info-item" *ngIf="result.participantInfo.phoneNumber">
+          <mat-icon>phone</mat-icon>
+          <span>{{ result.participantInfo.phoneNumber }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Content ═══ -->
+  <div
+    class="dialog-body"
+    #dialogBody
+    *ngIf="!isLoading && !error && result && !examStillRunning"
+  >
+
+    <!-- ── Score Summary ── -->
+    <div class="summary-row">
+      <div class="gauge-card">
+        <div
+          class="gauge"
+          [style.--score-color]="getScoreColor(calculatedPercentage)"
+          [style.--score-bg]="getScoreBgColor(calculatedPercentage)"
+          [style.--score-deg]="calculatedPercentage * 3.6 + 'deg'"
+        >
+          <div class="gauge-outer">
+            <div class="gauge-inner">
+              <span class="gauge-value">{{ calculatedPercentage | number: "1.0-1" }}</span>
+              <span class="gauge-unit">درصد</span>
+            </div>
+          </div>
+        </div>
+        <div class="gauge-label">
+          <span class="score-text" [style.color]="getScoreColor(calculatedPercentage)">
+            {{
+              calculatedPercentage >= 80 ? "عالی"
+              : calculatedPercentage >= 60 ? "خوب"
+              : calculatedPercentage >= 40 ? "متوسط"
+              : "ضعیف"
+            }}
+          </span>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="mini-stat correct">
+          <div class="mini-stat-icon"><mat-icon>check_circle</mat-icon></div>
+          <div class="mini-stat-info">
+            <span class="mini-stat-value">{{ testQuestionStats.correct }}</span>
+            <span class="mini-stat-label">پاسخ صحیح</span>
+          </div>
+        </div>
+        <div class="mini-stat wrong">
+          <div class="mini-stat-icon"><mat-icon>cancel</mat-icon></div>
+          <div class="mini-stat-info">
+            <span class="mini-stat-value">{{ testQuestionStats.wrong }}</span>
+            <span class="mini-stat-label">پاسخ غلط</span>
+          </div>
+        </div>
+        <div class="mini-stat unanswered">
+          <div class="mini-stat-icon"><mat-icon>help_outline</mat-icon></div>
+          <div class="mini-stat-info">
+            <span class="mini-stat-value">{{ testQuestionStats.unanswered }}</span>
+            <span class="mini-stat-label">بی‌پاسخ</span>
+          </div>
+        </div>
+        <div class="mini-stat total">
+          <div class="mini-stat-icon"><mat-icon>assignment</mat-icon></div>
+          <div class="mini-stat-info">
+            <span class="mini-stat-value">{{ r.totalQuestions }}</span>
+            <span class="mini-stat-label">کل سوالات</span>
+          </div>
+        </div>
+        <div class="mini-stat time">
+          <div class="mini-stat-icon"><mat-icon>schedule</mat-icon></div>
+          <div class="mini-stat-info">
+            <span class="mini-stat-value">{{ formatDuration(r.duration) }}</span>
+            <span class="mini-stat-label">مدت آزمون</span>
+          </div>
+        </div>
+        <div class="mini-stat descriptive-stat" *ngIf="testQuestionStats.descriptive > 0">
+          <div class="mini-stat-icon"><mat-icon>text_snippet</mat-icon></div>
+          <div class="mini-stat-info">
+            <span class="mini-stat-value">
+              {{ testQuestionStats.gradedDescriptive }}/{{ testQuestionStats.descriptive }}
+            </span>
+            <span class="mini-stat-label">تصحیح تشریحی</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Calculated Score Bar ── -->
+    <div class="calculated-score-card">
+      <div class="calc-row">
+        <span class="calc-label">نمره کل (شامل تشریحی)</span>
+        <span class="calc-value" [style.color]="getScoreColor(calculatedPercentage)">
+          {{ calculatedTotalScore }} از {{ maxTotalScore }}
+        </span>
+      </div>
+      <div class="progress-track">
+        <div
+          class="progress-fill"
+          [style.width.%]="calculatedPercentage"
+          [style.background]="
+            'linear-gradient(90deg, ' +
+            getScoreColor(calculatedPercentage) + 'cc, ' +
+            getScoreColor(calculatedPercentage) + ')'
+          "
+        ></div>
+      </div>
+      <div class="calc-breakdown" *ngIf="totalDescriptiveCount > 0">
+        <span class="calc-chip">
+          📝 تشریحی: {{ totalDescriptiveScore }} از {{ maxDescriptiveScore }}
+        </span>
+        <span class="calc-chip" [class.calc-chip-warn]="!allDescriptiveGraded">
+          {{
+            allDescriptiveGraded
+              ? "✅ همه تصحیح شده"
+              : "⏳ " + (totalDescriptiveCount - gradedDescriptiveCount) + " سوال منتظر تصحیح"
+          }}
+        </span>
+      </div>
+    </div>
+
+    <!-- ── Participant Info ── -->
+    <div class="participant-strip">
+      <div class="strip-item">
+        <mat-icon>person</mat-icon>
+        <span>{{ r.participantInfo?.fullName || "—" }}</span>
+      </div>
+      <div class="divider-dot"></div>
+      <div class="strip-item">
+        <mat-icon>phone</mat-icon>
+        <span class="ltr-text">{{ r.participantInfo?.phoneNumber || "—" }}</span>
+      </div>
+      <div class="divider-dot"></div>
+      <div class="strip-item">
+        <mat-icon>badge</mat-icon>
+        <span class="ltr-text">{{ r.participantInfo?.nationalCode || "—" }}</span>
+      </div>
+      <div class="divider-dot"></div>
+      <div class="strip-item">
+        <mat-icon>layers</mat-icon>
+        <span>{{ datasetTitle }}</span>
+      </div>
+    </div>
+
+    <!-- ═══ Questions ═══ -->
+    <div class="questions-section">
+      <div class="section-header">
+        <div class="section-title-row">
+          <mat-icon>format_list_numbered</mat-icon>
+          <h3>سوالات و پاسخ‌ها</h3>
+        </div>
+        <span class="question-counter">{{ testData?.questions?.length || 0 }} سوال</span>
+      </div>
+
+      <div class="empty-questions" *ngIf="!testData?.questions?.length">
+        <mat-icon>quiz</mat-icon>
+        <p>اطلاعات سوالات در دسترس نیست</p>
+      </div>
+
+      <div
+        class="q-item"
+        *ngFor="let question of testData?.questions; let i = index; let last = last"
+        [ngClass]="'q-' + getQuestionStatus(question._id, question.questionType).cssClass"
+        [class.q-expanded]="isExpanded(question._id)"
+        [class.q-last]="last"
+      >
+        <!-- ── Card Header ── -->
+        <div class="q-row" (click)="toggleQuestion(question._id)">
+          <div
+            class="q-num"
+            [ngClass]="getQuestionStatus(question._id, question.questionType).cssClass"
+          >
+            {{ i + 1 }}
+          </div>
+
+          <div class="q-text-wrap">
+            <p
+              class="q-text"
+              [innerHTML]="renderQuestionHtml(question.questionText)"
+            ></p>
+            <div class="q-tags">
+              <span
+                class="q-tag type"
+                [class.tag-test]="question.questionType === 'test'"
+                [class.tag-desc]="question.questionType === 'descriptive'"
+                [class.tag-num]="question.questionType === 'numerical'"
+              >
+                {{
+                  question.questionType === "test"        ? "تستی"
+                  : question.questionType === "numerical" ? "عددی"
+                  : "تشریحی"
+                }}
+              </span>
+              <span class="q-tag weight">{{ question.weight }} بارم</span>
+            </div>
+          </div>
+
+          <div class="q-end">
+            <span
+              class="q-status"
+              [ngClass]="getQuestionStatus(question._id, question.questionType).cssClass"
+            >
+              <mat-icon>{{ getQuestionStatus(question._id, question.questionType).icon }}</mat-icon>
+              {{ getQuestionStatus(question._id, question.questionType).label }}
+            </span>
+            <mat-icon class="q-arrow" [class.rotated]="isExpanded(question._id)">
+              keyboard_arrow_down
+            </mat-icon>
+          </div>
+        </div>
+
+        <!-- ── Expanded Body ── -->
+        <div class="q-detail" *ngIf="isExpanded(question._id)">
+
+          <div class="q-full-text">
+            <mat-icon>help_outline</mat-icon>
+            <span [innerHTML]="renderQuestionHtml(question.questionText)"></span>
+          </div>
+
+          <!-- ══ TEST OPTIONS ══ -->
+          <ng-container *ngIf="question.questionType === 'test'">
+            <div class="options-grid">
+              <div
+                class="opt"
+                *ngFor="let option of question.options; let oi = index"
+                [ngClass]="{
+                  'opt-correct-not-selected':
+                    isOptionCorrect(question._id, oi) &&
+                    getAnswerForQuestion(question._id)?.selectedOptionIndex !== oi,
+                  'opt-wrong-selected':
+                    getAnswerForQuestion(question._id)?.selectedOptionIndex === oi &&
+                    !isOptionCorrect(question._id, oi),
+                  'opt-correct-selected':
+                    isOptionCorrect(question._id, oi) &&
+                    getAnswerForQuestion(question._id)?.selectedOptionIndex === oi,
+                  'opt-default':
+                    !isOptionCorrect(question._id, oi) &&
+                    getAnswerForQuestion(question._id)?.selectedOptionIndex !== oi
+                }"
+              >
+                <div class="opt-right">
+                  <span class="opt-letter">{{ getOptionLabel(oi) }}</span>
+                  <span class="opt-text">{{ option.text }}</span>
+                </div>
+                <div class="opt-left">
+                  <span
+                    class="opt-badge correct"
+                    *ngIf="
+                      isOptionCorrect(question._id, oi) &&
+                      getAnswerForQuestion(question._id)?.selectedOptionIndex !== oi
+                    "
+                  >
+                    <mat-icon>check</mat-icon> صحیح
+                  </span>
+                  <span
+                    class="opt-badge wrong"
+                    *ngIf="
+                      getAnswerForQuestion(question._id)?.selectedOptionIndex === oi &&
+                      !isOptionCorrect(question._id, oi)
+                    "
+                  >
+                    <mat-icon>close</mat-icon> انتخاب شما
+                  </span>
+                  <span
+                    class="opt-badge success"
+                    *ngIf="
+                      isOptionCorrect(question._id, oi) &&
+                      getAnswerForQuestion(question._id)?.selectedOptionIndex === oi
+                    "
+                  >
+                    <mat-icon>done_all</mat-icon> انتخاب صحیح
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="notice-box warn"
+              *ngIf="getAnswerForQuestion(question._id)?.selectedOptionIndex == null"
+            >
+              <mat-icon>warning_amber</mat-icon>
+              <span>پاسخ نداده</span>
+            </div>
+          </ng-container>
+
+          <!-- ══ NUMERICAL ══ -->
+          <ng-container *ngIf="question.questionType === 'numerical'">
+            <div class="numerical-result-section">
+              <div class="num-answer-row">
+                <span class="num-answer-label">پاسخ شرکت‌کننده:</span>
+                <span
+                  class="num-answer-value"
+                  *ngIf="
+                    getAnswerForQuestion(question._id)?.numericalAnswer !== null &&
+                    getAnswerForQuestion(question._id)?.numericalAnswer !== undefined
+                  "
+                >
+                  {{ getAnswerForQuestion(question._id)?.numericalAnswer }}
+                  <span class="num-unit" *ngIf="question.unit">{{ question.unit }}</span>
+                </span>
+                <span
+                  class="num-answer-empty"
+                  *ngIf="
+                    getAnswerForQuestion(question._id)?.numericalAnswer === null ||
+                    getAnswerForQuestion(question._id)?.numericalAnswer === undefined
+                  "
+                >
+                  بدون پاسخ
+                </span>
+              </div>
+
+              <div class="num-answer-row correct-key-row" *ngIf="getAnswerForQuestion(question._id) as ans">
+                <span class="num-answer-label correct-label">پاسخ صحیح دیتاست:</span>
+                <span class="num-answer-value correct-value">
+                  {{ ans.expectedNumerical !== null && ans.expectedNumerical !== undefined ? ans.expectedNumerical : 'ثبت نشده' }}
+                  <span class="num-unit" *ngIf="question.unit">{{ question.unit }}</span>
+                  <span class="num-tolerance" *ngIf="ans.numericalTolerance > 0">
+                    (با تلرانس ±{{ ans.numericalTolerance }})
+                  </span>
+                </span>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- ══ DESCRIPTIVE ══ -->
+          <ng-container *ngIf="question.questionType === 'descriptive'">
+            <div class="desc-section">
+              <div class="desc-header">
+                <mat-icon>edit_note</mat-icon>
+                <span>پاسخ تشریحی شرکت‌کننده</span>
+              </div>
+
+              <div
+                class="desc-body"
+                *ngIf="getAnswerForQuestion(question._id)?.descriptiveAnswer?.trim()"
+              >
+                {{ getAnswerForQuestion(question._id)?.descriptiveAnswer }}
+              </div>
+
+              <div
+                class="notice-box warn"
+                *ngIf="!getAnswerForQuestion(question._id)?.descriptiveAnswer?.trim()"
+              >
+                <mat-icon>warning_amber</mat-icon>
+                <span>پاسخی ثبت نشده است</span>
+              </div>
+
+              <!-- نمره‌دهی -->
+              <div
+                class="grading-section"
+                *ngIf="getAnswerForQuestion(question._id)?.descriptiveAnswer?.trim()"
+              >
+                <div class="grading-header">
+                  <mat-icon>grading</mat-icon>
+                  <span>نمره‌دهی</span>
+                  <span class="grading-max">حداکثر: {{ question.weight }} بارم</span>
+                </div>
+
+                <div class="grading-input-row">
+                  <div
+                    class="grading-input-wrap"
+                    [class.has-value]="isQuestionGraded(question._id)"
+                  >
+                    <input
+                      type="number"
+                      class="grading-input"
+                      [value]="getDescriptiveScore(question._id) ?? ''"
+                      (input)="setDescriptiveScore(
+                        question._id,
+                        $any($event.target).value,
+                        question.weight
+                      )"
+                      [max]="question.weight"
+                      min="0"
+                      step="0.25"
+                      placeholder="نمره..."
+                    />
+                    <span class="grading-input-suffix">از {{ question.weight }}</span>
+                  </div>
+
+                  <div class="quick-scores">
+                    <button
+                      class="quick-btn"
+                      (click)="setDescriptiveScore(question._id, '0', question.weight)"
+                      [class.active]="getDescriptiveScore(question._id) === 0"
+                      type="button"
+                    >
+                      ۰
+                    </button>
+                    <button
+                      class="quick-btn"
+                      (click)="setDescriptiveScore(
+                        question._id,
+                        (question.weight / 4).toString(),
+                        question.weight
+                      )"
+                      [class.active]="getDescriptiveScore(question._id) === question.weight / 4"
+                      type="button"
+                    >
+                      ¼
+                    </button>
+                    <button
+                      class="quick-btn"
+                      (click)="setDescriptiveScore(
+                        question._id,
+                        (question.weight / 2).toString(),
+                        question.weight
+                      )"
+                      [class.active]="getDescriptiveScore(question._id) === question.weight / 2"
+                      type="button"
+                    >
+                      ½
+                    </button>
+                    <button
+                      class="quick-btn"
+                      (click)="setDescriptiveScore(
+                        question._id,
+                        ((question.weight * 3) / 4).toString(),
+                        question.weight
+                      )"
+                      [class.active]="
+                        getDescriptiveScore(question._id) === (question.weight * 3) / 4
+                      "
+                      type="button"
+                    >
+                      ¾
+                    </button>
+                    <button
+                      class="quick-btn"
+                      (click)="setDescriptiveScore(
+                        question._id,
+                        question.weight.toString(),
+                        question.weight
+                      )"
+                      [class.active]="getDescriptiveScore(question._id) === question.weight"
+                      type="button"
+                    >
+                      کامل
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  class="grading-saved"
+                  *ngIf="getAnswerForQuestion(question._id)?.isGraded"
+                >
+                  <mat-icon>check_circle</mat-icon>
+                  <span>
+                    نمره ذخیره‌شده:
+                    {{ getAnswerForQuestion(question._id)?.descriptiveScore }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+
+        </div>
+        <!-- /q-detail -->
+      </div>
+      <!-- /q-item -->
+
+    </div>
+    <!-- /questions-section -->
+
+  </div>
+  <!-- /dialog-body -->
+
+  <!-- ═══ Footer — آزمون تمام شده ═══ -->
+  <div class="dialog-footer" *ngIf="!isLoading && !error && !examStillRunning">
+    <button
+      class="save-grades-btn"
+      *ngIf="totalDescriptiveCount > 0"
+      (click)="saveGrades()"
+      [disabled]="isSaving || gradedDescriptiveCount === 0"
+    >
+      <mat-spinner *ngIf="isSaving" diameter="18"></mat-spinner>
+      <mat-icon *ngIf="!isSaving">save</mat-icon>
+      <span>
+        {{
+          isSaving
+            ? "در حال ذخیره..."
+            : "ذخیره نمرات تشریحی (" +
+              gradedDescriptiveCount + "/" + totalDescriptiveCount + ")"
+        }}
+      </span>
+    </button>
+
+    <button mat-flat-button (click)="close()" class="close-footer-btn">
+      بستن
+    </button>
+  </div>
+
+  <!-- ═══ Footer — آزمون هنوز تمام نشده ═══ -->
+  <div class="dialog-footer" *ngIf="!isLoading && !error && examStillRunning">
+    <button mat-flat-button (click)="close()" class="close-footer-btn">
+      بستن
+    </button>
+  </div>
+
+</div>

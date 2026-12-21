@@ -1,0 +1,663 @@
+<div class="calendar-app" dir="rtl">
+  <!-- ═══════ TOPBAR ═══════ -->
+  <div class="cal-topbar">
+    <div class="cal-topbar-inner">
+      <div class="search-container">
+        <div class="search-box" [class.focused]="isSearchFocused">
+          <mat-icon>search</mat-icon>
+          <input
+            type="text"
+            placeholder="جستجوی آزمون، دسته‌بندی، سازمان..."
+            [(ngModel)]="searchQuery"
+            (input)="onSearchInput()"
+            (focus)="isSearchFocused = true"
+            (blur)="onSearchBlur()"
+          />
+          <button *ngIf="searchQuery" class="clear-search" (click)="clearSearch()">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+        <div class="search-dropdown" *ngIf="isSearchFocused && searchQuery.length >= 2">
+          <div class="no-results" *ngIf="searchResults.length === 0">
+            <mat-icon>search_off</mat-icon>
+            <p>نتیجه‌ای یافت نشد</p>
+          </div>
+          <button
+            *ngFor="let test of searchResults; trackBy: trackByTestId"
+            class="search-result-item"
+            (mousedown)="selectSearchResult(test)"
+          >
+            <span
+              class="result-dot"
+              [class.registered]="test.isRegistered"
+              [class.full]="test.isFull"
+            ></span>
+            <div class="result-info">
+              <h4>{{ test.title }}</h4>
+              <div class="result-meta">
+                <span><mat-icon>calendar_today</mat-icon>{{ formatShortDate(test.testDate) }}</span>
+                <span><mat-icon>schedule</mat-icon>{{ formatTime(test.startTime) }}</span>
+                <span *ngIf="test.organization">
+                  <mat-icon>business</mat-icon>{{ test.organization }}
+                </span>
+              </div>
+            </div>
+            <span class="result-category">{{ test.category }}</span>
+          </button>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="reg-badge-header" *ngIf="registeredTests.length > 0">
+          <mat-icon>task_alt</mat-icon>
+          <span>{{ toPersianDigits(registeredTests.length) }} ثبت‌نام</span>
+        </div>
+        <button class="icon-btn mob-sidebar-toggle" (click)="toggleSidebar()">
+          <mat-icon>{{ sidebarOpen ? 'close' : 'tune' }}</mat-icon>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ PAGE BODY ═══════ -->
+  <div class="page-body">
+    <main class="main-content">
+      <div class="content-wrapper">
+        <!-- Calendar -->
+        <section class="calendar-section">
+          <div class="calendar-card">
+            <!-- Header -->
+            <div class="cal-header">
+              <div class="cal-nav-group">
+                <div class="nav-btn-group">
+                  <button class="nav-btn" (click)="navigateBack()" title="قبلی">
+                    <mat-icon>chevron_right</mat-icon>
+                  </button>
+                  <button class="nav-btn" (click)="navigateForward()" title="بعدی">
+                    <mat-icon>chevron_left</mat-icon>
+                  </button>
+                </div>
+                <h2 class="month-label">{{ formatMonthYear(currentDate) }}</h2>
+                <button class="today-btn" (click)="goToToday()">
+                  <mat-icon>today</mat-icon><span>امروز</span>
+                </button>
+              </div>
+              <div class="view-toggle">
+                <button [class.active]="viewMode === 'month'" (click)="setViewMode('month')">
+                  ماهانه
+                </button>
+                <button [class.active]="viewMode === 'week'" (click)="setViewMode('week')">
+                  هفتگی
+                </button>
+                <button [class.active]="viewMode === 'day'" (click)="setViewMode('day')">
+                  روزانه
+                </button>
+              </div>
+            </div>
+
+            <!-- Day view -->
+            <div class="day-view" *ngIf="viewMode === 'day'">
+              <div class="day-view-header">
+                <div>
+                  <p class="day-view-title">{{ formatFullDate(currentDate) }}</p>
+                  <p class="day-view-sub">
+                    {{
+                      getTestsForDay(currentDate).length > 0
+                        ? toPersianDigits(getTestsForDay(currentDate).length) + ' آزمون'
+                        : 'آزمونی ثبت نشده'
+                    }}
+                  </p>
+                </div>
+                <div class="day-nav-arrows">
+                  <button class="nav-btn" (click)="navigateForward()">
+                    <mat-icon>chevron_right</mat-icon>
+                  </button>
+                  <button class="nav-btn" (click)="navigateBack()">
+                    <mat-icon>chevron_left</mat-icon>
+                  </button>
+                </div>
+              </div>
+              <div class="hours-list">
+                <div class="hour-row" *ngFor="let hour of hours">
+                  <div class="hour-label">{{ formatHour(hour) }}</div>
+                  <div class="hour-content">
+                    <button
+                      *ngFor="let test of getTestsForHour(hour); trackBy: trackByTestId"
+                      class="hour-chip"
+                      [class.registered]="test.isRegistered"
+                      [class.full]="test.isFull"
+                      (click)="openTestModal(test)"
+                    >
+                      <mat-icon>schedule</mat-icon>
+                      <span class="hc-title">{{ test.title }}</span>
+                      <span class="hc-dur">{{ toPersianDigits(test.duration) }} دقیقه</span>
+                    </button>
+                    <div class="empty-hour" *ngIf="getTestsForHour(hour).length === 0"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Month / Week view -->
+            <ng-container *ngIf="viewMode !== 'day'">
+              <div class="weekday-headers">
+                <div
+                  *ngFor="let wd of weekDays; let i = index"
+                  class="wday-cell"
+                  [class.friday-col]="i === 6"
+                >
+                  {{ wd }}
+                </div>
+              </div>
+              <div class="calendar-grid" [class.week-grid]="viewMode === 'week'">
+                <div
+                  *ngFor="let day of calendarDays; let i = index"
+                  class="cal-day"
+                  [class.other-month]="!isSameMonth(day, currentDate)"
+                  [class.today]="isToday(day)"
+                  [class.selected]="isSelected(day)"
+                  [class.friday-col]="isFriday(i)"
+                  [class.has-tests]="getTestsForDay(day).length > 0"
+                  (click)="selectDate(day)"
+                >
+                  <div class="day-header-row">
+                    <span class="day-num" [class.today-circle]="isToday(day)">{{
+                      formatDay(day)
+                    }}</span>
+                    <span class="day-count" *ngIf="getTestsForDay(day).length > 0">
+                      {{ toPersianDigits(getTestsForDay(day).length) }}
+                    </span>
+                  </div>
+                  <div class="day-chips">
+                    <button
+                      *ngFor="
+                        let test of getTestsForDay(day).slice(0, getMaxVisibleChips());
+                        trackBy: trackByTestId
+                      "
+                      class="test-chip"
+                      [class.registered]="test.isRegistered"
+                      [class.full]="test.isFull"
+                      (click)="openTestModal(test, $event)"
+                      [title]="test.title"
+                    >
+                      <span class="chip-dot"></span>
+                      <span class="chip-text">{{ truncateTitle(test.title) }}</span>
+                    </button>
+                    <button
+                      *ngIf="getTestsForDay(day).length > getMaxVisibleChips()"
+                      class="more-chip-btn"
+                      (click)="openDayView(day, $event)"
+                      [title]="'مشاهده همه ' + getTestsForDay(day).length + ' آزمون'"
+                    >
+                      <mat-icon>arrow_back</mat-icon>
+                      <span
+                        >+{{
+                          toPersianDigits(getTestsForDay(day).length - getMaxVisibleChips())
+                        }}
+                        بیشتر</span
+                      >
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+
+            <!-- Legend -->
+            <div class="cal-legend">
+              <div class="legend-item"><span class="ldot available"></span>قابل ثبت‌نام</div>
+              <div class="legend-item"><span class="ldot registered"></span>ثبت‌نام شده</div>
+              <div class="legend-item"><span class="ldot full"></span>تکمیل ظرفیت</div>
+            </div>
+          </div>
+
+          <div class="inline-sidebar">
+            <ng-container *ngTemplateOutlet="sidebarTpl"></ng-container>
+          </div>
+        </section>
+
+        <!-- Desktop sidebar -->
+        <aside class="sidebar-desktop">
+          <div class="sidebar-scroll">
+            <ng-container *ngTemplateOutlet="sidebarTpl"></ng-container>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- ═══════ SIDEBAR TEMPLATE ═══════ -->
+  <ng-template #sidebarTpl>
+    <div class="stats-grid">
+      <div class="stat-card indigo">
+        <div class="stat-icon"><mat-icon>calendar_month</mat-icon></div>
+        <div class="stat-value">{{ toPersianDigits(totalTests) }}</div>
+        <div class="stat-label">کل آزمون‌ها</div>
+      </div>
+      <div class="stat-card emerald">
+        <div class="stat-icon"><mat-icon>task_alt</mat-icon></div>
+        <div class="stat-value">{{ toPersianDigits(registeredTests.length) }}</div>
+        <div class="stat-label">ثبت‌نام شده</div>
+      </div>
+      <div class="stat-card amber">
+        <div class="stat-icon"><mat-icon>schedule</mat-icon></div>
+        <div class="stat-value">{{ toPersianDigits(upcomingTests) }}</div>
+        <div class="stat-label">پیش‌رو</div>
+      </div>
+      <div class="stat-card sky">
+        <div class="stat-icon"><mat-icon>groups</mat-icon></div>
+        <div class="stat-value">{{ toPersianDigits(totalCapacity) }}</div>
+        <div class="stat-label">ظرفیت کل</div>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <h3 class="sc-title"><mat-icon>category</mat-icon>دسته‌بندی‌ها</h3>
+      <div class="cat-chips">
+        <button
+          class="cat-chip"
+          [class.active]="selectedCategory === 'all'"
+          (click)="filterByCategory('all')"
+        >
+          همه
+        </button>
+        <button
+          *ngFor="let c of categories"
+          class="cat-chip"
+          [class.active]="selectedCategory === c"
+          (click)="filterByCategory(c)"
+        >
+          {{ c }}
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-card" *ngIf="selectedDate">
+      <h3 class="sc-title"><mat-icon>event</mat-icon>آزمون‌های روز انتخابی</h3>
+      <p class="sc-subtitle">{{ formatFullDate(selectedDate) }}</p>
+      <div class="empty-state" *ngIf="selectedDateTests.length === 0">
+        <div class="empty-icon"><mat-icon>event_busy</mat-icon></div>
+        <p>آزمونی در این روز وجود ندارد</p>
+      </div>
+      <div class="day-test-list" *ngIf="selectedDateTests.length > 0">
+        <button
+          *ngFor="let test of selectedDateTests; trackBy: trackByTestId"
+          class="day-test-item"
+          [class.registered]="test.isRegistered"
+          [class.full]="test.isFull"
+          (click)="openTestModal(test)"
+        >
+          <div
+            class="status-bar"
+            [class.registered]="test.isRegistered"
+            [class.full]="test.isFull"
+          ></div>
+          <div class="dti-body">
+            <h4>{{ test.title }}</h4>
+            <div class="dti-meta">
+              <span><mat-icon>schedule</mat-icon>{{ formatTime(test.startTime) }}</span>
+              <span><mat-icon>timer</mat-icon>{{ toPersianDigits(test.duration) }} دقیقه</span>
+            </div>
+            <span class="reg-mark" *ngIf="test.isRegistered"
+              ><mat-icon>check_circle</mat-icon>ثبت‌نام شده</span
+            >
+          </div>
+          <mat-icon class="dti-chevron">chevron_left</mat-icon>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-card reg-card" *ngIf="registeredTests.length > 0">
+      <h3 class="sc-title"><mat-icon>task_alt</mat-icon>آزمون‌های ثبت‌نام شده</h3>
+      <div class="reg-list">
+        <button
+          *ngFor="let test of registeredTests; trackBy: trackByTestId"
+          class="reg-item"
+          (click)="openTestModal(test)"
+        >
+          <div class="reg-icon"><mat-icon>school</mat-icon></div>
+          <div class="reg-info">
+            <h4>{{ test.title }}</h4>
+            <p>{{ formatShortDate(test.testDate) }} · {{ formatTime(test.startTime) }}</p>
+          </div>
+          <mat-icon class="dti-chevron">chevron_left</mat-icon>
+        </button>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- ═══════ MOBILE SIDEBAR ═══════ -->
+  <div class="mob-overlay" *ngIf="sidebarOpen" (click)="closeSidebar()">
+    <div class="mob-panel" (click)="$event.stopPropagation()">
+      <div class="mob-panel-header">
+        <h2><mat-icon>tune</mat-icon>فیلترها و آمار</h2>
+        <button class="icon-btn" (click)="closeSidebar()"><mat-icon>close</mat-icon></button>
+      </div>
+      <div class="mob-panel-body">
+        <ng-container *ngTemplateOutlet="sidebarTpl"></ng-container>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ MODAL ═══════ -->
+  <div class="modal-overlay" *ngIf="isModalOpen" (click)="closeModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()" *ngIf="selectedTest">
+
+      <!-- ── MODAL HEAD ── -->
+      <div
+        class="modal-head"
+        [class.registered]="selectedTest.isRegistered"
+        [class.full]="selectedTest.isFull && !selectedTest.isRegistered"
+      >
+        <button class="modal-close-btn" (click)="closeModal()">
+          <mat-icon>close</mat-icon>
+        </button>
+
+        <div class="modal-badges">
+          <span class="badge-cat">{{ selectedTest.category || 'عمومی' }}</span>
+          <span
+            *ngIf="selectedTest.difficulty"
+            class="badge-diff"
+            [ngClass]="getDifficultyConfig(selectedTest.difficulty).colorClass"
+          >
+            {{ getDifficultyConfig(selectedTest.difficulty).label }}
+          </span>
+        </div>
+
+        <h2 class="modal-title">{{ selectedTest.title }}</h2>
+
+        <!-- Registered status -->
+        <div class="modal-status registered" *ngIf="selectedTest.isRegistered">
+          <mat-icon>check_circle</mat-icon>
+          شما در این آزمون ثبت‌نام کرده‌اید
+        </div>
+
+        <!-- Full status -->
+        <div
+          class="modal-status full"
+          *ngIf="selectedTest.isFull && !selectedTest.isRegistered"
+        >
+          <mat-icon>warning_amber</mat-icon>
+          ظرفیت این آزمون تکمیل شده است
+        </div>
+
+        <!-- ① Test Status badge (upcoming / ongoing / finished) -->
+        <div
+          class="modal-status upcoming"
+          *ngIf="getTestStatus(selectedTest) === 'upcoming'"
+        >
+          <mat-icon>schedule</mat-icon>
+          آزمون پیش‌رو
+        </div>
+
+        <div
+          class="modal-status ongoing"
+          *ngIf="getTestStatus(selectedTest) === 'ongoing'"
+        >
+          <mat-icon>play_circle</mat-icon>
+          آزمون در حال برگزاری
+        </div>
+
+        <div
+          class="modal-status finished"
+          *ngIf="getTestStatus(selectedTest) === 'finished'"
+        >
+          <mat-icon>done_all</mat-icon>
+          آزمون پایان یافته
+        </div>
+      </div>
+      <!-- ── /MODAL HEAD ── -->
+
+      <!-- ── MODAL BODY ── -->
+      <div class="modal-body">
+
+        <!-- Description -->
+        <div class="detail-item modal-desc" *ngIf="selectedTest.publicDescription">
+          <div class="di-label">
+            <mat-icon>info_outline</mat-icon>
+            <span>توضیحات ثبت نام</span>
+          </div>
+          <span class="di-value description-value">
+            {{ selectedTest.publicDescription }}
+          </span>
+        </div>
+
+        <!-- ── Detail Grid ── -->
+        <div class="detail-grid">
+
+          <!-- Date -->
+          <div class="detail-item">
+            <div class="di-label">
+              <mat-icon>calendar_today</mat-icon>
+              <span>تاریخ</span>
+            </div>
+            <span class="di-value">{{ formatFullDate(selectedTest.testDate) }}</span>
+          </div>
+
+          <!-- Start Time -->
+          <div class="detail-item">
+            <div class="di-label">
+              <mat-icon>schedule</mat-icon>
+              <span>ساعت شروع</span>
+            </div>
+            <span class="di-value">{{ formatTime(selectedTest.startTime) }}</span>
+          </div>
+
+          <!-- ③ Delay -->
+          <div class="detail-item" *ngIf="hasDelay(selectedTest)">
+            <div class="di-label">
+              <mat-icon>hourglass_bottom</mat-icon>
+              <span>تاخیر شروع</span>
+            </div>
+            <span class="di-value">
+              {{ toPersianDigits(getDelayMinutes(selectedTest)) }}
+              دقیقه
+            </span>
+          </div>
+
+          <!-- ③ Actual Start -->
+          <div class="detail-item" *ngIf="hasDelay(selectedTest)">
+            <div class="di-label">
+              <mat-icon>update</mat-icon>
+              <span>شروع واقعی</span>
+            </div>
+            <span class="di-value">
+              {{ formatActualStartTime(selectedTest) }}
+            </span>
+          </div>
+
+          <!-- Duration -->
+          <div class="detail-item">
+            <div class="di-label">
+              <mat-icon>timer</mat-icon>
+              <span>مدت زمان</span>
+            </div>
+            <span class="di-value">{{ toPersianDigits(selectedTest.duration) }} دقیقه</span>
+          </div>
+
+          <!-- Organization -->
+          <div class="detail-item" *ngIf="selectedTest.organization">
+            <div class="di-label">
+              <mat-icon>business</mat-icon>
+              <span>سازمان</span>
+            </div>
+            <span class="di-value">{{ selectedTest.organization }}</span>
+          </div>
+
+          <!-- Location -->
+          <div class="detail-item" *ngIf="selectedTest.location">
+            <div class="di-label">
+              <mat-icon>place</mat-icon>
+              <span>مکان</span>
+            </div>
+            <span class="di-value">{{ selectedTest.location }}</span>
+          </div>
+
+          <!-- Instructor -->
+          <div class="detail-item" *ngIf="selectedTest.instructor">
+            <div class="di-label">
+              <mat-icon>person</mat-icon>
+              <span>مدرس</span>
+            </div>
+            <span class="di-value">{{ selectedTest.instructor }}</span>
+          </div>
+
+          <!-- ② Test Group Name -->
+          <div class="detail-item" *ngIf="getTestGroupName(selectedTest)">
+            <div class="di-label">
+              <mat-icon>groups</mat-icon>
+              <span>گروه آزمون</span>
+            </div>
+            <span class="di-value">
+              {{ getTestGroupName(selectedTest) }}
+            </span>
+          </div>
+
+          <!-- ② Group Organization -->
+          <div class="detail-item" *ngIf="getTestGroupOrganization(selectedTest)">
+            <div class="di-label">
+              <mat-icon>account_balance</mat-icon>
+              <span>سازمان گروه</span>
+            </div>
+            <span class="di-value">
+              {{ getTestGroupOrganization(selectedTest) }}
+            </span>
+          </div>
+
+        </div>
+        <!-- ── /Detail Grid ── -->
+
+        <!-- Capacity -->
+        <div class="capacity-box" *ngIf="selectedTest.totalCapacity">
+          <div class="cap-header">
+            <span class="cap-label"><mat-icon>groups</mat-icon>ظرفیت</span>
+            <span class="cap-nums">
+              {{
+                toPersianDigits(
+                  selectedTest.totalCapacity - (selectedTest.remainingCapacity || 0)
+                )
+              }}
+              / {{ toPersianDigits(selectedTest.totalCapacity) }} نفر
+            </span>
+          </div>
+          <div class="cap-bar">
+            <div
+              class="cap-fill"
+              [ngClass]="getCapacityColorClass()"
+              [style.width.%]="capacityPercent"
+            ></div>
+          </div>
+          <p class="cap-remaining" *ngIf="selectedTest.remainingCapacity != null">
+            <mat-icon>person_add</mat-icon>
+            {{ toPersianDigits(selectedTest.remainingCapacity) }} نفر ظرفیت باقی‌مانده
+          </p>
+        </div>
+
+        <!-- Tags -->
+        <div class="tags-row" *ngIf="selectedTest.tags?.length">
+          <span class="tag" *ngFor="let tag of selectedTest.tags">
+            <mat-icon>label</mat-icon>{{ tag }}
+          </span>
+        </div>
+
+      </div>
+      <!-- ── /MODAL BODY ── -->
+
+      <!-- ── MODAL FOOT ── -->
+      <div class="modal-foot">
+
+        <!-- ④ Blocked-by-group warning -->
+        <div
+          class="badge-unavailable group-blocked"
+          *ngIf="isBlockedByGroup(selectedTest)"
+        >
+          <mat-icon>block</mat-icon>
+          ثبت‌نام امکان‌پذیر نیست
+          <span *ngIf="getBlockedGroupTestTitle(selectedTest)">
+            (ثبت‌نام شده در:
+            {{ getBlockedGroupTestTitle(selectedTest) }})
+          </span>
+        </div>
+
+        <!-- ⑤ Register button — updated condition -->
+<button
+  mat-raised-button
+  color="primary"
+  *ngIf="
+    selectedTest.canRegister &&
+    !selectedTest.isRegistered &&
+    !selectedTest.isFull &&
+    !isBlockedByGroup(selectedTest)
+  "
+  class="reg-btn"
+  [disabled]="registeringId === selectedTest._id"
+  (click)="registerForTest(selectedTest._id)"
+>
+  <mat-spinner
+    *ngIf="registeringId === selectedTest._id"
+    diameter="20"
+  ></mat-spinner>
+
+  <ng-container *ngIf="registeringId !== selectedTest._id">
+    <mat-icon>how_to_reg</mat-icon>
+    ثبت‌نام در آزمون
+  </ng-container>
+
+  <span *ngIf="registeringId === selectedTest._id">
+    در حال ثبت‌نام...
+  </span>
+</button>
+
+        <!-- Already registered -->
+        <div class="badge-registered" *ngIf="selectedTest.isRegistered">
+          <mat-icon>check_circle</mat-icon>ثبت‌نام شده
+        </div>
+
+        <!-- Registration not available (not blocked, not full) -->
+        <div
+          class="badge-unavailable"
+          *ngIf="
+            !selectedTest.canRegister &&
+            !selectedTest.isRegistered &&
+            !selectedTest.isFull &&
+            !isBlockedByGroup(selectedTest)
+          "
+        >
+          <mat-icon>block</mat-icon>ثبت‌نام در دسترس نیست
+        </div>
+
+        <!-- Full -->
+        <div class="badge-full" *ngIf="selectedTest.isFull && !selectedTest.isRegistered">
+          <mat-icon>do_not_disturb</mat-icon>ظرفیت تکمیل شده
+        </div>
+
+      </div>
+      <!-- ── /MODAL FOOT ── -->
+
+    </div>
+  </div>
+
+  <!-- ═══════ TOASTS ═══════ -->
+  <div class="toast-container">
+    <div
+      *ngFor="let toast of toasts; trackBy: trackByToastId"
+      class="toast"
+      [ngClass]="'toast-' + toast.type"
+    >
+      <mat-icon *ngIf="toast.type === 'success'">check_circle</mat-icon>
+      <mat-icon *ngIf="toast.type === 'error'">error</mat-icon>
+      <mat-icon *ngIf="toast.type === 'info'">info</mat-icon>
+      <span>{{ toast.message }}</span>
+      <button class="toast-close" (click)="removeToast(toast.id)">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════ LOADING ═══════ -->
+  <div class="loading-overlay" *ngIf="isLoading">
+    <div class="loading-card">
+      <mat-spinner diameter="44"></mat-spinner>
+      <p>در حال بارگذاری...</p>
+    </div>
+  </div>
+
+</div>

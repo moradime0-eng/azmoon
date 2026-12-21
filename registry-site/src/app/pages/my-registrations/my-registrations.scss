@@ -1,0 +1,1361 @@
+// ══════════════════════════════════════════════════════
+// TOKENS
+// ══════════════════════════════════════════════════════
+$primary: #6366f1;
+$primary-d: #4f46e5;
+$primary-l: #eef2ff;
+$purple: #7c3aed;
+$emerald: #10b981;
+$emerald-d: #059669;
+$emerald-l: #ecfdf5;
+$amber: #f59e0b;
+$amber-d: #d97706;
+$amber-l: #fffbeb;
+$sky: #0ea5e9;
+$red: #ef4444;
+$red-d: #dc2626;
+$red-l: #fef2f2;
+
+$sl-50: #f8fafc;
+$sl-100: #f1f5f9;
+$sl-200: #e2e8f0;
+$sl-300: #cbd5e1;
+$sl-400: #94a3b8;
+$sl-500: #64748b;
+$sl-600: #475569;
+$sl-700: #334155;
+$sl-800: #1e293b;
+$sl-900: #0f172a;
+
+$r-sm: 6px;
+$r-md: 10px;
+$r-lg: 14px;
+$r-xl: 18px;
+$r-2xl: 24px;
+$r-f: 9999px;
+
+$sh-sm: 0 1px 3px rgba(0, 0, 0, 0.07), 0 1px 2px rgba(0, 0, 0, 0.04);
+$sh-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07),
+  0 2px 4px -1px rgba(0, 0, 0, 0.04);
+$sh-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.07),
+  0 4px 6px -2px rgba(0, 0, 0, 0.04);
+$sh-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.09),
+  0 10px 10px -5px rgba(0, 0, 0, 0.04);
+
+$sh-primary: 0 4px 14px rgba($primary, 0.22);
+$sh-red: 0 4px 14px rgba($red, 0.22);
+$sh-emerald: 0 4px 14px rgba($emerald, 0.22);
+
+$font: 'Vazirmatn', 'Tahoma', 'Arial', sans-serif;
+$ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+// ══════════════════════════════════════════════════════
+// MIXINS
+// ══════════════════════════════════════════════════════
+@mixin flex($a: center, $j: flex-start) {
+  display: flex;
+  align-items: $a;
+  justify-content: $j;
+}
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+@mixin flex-col {
+  display: flex;
+  flex-direction: column;
+}
+@mixin tr {
+  transition: all 0.2s $ease;
+}
+@mixin card {
+  background: white;
+  border-radius: $r-xl;
+  border: 1px solid rgba($sl-200, 0.9);
+  box-shadow: $sh-sm;
+}
+
+// ══════════════════════════════════════════════════════
+// HOST
+// ══════════════════════════════════════════════════════
+:host {
+  display: block;
+  font-family: $font;
+  direction: rtl;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mat-icon {
+    font-size: 20px !important;
+    width: 20px !important;
+    height: 20px !important;
+    line-height: 20px !important;
+    vertical-align: middle;
+    flex-shrink: 0;
+    overflow: visible !important;
+  }
+
+  button {
+    font-family: $font;
+    cursor: pointer;
+    border: none;
+    outline: none;
+    background: transparent;
+  }
+  a {
+    text-decoration: none;
+    font-family: $font;
+  }
+  input,
+  select {
+    font-family: $font;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// PAGE WRAPPER
+// ══════════════════════════════════════════════════════
+.regs-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px;
+  @include flex-col;
+  gap: 22px;
+
+  @media (max-width: 768px) {
+    padding: 16px;
+    gap: 16px;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// PAGE HEADER
+// ══════════════════════════════════════════════════════
+.page-header {
+  @include flex(center, space-between);
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.page-header-left {
+  @include flex(center, flex-start);
+  gap: 16px;
+}
+
+.page-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: $r-lg;
+  background: linear-gradient(135deg, $primary, $purple);
+  @include flex-center;
+  flex-shrink: 0;
+  box-shadow: $sh-primary;
+  .mat-icon {
+    color: white;
+    font-size: 26px !important;
+    width: 26px !important;
+    height: 26px !important;
+  }
+}
+
+.page-title-group {
+  @include flex-col;
+  gap: 3px;
+  h1 {
+    font-size: 22px;
+    font-weight: 900;
+    color: $sl-800;
+    line-height: 1.2;
+  }
+  p {
+    font-size: 13px;
+    font-weight: 500;
+    color: $sl-400;
+  }
+}
+
+.new-reg-btn {
+  @include flex(center, flex-start);
+  gap: 7px;
+  padding: 10px 20px;
+  border-radius: $r-lg;
+  background: linear-gradient(135deg, $primary, $purple) !important;
+  color: white !important;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: $sh-primary;
+  cursor: pointer;
+  @include tr;
+  flex-shrink: 0;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: $sh-lg;
+  }
+  &:active {
+    transform: scale(0.97);
+  }
+  .mat-icon {
+    font-size: 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    color: white !important;
+  }
+  span {
+    color: white !important;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// LOADING
+// ══════════════════════════════════════════════════════
+.loading-screen {
+  @include flex-center;
+  min-height: 40vh;
+}
+
+.loading-card {
+  @include card;
+  @include flex-col;
+  align-items: center;
+  gap: 20px;
+  padding: 48px 64px;
+  p {
+    font-size: 14px;
+    font-weight: 600;
+    color: $sl-400;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// STAT CHIPS
+// ══════════════════════════════════════════════════════
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.stat-chip {
+  @include card;
+  @include flex(center, flex-start);
+  gap: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  @include tr;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: $sh-md;
+  }
+  &.active {
+    border-color: $primary;
+    box-shadow: 0 0 0 3px rgba($primary, 0.1), $sh-sm;
+  }
+}
+
+.chip-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: $r-md;
+  @include flex-center;
+  flex-shrink: 0;
+  .mat-icon {
+    color: white !important;
+    font-size: 19px !important;
+    width: 19px !important;
+    height: 19px !important;
+  }
+
+  &.all {
+    background: linear-gradient(135deg, $primary, $purple);
+  }
+  &.upcoming {
+    background: linear-gradient(135deg, $amber, #f97316);
+  }
+  &.in-progress {
+    background: linear-gradient(135deg, $emerald, #14b8a6);
+  }
+  &.finished {
+    background: linear-gradient(135deg, $sl-400, $sl-500);
+  }
+}
+
+.chip-body {
+  @include flex-col;
+  gap: 2px;
+  text-align: right;
+  .chip-count {
+    font-size: 20px;
+    font-weight: 900;
+    color: $sl-800;
+    line-height: 1;
+  }
+  .chip-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: $sl-400;
+    white-space: nowrap;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// TOOLBAR
+// ══════════════════════════════════════════════════════
+.toolbar {
+  @include flex(center, flex-start);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.search-box {
+  @include flex(center, flex-start);
+  gap: 10px;
+  flex: 1;
+  min-width: 200px;
+  padding: 10px 14px;
+  border-radius: $r-xl;
+  border: 2px solid $sl-200;
+  background: white;
+  transition: border-color 0.2s $ease, box-shadow 0.2s $ease;
+
+  &:focus-within {
+    border-color: $primary;
+    box-shadow: 0 0 0 3px rgba($primary, 0.1);
+    > .mat-icon {
+      color: $primary;
+    }
+  }
+
+  > .mat-icon {
+    color: $sl-400;
+    flex-shrink: 0;
+    @include tr;
+  }
+
+  input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 500;
+    color: $sl-700;
+    width: 100%;
+    &::placeholder {
+      color: $sl-300;
+    }
+  }
+
+  .clear-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: $r-sm;
+    @include flex-center;
+    background: $sl-100;
+    cursor: pointer;
+    @include tr;
+    &:hover {
+      background: $sl-200;
+    }
+    .mat-icon {
+      font-size: 14px !important;
+      width: 14px !important;
+      height: 14px !important;
+      color: $sl-400;
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// CUSTOM SORT DROPDOWN
+// ══════════════════════════════════════════════════════
+.sort-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.sort-trigger {
+  @include flex(center, flex-start);
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: $r-xl;
+  border: 2px solid $sl-200;
+  background: white;
+  cursor: pointer;
+  @include tr;
+  white-space: nowrap;
+  font-family: $font;
+
+  &:hover {
+    border-color: rgba($primary, 0.3);
+    background: $sl-50;
+  }
+
+  .sort-icon {
+    font-size: 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    color: $sl-400;
+  }
+
+  .sort-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: $sl-700;
+
+    @media (max-width: 640px) {
+      display: none;
+    }
+  }
+
+  .sort-chevron {
+    font-size: 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+    color: $sl-400;
+    transition: transform 0.3s $ease;
+
+    &.rotated {
+      transform: rotate(180deg);
+    }
+
+    @media (max-width: 640px) {
+      display: none;
+    }
+  }
+}
+
+// Active state
+.sort-wrap.open .sort-trigger {
+  border-color: $primary;
+  box-shadow: 0 0 0 3px rgba($primary, 0.1);
+
+  .sort-icon {
+    color: $primary;
+  }
+}
+
+// Dropdown panel
+.sort-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 220px;
+  background: white;
+  border-radius: $r-xl;
+  border: 1px solid rgba($sl-200, 0.8);
+  box-shadow: 0 10px 40px -8px rgba(0, 0, 0, 0.12),
+    0 4px 12px -2px rgba(0, 0, 0, 0.06);
+  padding: 6px;
+  z-index: 50;
+  direction: rtl;
+
+  // Hidden by default
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px) scale(0.97);
+  transition: opacity 0.2s $ease, transform 0.2s $ease, visibility 0.2s;
+
+  &.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+  }
+
+  @media (max-width: 640px) {
+    left: auto;
+    right: 0;
+    min-width: 200px;
+  }
+}
+
+// Sort option
+.sort-option {
+  @include flex(center, flex-start);
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: $r-lg;
+  font-size: 13px;
+  font-weight: 600;
+  color: $sl-600;
+  cursor: pointer;
+  @include tr;
+  text-align: right;
+  font-family: $font;
+  background: transparent;
+  border: none;
+  outline: none;
+
+  .option-icon {
+    font-size: 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+    color: $sl-400;
+    @include tr;
+  }
+
+  span {
+    flex: 1;
+  }
+
+  .check-icon {
+    font-size: 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+    color: $primary;
+  }
+
+  &:hover {
+    background: $sl-50;
+    color: $sl-800;
+
+    .option-icon {
+      color: $primary;
+    }
+  }
+
+  &.active {
+    background: $primary-l;
+    color: $primary;
+    font-weight: 800;
+
+    .option-icon {
+      color: $primary;
+    }
+  }
+}
+.result-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: $sl-400;
+  padding: 6px 12px;
+  border-radius: $r-f;
+  background: $sl-100;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+// ══════════════════════════════════════════════════════
+// REGISTRATIONS LIST
+// ══════════════════════════════════════════════════════
+.regs-list {
+  @include flex-col;
+  gap: 14px;
+}
+
+.reg-card {
+  @include flex(stretch, flex-start);
+  @include card;
+  overflow: hidden;
+  transition: transform 0.2s $ease, box-shadow 0.2s $ease,
+    border-color 0.2s $ease;
+  animation: fadeInUp 0.35s $ease both;
+
+  @for $i from 1 through 20 {
+    &:nth-child(#{$i}) {
+      animation-delay: #{($i - 1) * 50}ms;
+    }
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: $sh-md;
+  }
+
+  &.urgent {
+    border-color: rgba($red, 0.3);
+    &:hover {
+      border-color: rgba($red, 0.5);
+      box-shadow: 0 4px 14px rgba($red, 0.12);
+    }
+  }
+
+  &.soon {
+    border-color: rgba($amber, 0.3);
+    &:hover {
+      border-color: rgba($amber, 0.5);
+    }
+  }
+}
+
+// Accent bar
+.accent-bar {
+  width: 5px;
+  flex-shrink: 0;
+  &.upcoming {
+    background: linear-gradient(to bottom, $amber, #f97316);
+  }
+  &.in-progress {
+    background: linear-gradient(to bottom, $emerald, #14b8a6);
+  }
+  &.finished {
+    background: linear-gradient(to bottom, $sl-300, $sl-400);
+  }
+}
+
+.card-body {
+  flex: 1;
+  padding: 20px 22px;
+  @include flex-col;
+  gap: 14px;
+  min-width: 0;
+}
+
+// ── Card top ────────────────────────────────────────
+.card-top {
+  @include flex(flex-start, flex-start);
+  gap: 14px;
+
+  @media (max-width: 640px) {
+    flex-wrap: wrap;
+  }
+}
+
+.card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: $r-lg;
+  @include flex-center;
+  flex-shrink: 0;
+  .mat-icon {
+    color: white !important;
+    font-size: 22px !important;
+    width: 22px !important;
+    height: 22px !important;
+  }
+
+  &.upcoming {
+    background: linear-gradient(135deg, $primary, $purple);
+    box-shadow: $sh-primary;
+  }
+  &.in-progress {
+    background: linear-gradient(135deg, $emerald, #14b8a6);
+    box-shadow: $sh-emerald;
+  }
+  &.finished {
+    background: linear-gradient(135deg, $sl-400, $sl-500);
+  }
+}
+
+.card-title-group {
+  flex: 1;
+  min-width: 0;
+  @include flex-col;
+  gap: 8px;
+}
+
+.card-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: $sl-800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge-row {
+  @include flex(center, flex-start);
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+// Status badge
+.status-badge {
+  @include flex(center, flex-start);
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: $r-f;
+  font-size: 11px;
+  font-weight: 800;
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  &.upcoming {
+    background: $amber-l;
+    color: $amber-d;
+    .status-dot {
+      background: $amber;
+      animation: dotPulse 2s infinite;
+    }
+  }
+  &.in-progress {
+    background: $emerald-l;
+    color: $emerald-d;
+    .status-dot {
+      background: $emerald;
+      animation: dotPulse 1.5s infinite;
+    }
+  }
+  &.finished {
+    background: $sl-100;
+    color: $sl-500;
+    .status-dot {
+      background: $sl-400;
+    }
+  }
+}
+
+.cat-badge,
+.org-badge {
+  @include flex(center, flex-start);
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: $r-f;
+  font-size: 11px;
+  font-weight: 700;
+  .mat-icon {
+    font-size: 11px !important;
+    width: 11px !important;
+    height: 11px !important;
+  }
+}
+
+.cat-badge {
+  background: $primary-l;
+  color: $primary;
+}
+.org-badge {
+  background: $sl-100;
+  color: $sl-500;
+}
+
+// Days pill
+.days-pill {
+  @include flex(center, flex-start);
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: $r-f;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+  white-space: nowrap;
+  .mat-icon {
+    font-size: 14px !important;
+    width: 14px !important;
+    height: 14px !important;
+  }
+
+  &.normal {
+    background: rgba($primary, 0.08);
+    color: $primary;
+  }
+  &.soon {
+    background: $amber-l;
+    color: $amber-d;
+    .mat-icon {
+      color: $amber;
+    }
+  }
+  &.urgent {
+    background: $red-l;
+    color: $red-d;
+    .mat-icon {
+      color: $red;
+    }
+    animation: urgentPulse 2s infinite;
+  }
+}
+
+// ── Meta row ────────────────────────────────────────
+.meta-row {
+  @include flex(center, flex-start);
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.meta-chip {
+  @include flex(center, flex-start);
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: $r-f;
+  background: $sl-50;
+  border: 1px solid $sl-100;
+  font-size: 12px;
+  font-weight: 600;
+  color: $sl-500;
+  .mat-icon {
+    font-size: 13px !important;
+    width: 13px !important;
+    height: 13px !important;
+    color: $sl-400;
+  }
+}
+
+// ── Progress row ────────────────────────────────────
+.progress-row {
+  @include flex-col;
+  gap: 8px;
+}
+
+.progress-label {
+  @include flex(center, flex-start);
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: $emerald;
+  .mat-icon {
+    font-size: 14px !important;
+    width: 14px !important;
+    height: 14px !important;
+  }
+}
+
+.progress-bar {
+  height: 6px;
+  background: $sl-100;
+  border-radius: $r-f;
+  overflow: hidden;
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(to left, $emerald, #14b8a6);
+    border-radius: $r-f;
+
+    &.animating {
+      width: 60%;
+      animation: progressPulse 2s ease-in-out infinite;
+    }
+  }
+}
+
+// ── Card footer ─────────────────────────────────────
+.card-footer {
+  @include flex(center, space-between);
+  padding-top: 10px;
+  border-top: 1px solid $sl-100;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.footer-left {
+  .reg-date {
+    @include flex(center, flex-start);
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: $sl-300;
+    .mat-icon {
+      font-size: 13px !important;
+      width: 13px !important;
+      height: 13px !important;
+      color: $sl-300;
+    }
+  }
+}
+
+.footer-right {
+  @include flex(center, flex-end);
+  gap: 8px;
+}
+
+.cancel-btn {
+  @include flex(center, flex-start);
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: $r-lg;
+  border: 2px solid rgba($red, 0.3) !important;
+  background: $red-l !important;
+  color: $red-d !important;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  @include tr;
+
+  &:hover:not(:disabled) {
+    background: $red !important;
+    color: white !important;
+    border-color: $red !important;
+    box-shadow: $sh-red;
+    transform: translateY(-1px);
+  }
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .mat-icon {
+    font-size: 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  ::ng-deep .mat-mdc-progress-spinner circle {
+    stroke: $red !important;
+  }
+}
+
+.done-badge {
+  @include flex(center, flex-start);
+  gap: 5px;
+  padding: 7px 14px;
+  border-radius: $r-lg;
+  background: $emerald-l;
+  border: 1px solid rgba($emerald, 0.2);
+  font-size: 12px;
+  font-weight: 800;
+  color: $emerald-d;
+  .mat-icon {
+    font-size: 15px !important;
+    width: 15px !important;
+    height: 15px !important;
+    color: $emerald;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// NO RESULTS
+// ══════════════════════════════════════════════════════
+.no-results {
+  @include card;
+  @include flex-col;
+  align-items: center;
+  gap: 12px;
+  padding: 52px 24px;
+  text-align: center;
+
+  .no-results-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: $r-xl;
+    background: $sl-100;
+    @include flex-center;
+    .mat-icon {
+      font-size: 28px !important;
+      width: 28px !important;
+      height: 28px !important;
+      color: $sl-300;
+    }
+  }
+
+  h3 {
+    font-size: 16px;
+    font-weight: 800;
+    color: $sl-700;
+  }
+  p {
+    font-size: 13px;
+    font-weight: 500;
+    color: $sl-400;
+  }
+}
+
+.clear-search-btn {
+  @include flex(center, flex-start);
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: $r-lg;
+  background: $sl-100;
+  color: $sl-600;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  @include tr;
+  &:hover {
+    background: $sl-200;
+    color: $sl-800;
+  }
+  .mat-icon {
+    font-size: 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// EMPTY STATE
+// ══════════════════════════════════════════════════════
+.empty-state {
+  @include card;
+  @include flex-col;
+  align-items: center;
+  gap: 14px;
+  padding: 64px 28px;
+  text-align: center;
+
+  h3 {
+    font-size: 18px;
+    font-weight: 800;
+    color: $sl-700;
+  }
+  p {
+    font-size: 14px;
+    font-weight: 500;
+    color: $sl-400;
+    max-width: 280px;
+  }
+}
+
+.empty-visual {
+  @include flex-col;
+  align-items: center;
+  gap: 16px;
+}
+
+.empty-circle {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, $primary-l, rgba($purple, 0.1));
+  border: 3px solid rgba($primary, 0.15);
+  @include flex-center;
+  .mat-icon {
+    font-size: 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+    color: $primary;
+  }
+
+  &.muted {
+    background: $sl-100;
+    border-color: $sl-200;
+    .mat-icon {
+      color: $sl-300;
+    }
+  }
+}
+
+.empty-dots {
+  @include flex(center, flex-start);
+  gap: 6px;
+  span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: $sl-200;
+    animation: dotBounce 0.8s $ease infinite alternate;
+    &:nth-child(2) {
+      animation-delay: 0.15s;
+    }
+    &:nth-child(3) {
+      animation-delay: 0.3s;
+    }
+  }
+}
+
+.go-calendar-btn {
+  @include flex(center, flex-start);
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: $r-xl;
+  background: linear-gradient(135deg, $primary, $purple) !important;
+  color: white !important;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: $sh-primary;
+  cursor: pointer;
+  @include tr;
+  margin-top: 4px;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: $sh-lg;
+  }
+  .mat-icon {
+    font-size: 20px !important;
+    width: 20px !important;
+    height: 20px !important;
+    color: white !important;
+  }
+  span {
+    color: white !important;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// CONFIRM DIALOG
+// ══════════════════════════════════════════════════════
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  @include flex-center;
+  padding: 16px;
+  background: rgba($sl-900, 0.5);
+  backdrop-filter: blur(6px);
+  animation: fadeIn 0.2s $ease;
+}
+
+.dialog-box {
+  @include flex-col;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+  background: white;
+  border-radius: $r-2xl;
+  padding: 36px 32px;
+  max-width: 380px;
+  width: 100%;
+  box-shadow: $sh-xl;
+  animation: scaleIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dialog-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: $amber-l;
+  border: 3px solid rgba($amber, 0.25);
+  @include flex-center;
+  .mat-icon {
+    font-size: 30px !important;
+    width: 30px !important;
+    height: 30px !important;
+    color: $amber;
+  }
+}
+
+.dialog-title {
+  font-size: 18px;
+  font-weight: 900;
+  color: $sl-800;
+}
+
+.dialog-body {
+  font-size: 14px;
+  font-weight: 500;
+  color: $sl-500;
+  line-height: 1.7;
+  strong {
+    color: $sl-800;
+    font-weight: 800;
+  }
+}
+
+.dialog-actions {
+  @include flex(center, flex-start);
+  gap: 10px;
+  width: 100%;
+}
+
+.dialog-dismiss {
+  flex: 1;
+  padding: 11px;
+  border-radius: $r-lg;
+  border: 2px solid $sl-200 !important;
+  background: white !important;
+  color: $sl-600 !important;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  @include tr;
+  &:hover {
+    background: $sl-100 !important;
+    border-color: $sl-300 !important;
+  }
+}
+
+.dialog-confirm {
+  flex: 1;
+  padding: 11px;
+  border-radius: $r-lg;
+  background: $red !important;
+  color: white !important;
+  @include flex(center, center);
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: $sh-red;
+  @include tr;
+  &:hover {
+    background: $red-d !important;
+    transform: translateY(-1px);
+  }
+  .mat-icon {
+    font-size: 17px !important;
+    width: 17px !important;
+    height: 17px !important;
+    color: white !important;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// TOASTS
+// ══════════════════════════════════════════════════════
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  z-index: 200;
+  @include flex-col;
+  gap: 8px;
+  max-width: 320px;
+  @media (max-width: 640px) {
+    left: 12px;
+    right: 12px;
+    max-width: 100%;
+  }
+}
+
+.toast {
+  @include flex(center, flex-start);
+  gap: 10px;
+  padding: 13px 16px;
+  border-radius: $r-xl;
+  background: rgba($sl-900, 0.93);
+  backdrop-filter: blur(12px);
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: $sh-xl;
+  animation: slideInLeft 0.3s $ease;
+
+  .mat-icon {
+    flex-shrink: 0;
+    font-size: 19px !important;
+    width: 19px !important;
+    height: 19px !important;
+  }
+  span {
+    flex: 1;
+    line-height: 1.5;
+  }
+
+  &.toast-success {
+    border: 1px solid rgba(#34d399, 0.35);
+    .mat-icon {
+      color: #34d399;
+    }
+  }
+  &.toast-error {
+    border: 1px solid rgba(#f87171, 0.35);
+    .mat-icon {
+      color: #f87171;
+    }
+  }
+  &.toast-info {
+    border: 1px solid rgba(#60a5fa, 0.35);
+    .mat-icon {
+      color: #60a5fa;
+    }
+  }
+
+  .toast-close {
+    width: 24px;
+    height: 24px;
+    border-radius: $r-sm;
+    @include flex-center;
+    flex-shrink: 0;
+    @include tr;
+    &:hover {
+      background: rgba(white, 0.12);
+    }
+    .mat-icon {
+      font-size: 14px !important;
+      width: 14px !important;
+      height: 14px !important;
+      color: rgba(white, 0.5);
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// ANIMATIONS
+// ══════════════════════════════════════════════════════
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.88) translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes dotPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes urgentPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba($red, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba($red, 0);
+  }
+}
+
+@keyframes progressPulse {
+  0% {
+    width: 30%;
+  }
+  50% {
+    width: 75%;
+  }
+  100% {
+    width: 30%;
+  }
+}
+
+@keyframes dotBounce {
+  from {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateY(-6px);
+    opacity: 1;
+  }
+}

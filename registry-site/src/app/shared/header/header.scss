@@ -1,0 +1,970 @@
+@use 'sass:color';
+
+// ======================================================
+// Design Tokens
+// ======================================================
+
+$primary:       #6366f1;
+$primary-dark:  #4f46e5;
+$primary-light: #eef2ff;
+$secondary:     #7c3aed;
+$danger:        #ef4444;
+$danger-light:  #fef2f2;
+$white:         #ffffff;
+
+$sl-50:  #f8fafc;
+$sl-100: #f1f5f9;
+$sl-200: #e2e8f0;
+$sl-300: #cbd5e1;
+$sl-400: #94a3b8;
+$sl-500: #64748b;
+$sl-600: #475569;
+$sl-700: #334155;
+$sl-800: #1e293b;
+$sl-900: #0f172a;
+
+$radius-sm:   6px;
+$radius-md:   10px;
+$radius-lg:   14px;
+$radius-xl:   18px;
+$radius-2xl:  24px;
+$radius-full: 9999px;
+
+$shadow-dropdown: 0 18px 45px rgba(0, 0, 0, 0.14);
+$transition: cubic-bezier(0.4, 0, 0.2, 1);
+$font: 'Vazirmatn', Tahoma, Arial, sans-serif;
+
+// ======================================================
+// Mixins
+// ======================================================
+
+@mixin flex($align: center, $justify: flex-start) {
+  display: flex;
+  align-items: $align;
+  justify-content: $justify;
+}
+
+@mixin flex-column {
+  display: flex;
+  flex-direction: column;
+}
+
+@mixin center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin transition($prop: all) {
+  transition: $prop 0.25s $transition;
+}
+
+// ======================================================
+// Host
+// ======================================================
+
+:host {
+  display: block;
+  font-family: $font;
+  direction: rtl;
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  button {
+    border: none;
+    outline: none;
+    background: none;
+    cursor: pointer;
+    font-family: $font;
+  }
+
+  .mat-icon {
+    width: 20px !important;
+    height: 20px !important;
+    font-size: 20px !important;
+    line-height: 20px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+}
+
+// ======================================================
+// Header Bar — FIXED
+// ======================================================
+
+.app-header {
+  position: fixed;     
+  top: 0;
+  left: 0;             
+  right: 0;               
+  z-index: 100;
+  height: 64px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba($sl-200, 0.8);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05);
+
+  @media (max-width: 768px) {
+    height: 56px;
+  }
+}
+
+.header-inner {
+  max-width: 1440px;
+  height: 100%;
+  margin: auto;
+  padding: 0 28px;
+  @include flex(center, space-between);
+  gap: 20px;
+
+  @media (max-width: 768px) {
+    padding: 0 12px;
+    gap: 8px;
+  }
+}
+
+// ======================================================
+// Logo
+// ======================================================
+
+.header-logo {
+  @include flex(center);
+  gap: 12px;
+  flex-shrink: 0;
+  @include transition;
+  -webkit-tap-highlight-color: transparent;
+
+  &:hover { opacity: 0.85; }
+
+  @media (max-width: 768px) { gap: 8px; }
+}
+
+  .logo-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, $primary, $secondary);
+    @include center;
+    box-shadow: 0 6px 18px rgba($primary, 0.25);
+
+  .mat-icon {
+    color: white;
+    font-size: 22px !important;
+    width: 22px !important;
+    height: 22px !important;
+  }
+
+    @media (max-width: 768px) {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+
+      .mat-icon {
+        font-size: 19px !important;
+        width: 19px !important;
+        height: 19px !important;
+      }
+
+      .logo-img {
+        width: 20px;
+        height: 20px;
+      }
+    }
+  }
+
+.logo-text {
+  @include flex-column;
+  line-height: 1.2;
+  text-align: right;
+
+  .logo-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: $sl-800;
+  }
+
+  .logo-sub {
+    margin-top: 2px;
+    font-size: 10px;
+    font-weight: 500;
+    color: $sl-400;
+  }
+
+  @media (max-width: 768px) {
+    .logo-title { font-size: 13px; }
+    .logo-sub   { display: none; }
+  }
+
+  @media (max-width: 380px) {
+    .logo-title { font-size: 12px; }
+  }
+}
+
+// ======================================================
+// Desktop Navigation
+// ======================================================
+
+.header-nav {
+  @include flex(center, center);
+  flex: 1;
+  gap: 6px;
+
+  @media (max-width: 768px) { display: none; }
+}
+
+.nav-link {
+  @include flex(center);
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: $radius-md;
+  color: $sl-600;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  @include transition;
+  -webkit-tap-highlight-color: transparent;
+
+  .mat-icon {
+    font-size: 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    color: inherit;
+  }
+
+  &:hover {
+    background: $sl-100;
+    color: $sl-800;
+  }
+
+  &.active {
+    background: rgba($primary, 0.1);
+    color: $primary;
+
+    .mat-icon { color: $primary; }
+  }
+
+  @media (max-width: 900px) {
+    padding: 10px;
+    span { display: none; }
+  }
+}
+
+// ======================================================
+// Header Actions
+// ======================================================
+
+.header-actions {
+  @include flex(center);
+  gap: 10px;
+  flex-shrink: 0;
+
+  @media (max-width: 768px) { gap: 6px; }
+}
+
+// ======================================================
+// User Menu Wrapper
+// ======================================================
+
+.user-menu-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+// ======================================================
+// User Button
+// ======================================================
+
+.user-btn {
+  @include flex(center);
+  gap: 10px;
+  padding: 5px 12px 5px 5px;
+  background: white;
+  border: 1.5px solid $sl-200;
+  border-radius: $radius-full;
+  @include transition;
+  -webkit-tap-highlight-color: transparent;
+
+  &:hover {
+    border-color: rgba($primary, 0.35);
+    box-shadow: 0 0 0 4px rgba($primary, 0.08);
+  }
+
+  &:active { transform: scale(0.98); }
+
+  @media (max-width: 768px) {
+    padding: 2px;
+    border-radius: 50%;
+    border: 2px solid rgba($primary, 0.2);
+    background: transparent;
+    gap: 0;
+
+    &:hover {
+      border-color: rgba($primary, 0.4);
+      box-shadow: 0 0 0 3px rgba($primary, 0.1);
+    }
+
+    &:active { transform: scale(0.9); }
+  }
+}
+
+// ======================================================
+// Avatar
+// ======================================================
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, $primary, $secondary);
+  color: white;
+  font-size: 13px;
+  font-weight: 800;
+  @include center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba($primary, 0.25);
+
+  @media (max-width: 768px) {
+    width: 36px;
+    height: 36px;
+    font-size: 13px;
+    box-shadow: none;
+  }
+}
+
+// ======================================================
+// User Name & Chevron
+// ======================================================
+
+.user-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: $sl-700;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  @media (max-width: 768px) { display: none; }
+}
+
+.chevron {
+  color: $sl-400;
+  @include transition(transform);
+
+  &.rotated { transform: rotate(180deg); }
+
+  @media (max-width: 768px) { display: none; }
+}
+
+// ======================================================
+// Guest Buttons
+// ======================================================
+
+.btn-ghost {
+  padding: 9px 18px;
+  border-radius: $radius-md;
+  font-size: 13px;
+  font-weight: 700;
+  color: $sl-600;
+  @include transition;
+  -webkit-tap-highlight-color: transparent;
+
+  &:hover {
+    background: $sl-100;
+    color: $sl-800;
+  }
+
+  @media (max-width: 768px) {
+    padding: 8px 14px;
+    font-size: 12px;
+  }
+
+  @media (max-width: 380px) {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+}
+
+.btn-primary {
+  padding: 9px 18px;
+  border-radius: $radius-md;
+  background: linear-gradient(135deg, $primary, $secondary);
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba($primary, 0.25);
+  @include transition;
+  -webkit-tap-highlight-color: transparent;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 22px rgba($primary, 0.3);
+  }
+
+  @media (max-width: 768px) {
+    padding: 8px 14px;
+    font-size: 12px;
+    box-shadow: 0 4px 14px rgba($primary, 0.2);
+  }
+
+  @media (max-width: 380px) {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+}
+
+// ======================================================
+// DESKTOP DROPDOWN
+// ======================================================
+
+.desktop-dropdown {
+  display: none;
+
+  @media (min-width: 769px) {
+    display: block;
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    left: auto;
+    width: 260px;
+    background: $white;
+    border-radius: $radius-xl;
+    border: 1px solid rgba($sl-200, 0.8);
+    box-shadow: $shadow-dropdown;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-10px) scale(0.97);
+    transform-origin: top right;
+    transition:
+      opacity 0.22s $transition,
+      transform 0.22s $transition,
+      visibility 0.22s;
+    z-index: 200;
+
+    &.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+  }
+}
+
+// ======================================================
+// SHARED DROPDOWN CONTENT
+// ======================================================
+
+.dropdown-user-info {
+  @include flex(center);
+  gap: 14px;
+  padding: 18px;
+  background: linear-gradient(180deg, rgba($primary, 0.05), transparent);
+}
+
+.dropdown-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, $primary, $secondary);
+  color: white;
+  font-weight: 800;
+  font-size: 15px;
+  @include center;
+  flex-shrink: 0;
+}
+
+.dropdown-user-text {
+  @include flex-column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dropdown-user-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: $sl-800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropdown-user-role {
+  font-size: 11px;
+  color: $sl-400;
+}
+
+.dropdown-divider {
+  height: 1px;
+  margin: 4px 16px;
+  background: linear-gradient(to left, transparent, $sl-200, transparent);
+}
+
+.dropdown-item {
+  @include flex(center);
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+  color: $sl-700;
+  text-align: right;
+  @include transition;
+  -webkit-tap-highlight-color: transparent;
+
+  .mat-icon {
+    font-size: 19px !important;
+    width: 19px !important;
+    height: 19px !important;
+    color: $sl-400;
+    @include transition(color);
+  }
+
+  &:hover {
+    background: $sl-50;
+    color: $primary;
+
+    .mat-icon { color: $primary; }
+  }
+
+  &:active { background: $sl-100; }
+}
+
+.logout-item {
+  color: $danger;
+
+  .mat-icon { color: $danger !important; }
+
+  &:hover {
+    background: $danger-light;
+    color: color.adjust($danger, $lightness: -8%);
+  }
+}
+
+// ======================================================
+// MOBILE BACKDROP
+// ======================================================
+
+.mobile-backdrop {
+  display: none;
+
+  @media (max-width: 768px) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0);
+    z-index: 900;
+    pointer-events: none;
+    visibility: hidden;
+    transition: background 0.3s ease, visibility 0.3s;
+    -webkit-tap-highlight-color: transparent;
+
+    &.open {
+      background: rgba(0, 0, 0, 0.5);
+      visibility: visible;
+      pointer-events: auto;
+    }
+  }
+}
+
+// ======================================================
+// MOBILE BOTTOM SHEET
+// ======================================================
+
+.mobile-bottom-sheet {
+  display: none;
+
+  @media (max-width: 768px) {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: 100%;
+    max-height: 85vh;
+    background: $white;
+    border-radius: 24px 24px 0 0;
+    border: none;
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.15);
+    transform: translateY(100%);
+    transition: transform 0.32s $transition;
+    z-index: 1000;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+
+    &.open {
+      transform: translateY(0);
+    }
+  }
+}
+
+// ── Handle ──
+.sheet-handle {
+  @include center;
+  padding: 14px 0 6px;
+  flex-shrink: 0;
+
+  .handle-bar {
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: $sl-300;
+  }
+}
+
+// ── User Info ──
+.sheet-user-info {
+  @include flex(center);
+  gap: 14px;
+  padding: 14px 20px 18px;
+  background: linear-gradient(180deg, rgba($primary, 0.05), transparent);
+  flex-shrink: 0;
+}
+
+.sheet-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, $primary, $secondary);
+  color: white;
+  font-weight: 800;
+  font-size: 18px;
+  @include center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba($primary, 0.3);
+}
+
+.sheet-user-text {
+  @include flex-column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sheet-user-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: $sl-800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-user-role {
+  font-size: 12px;
+  color: $sl-400;
+}
+
+// ── Divider ──
+.sheet-divider {
+  height: 1px;
+  margin: 6px 20px;
+  background: linear-gradient(to left, transparent, $sl-200, transparent);
+  flex-shrink: 0;
+}
+
+// ── Sheet Items ──
+.sheet-item {
+  @include flex(center);
+  gap: 14px;
+  width: calc(100% - 16px);
+  margin: 2px 8px;
+  padding: 15px 16px;
+  border-radius: $radius-lg;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 700;
+  color: $sl-700;
+  text-align: right;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  font-family: $font;
+  @include transition;
+  -webkit-tap-highlight-color: transparent;
+  flex-shrink: 0;
+
+  .mat-icon {
+    font-size: 22px !important;
+    width: 22px !important;
+    height: 22px !important;
+    color: $sl-500;
+    @include transition(color);
+  }
+
+  &:hover {
+    background: $sl-50;
+    color: $primary;
+
+    .mat-icon { color: $primary; }
+  }
+
+  &:active {
+    background: $sl-100;
+    transform: scale(0.98);
+  }
+}
+
+.sheet-logout {
+  color: $danger;
+  margin-top: 2px;
+
+  .mat-icon { color: $danger !important; }
+
+  &:hover {
+    background: $danger-light;
+    color: color.adjust($danger, $lightness: -8%);
+  }
+
+  &:active { background: $danger-light; }
+}
+
+// ======================================================
+// MOBILE BOTTOM NAVIGATION
+// ======================================================
+
+.mobile-bottom-nav {
+  display: none;
+
+  @media (max-width: 768px) {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(64px + env(safe-area-inset-bottom));
+    padding: 0 4px;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid rgba($sl-200, 0.9);
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.05);
+    justify-content: space-around;
+    align-items: center;
+    z-index: 800;
+  }
+}
+
+// ======================================================
+// Bottom Nav Items
+// ======================================================
+
+.bottom-nav-item {
+  position: relative;
+  @include flex-column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  color: $sl-400;
+  font-size: 10px;
+  font-weight: 700;
+  @include transition;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+
+  .mat-icon {
+    font-size: 22px !important;
+    width: 22px !important;
+    height: 22px !important;
+    color: inherit;
+    @include transition;
+  }
+
+  span {
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  &:active { transform: scale(0.9); }
+
+  &:hover,
+  &.active {
+    color: $primary;
+
+    .mat-icon { color: $primary; }
+  }
+}
+
+.bottom-nav-item.active {
+  .mat-icon { transform: translateY(-1px); }
+}
+
+.bottom-nav-item.active::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, $primary, $secondary);
+}
+
+.bottom-nav-item.active::after {
+  content: '';
+  position: absolute;
+  inset: 6px 8px;
+  border-radius: 14px;
+  background: rgba($primary, 0.07);
+  z-index: -1;
+}
+
+// ======================================================
+// SMALL MOBILE
+// ======================================================
+
+@media (max-width: 380px) {
+  .mobile-bottom-nav {
+    height: calc(58px + env(safe-area-inset-bottom));
+  }
+
+  .bottom-nav-item {
+    font-size: 9px;
+    gap: 2px;
+
+    .mat-icon {
+      font-size: 20px !important;
+      width: 20px !important;
+      height: 20px !important;
+    }
+  }
+}
+
+// ======================================================
+// LANDSCAPE
+// ======================================================
+
+@media (max-height: 500px) and (max-width: 768px) {
+  .mobile-bottom-nav {
+    height: calc(48px + env(safe-area-inset-bottom));
+  }
+
+  .bottom-nav-item span { display: none; }
+
+  .bottom-nav-item .mat-icon {
+    font-size: 22px !important;
+  }
+}
+
+// ======================================================
+// DESKTOP ANIMATION
+// ======================================================
+
+@media (min-width: 769px) {
+  .desktop-dropdown.open {
+    animation: slideDown 0.22s ease forwards;
+  }
+}
+
+// ======================================================
+// KEYFRAMES
+// ======================================================
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+// ======================================================
+// ACCESSIBILITY
+// ======================================================
+
+.user-btn:focus-visible,
+.dropdown-item:focus-visible,
+.sheet-item:focus-visible,
+.nav-link:focus-visible,
+.bottom-nav-item:focus-visible,
+.btn-primary:focus-visible,
+.btn-ghost:focus-visible {
+  outline: 3px solid rgba($primary, 0.3);
+  outline-offset: 3px;
+}
+
+// ======================================================
+// GLOBAL
+// ======================================================
+
+:global(body.sheet-open) {
+  overflow: hidden;
+}
+
+// ======================================================
+// PRINT
+// ======================================================
+
+@media print {
+  .app-header,
+  .mobile-bottom-nav,
+  .mobile-bottom-sheet,
+  .mobile-backdrop {
+    display: none !important;
+  }
+}
+
+// ======================================================
+// REDUCED MOTION
+// ======================================================
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// ======================================================
+// SAFARI FIX
+// ======================================================
+
+@supports (-webkit-touch-callout: none) {
+  .mobile-bottom-sheet {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+}
+
+// ======================================================
+// LARGE SCREENS
+// ======================================================
+
+@media (min-width: 1600px) {
+  .header-inner {
+    max-width: 1600px;
+  }
+}

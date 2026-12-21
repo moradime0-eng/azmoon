@@ -1,0 +1,348 @@
+// ============================================
+// VARIABLES
+// ============================================
+$gray-100: #F3F4F6;
+$gray-200: #E5E7EB;
+$gray-300: #D1D5DB;
+$gray-400: #9CA3AF;
+$gray-500: #6B7280;
+$gray-700: #374151;
+$gray-800: #1F2937;
+$primary: #4F46E5;
+
+// ============================================
+// LOADING
+// ============================================
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #F9FAFB;
+  gap: 20px;
+
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid $gray-200;
+    border-top-color: $primary;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  p {
+    color: $gray-500;
+    font-size: 0.9rem;
+    font-family: 'Vazirmatn', sans-serif;
+  }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+// ============================================
+// PAGE
+// ============================================
+.result-page {
+  min-height: 100vh;
+  background: #F9FAFB;
+  direction: rtl;
+  font-family: 'Vazirmatn', 'Segoe UI', sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+}
+
+.container {
+  width: 100%;
+  max-width: 480px;
+}
+
+// ============================================
+// CARD
+// ============================================
+.result-card {
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.card-strip {
+  height: 5px;
+}
+
+// ============================================
+// SCORE SECTION
+// ============================================
+.score-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36px 24px 24px;
+  gap: 16px;
+}
+
+.score-ring {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .ring-bg {
+    fill: none;
+    stroke: $gray-100;
+    stroke-width: 8;
+  }
+
+  .ring-fill {
+    fill: none;
+    stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1.2s ease-out;
+  }
+
+  .score-text {
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+    position: relative;
+    z-index: 1;
+
+    .score-number {
+      font-size: 2.8rem;
+      font-weight: 900;
+      color: $gray-800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-percent {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: $gray-400;
+    }
+  }
+}
+
+.grade-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: 20px;
+  color: white;
+  font-size: 0.85rem;
+  font-weight: 700;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.test-name {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: $gray-800;
+  margin: 0;
+  text-align: center;
+}
+
+.test-desc {
+  font-size: 0.85rem;
+  color: $gray-400;
+  margin: 0;
+  text-align: center;
+  line-height: 1.6;
+}
+
+// ============================================
+// DIVIDER
+// ============================================
+.divider {
+  height: 1px;
+  background: $gray-100;
+  margin: 0 24px;
+}
+
+// ============================================
+// STATS ROW
+// ============================================
+.stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  gap: 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+
+  .stat-icon {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+
+    &.correct-icon { color: #10B981; }
+    &.wrong-icon { color: #EF4444; }
+    &.total-icon { color: #6366F1; }
+    &.time-icon { color: #F59E0B; }
+  }
+
+  .stat-value {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: $gray-800;
+    line-height: 1;
+
+    &.stat-time {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: $gray-500;
+    }
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+    color: $gray-400;
+    font-weight: 500;
+  }
+}
+
+.stat-separator {
+  width: 1px;
+  height: 40px;
+  background: $gray-200;
+}
+
+// ============================================
+// MESSAGE
+// ============================================
+.message-section {
+  text-align: center;
+  padding: 24px;
+
+  .message {
+    font-size: 1rem;
+    font-weight: 600;
+    color: $gray-700;
+    margin: 0 0 6px;
+  }
+
+  .message-sub {
+    font-size: 0.8rem;
+    color: $gray-400;
+  }
+}
+
+// ============================================
+// ACTIONS
+// ============================================
+.actions {
+  display: flex;
+  gap: 10px;
+  padding: 0 24px 24px;
+}
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 20px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex: 1;
+  border: none;
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  &.btn-primary {
+    background: $primary;
+    color: white;
+    box-shadow: 0 2px 10px rgba($primary, 0.3);
+
+    &:hover {
+      background: darken($primary, 6%);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 16px rgba($primary, 0.4);
+    }
+  }
+
+  &.btn-secondary {
+    background: white;
+    color: $gray-500;
+    border: 1.5px solid $gray-200;
+
+    &:hover {
+      background: $gray-100;
+      color: $gray-700;
+    }
+  }
+}
+
+// ============================================
+// RESPONSIVE
+// ============================================
+@media (max-width: 500px) {
+  .result-page {
+    padding: 16px;
+    align-items: flex-start;
+    padding-top: 24px;
+  }
+
+  .score-section {
+    padding: 28px 20px 20px;
+  }
+
+  .score-ring {
+    width: 140px;
+    height: 140px;
+
+    .score-text .score-number {
+      font-size: 2.4rem;
+    }
+  }
+
+  .stats-row {
+    padding: 20px 12px;
+    gap: 0;
+  }
+
+  .stat .stat-value {
+    font-size: 1.2rem;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+}

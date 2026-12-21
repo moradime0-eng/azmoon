@@ -1,0 +1,27 @@
+<div class="overlay" dir="rtl">
+  <div class="dialog">
+    <div class="dialog__icon">🔔</div>
+    <h2>جلسه ناتمامی یافت شد</h2>
+    <p>قبلاً این پرسشنامه را شروع کرده‌اید. آیا می‌خواهید ادامه دهید؟</p>
+
+    <div class="dialog__stats">
+      <div class="stat">
+        <span class="stat__label">پیشرفت</span>
+        <span class="stat__value">{{ progressPct }}%</span>
+      </div>
+      <div class="stat" *ngIf="lastSaved">
+        <span class="stat__label">آخرین ذخیره</span>
+        <span class="stat__value">{{ lastSaved }}</span>
+      </div>
+    </div>
+
+    <div class="dialog__bar">
+      <div class="dialog__bar-fill" [style.width.%]="progressPct"></div>
+    </div>
+
+    <div class="dialog__actions">
+      <button class="btn-resume" (click)="resume.emit()">ادامه پرسشنامه</button>
+      <button class="btn-fresh" (click)="startFresh.emit()">شروع از نو</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,1107 @@
+<!-- ══ Loading Overlay ════════════════════════════════════ -->
+<div
+  class="loading-overlay"
+  *ngIf="isLoading && !responses.length && viewMode === 'responses'"
+>
+  <div class="loading-box">
+    <div class="spinner-wrapper">
+      <div class="spinner-ring"></div>
+      <div class="spinner-ring ring2"></div>
+      <mat-icon class="spinner-icon">poll</mat-icon>
+    </div>
+    <p class="loading-text">در حال بارگذاری پاسخ‌ها...</p>
+  </div>
+</div>
+
+<div class="page-wrapper" dir="rtl">
+  <!-- ══ Header ════════════════════════════════════════════ -->
+  <header class="page-header">
+    <div class="header-right">
+      <button
+        class="back-btn"
+        type="button"
+        (click)="goBack()"
+        matTooltip="بازگشت"
+      >
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+      <div class="header-info">
+        <h1>{{ template?.title || "پاسخ‌های پرسشنامه" }}</h1>
+        <div class="header-meta">
+          <span class="meta-chip" *ngIf="template?.organization">
+            <mat-icon>business</mat-icon>{{ template.organization }}
+          </span>
+          <span class="meta-chip">
+            <mat-icon>people</mat-icon>{{ total }} پاسخ
+          </span>
+          <span class="meta-chip meta-chip--active" *ngIf="template?.isActive">
+            <mat-icon>circle</mat-icon>فعال
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button
+        class="hdr-btn"
+        type="button"
+        (click)="refreshData()"
+        matTooltip="بروزرسانی"
+      >
+        <mat-icon>refresh</mat-icon>
+      </button>
+      <button
+        class="hdr-btn"
+        type="button"
+        (click)="goToEdit()"
+        matTooltip="ویرایش پرسشنامه"
+      >
+        <mat-icon>edit</mat-icon>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══ View Toggle ════════════════════════════════════════ -->
+  <div class="view-toggle">
+    <button
+      class="toggle-btn"
+      [class.active]="viewMode === 'responses'"
+      (click)="switchToResponses()"
+      type="button"
+    >
+      <mat-icon>list_alt</mat-icon>
+      <span>پاسخ‌ها</span>
+      <span class="toggle-badge" *ngIf="total">{{ total }}</span>
+    </button>
+    <button
+      class="toggle-btn"
+      [class.active]="viewMode === 'analytics'"
+      (click)="switchToAnalytics()"
+      type="button"
+    >
+      <mat-icon>analytics</mat-icon>
+      <span>تحلیل آماری</span>
+    </button>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════ -->
+  <!-- RESPONSES VIEW                                          -->
+  <!-- ════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="viewMode === 'responses'">
+    <!-- Stats -->
+    <div class="stats-grid">
+      <ng-container *ngIf="!isStatsLoading">
+        <div class="stat-card">
+          <div class="stat-icon" style="--c: #6366f1; --bg: #eef2ff">
+            <mat-icon>bar_chart</mat-icon>
+          </div>
+          <div class="stat-body">
+            <span class="stat-value">{{ stats?.total || 0 }}</span>
+            <span class="stat-label">کل پاسخ‌ها</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="--c: #10b981; --bg: #ecfdf5">
+            <mat-icon>check_circle</mat-icon>
+          </div>
+          <div class="stat-body">
+            <span class="stat-value">{{ stats?.completed || 0 }}</span>
+            <span class="stat-label">تکمیل شده</span>
+          </div>
+          <div class="stat-bar" *ngIf="stats?.total">
+            <div
+              class="stat-bar-fill"
+              [style.width.%]="(stats.completed / stats.total) * 100"
+              style="background: #10b981"
+            ></div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="--c: #3b82f6; --bg: #eff6ff">
+            <mat-icon>pending</mat-icon>
+          </div>
+          <div class="stat-body">
+            <span class="stat-value">{{ stats?.inProgress || 0 }}</span>
+            <span class="stat-label">در حال انجام</span>
+          </div>
+          <div class="stat-bar" *ngIf="stats?.total">
+            <div
+              class="stat-bar-fill"
+              [style.width.%]="(stats.inProgress / stats.total) * 100"
+              style="background: #3b82f6"
+            ></div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="--c: #8b5cf6; --bg: #f5f3ff">
+            <mat-icon>timer</mat-icon>
+          </div>
+          <div class="stat-body">
+            <span class="stat-value">{{
+              stats?.avgTimeSeconds
+                ? (stats.avgTimeSeconds / 60 | number: "1.0-0")
+                : "—"
+            }}</span>
+            <span class="stat-label">میانگین دقیقه</span>
+          </div>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="isStatsLoading">
+        <div class="stat-card skel-card" *ngFor="let _ of [1, 2, 3, 4]">
+          <div class="skel-icon"></div>
+          <div class="skel-body">
+            <div class="skel-line w60"></div>
+            <div class="skel-line w40"></div>
+          </div>
+        </div>
+      </ng-container>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar-right">
+        <div class="filter-chips">
+          <button
+            *ngFor="let opt of statusOptions"
+            class="chip"
+            [class.chip--active]="statusFilter === opt.value"
+            (click)="statusFilter = opt.value; onFilterChange()"
+            type="button"
+          >
+            <mat-icon>{{ opt.icon }}</mat-icon>
+            {{ opt.label }}
+          </button>
+        </div>
+      </div>
+      <div class="toolbar-left">
+        <div class="export-group">
+          <button
+            class="exp-btn"
+            type="button"
+            (click)="exportCsv()"
+            [disabled]="isExporting"
+          >
+            <mat-spinner
+              *ngIf="exportType === 'csv'"
+              diameter="14"
+            ></mat-spinner>
+            <mat-icon *ngIf="exportType !== 'csv'">description</mat-icon>
+            CSV
+          </button>
+          <button
+            class="exp-btn exp-btn--primary"
+            type="button"
+            (click)="exportExcel()"
+            [disabled]="isExporting"
+          >
+            <mat-spinner
+              *ngIf="exportType === 'excel'"
+              diameter="14"
+            ></mat-spinner>
+            <mat-icon *ngIf="exportType !== 'excel'">table_view</mat-icon>
+            اکسل
+          </button>
+        </div>
+        <span class="range-info" *ngIf="!isLoading && total > 0"
+          >{{ rangeStart }}–{{ rangeEnd }} از {{ total }}</span
+        >
+      </div>
+    </div>
+
+    <!-- Response List -->
+    <div class="resp-list" *ngIf="!isLoading && responses.length > 0">
+      <div
+        class="resp-card"
+        *ngFor="let r of responses; trackBy: trackByResponse"
+        (click)="viewDetail(r)"
+      >
+        <div class="resp-card__bar" [ngClass]="getStatusClass(r.status)"></div>
+        <div class="resp-card__avatar" [ngClass]="getStatusClass(r.status)">
+          <mat-icon>{{ getStatusIcon(r.status) }}</mat-icon>
+        </div>
+        <div class="resp-card__body">
+          <div class="resp-card__top">
+            <span class="resp-token">{{ r.sessionToken?.slice(0, 10) }}</span>
+            <span class="resp-badge" [ngClass]="getStatusClass(r.status)">
+              <mat-icon>{{ getStatusIcon(r.status) }}</mat-icon>
+              {{ getStatusLabel(r.status) }}
+            </span>
+          </div>
+          <div class="resp-card__meta">
+            <span class="resp-meta-item" *ngIf="r.startedAt">
+              <mat-icon>play_arrow</mat-icon>{{ formatShortDate(r.startedAt) }}
+            </span>
+            <span class="resp-meta-item" *ngIf="r.completedAt">
+              <mat-icon>flag</mat-icon>{{ formatShortDate(r.completedAt) }}
+            </span>
+            <span class="resp-meta-item" *ngIf="r.metadata?.totalTimeSeconds">
+              <mat-icon>schedule</mat-icon
+              >{{ formatMinutes(r.metadata.totalTimeSeconds) }}
+            </span>
+          </div>
+          <div class="resp-card__progress" *ngIf="r.status !== 'completed'">
+            <div class="prog-track">
+              <div
+                class="prog-fill"
+                [ngClass]="getStatusClass(r.status)"
+                [style.width.%]="getCompletionPercent(r)"
+              ></div>
+            </div>
+            <span class="prog-pct">{{ getCompletionPercent(r) }}%</span>
+          </div>
+        </div>
+        <div class="resp-card__actions" (click)="$event.stopPropagation()">
+          <button
+            class="ic-btn ic-btn--view"
+            type="button"
+            (click)="viewDetail(r)"
+            matTooltip="مشاهده"
+          >
+            <mat-icon>visibility</mat-icon>
+          </button>
+          <button
+            class="ic-btn ic-btn--del"
+            type="button"
+            (click)="deleteResponse(r._id)"
+            matTooltip="حذف"
+          >
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty -->
+    <div class="empty-box" *ngIf="!isLoading && responses.length === 0">
+      <div class="empty-box__icon"><mat-icon>inbox</mat-icon></div>
+      <h3>هنوز پاسخی ثبت نشده</h3>
+      <p>
+        {{
+          statusFilter
+            ? "پاسخی با فیلتر انتخاب‌شده یافت نشد."
+            : "لینک پرسشنامه را به اشتراک بگذارید."
+        }}
+      </p>
+      <button
+        class="btn-primary"
+        type="button"
+        *ngIf="statusFilter"
+        (click)="statusFilter = ''; onFilterChange()"
+      >
+        <mat-icon>filter_list_off</mat-icon>حذف فیلتر
+      </button>
+    </div>
+
+    <!-- Inline Loading -->
+    <div class="inline-load" *ngIf="isLoading && responses.length > 0">
+      <mat-spinner diameter="30"></mat-spinner><span>بارگذاری...</span>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pager" *ngIf="totalPages > 1 && !isLoading">
+      <div class="pager__pages">
+        <button
+          class="pager__btn pager__btn--nav"
+          [disabled]="page === 1"
+          (click)="goToPage(page - 1)"
+          type="button"
+        >
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+        <ng-container *ngFor="let p of getPageNumbers(); trackBy: trackByIndex">
+          <button
+            *ngIf="p !== -1"
+            class="pager__btn"
+            [class.pager__btn--active]="p === page"
+            (click)="goToPage(p)"
+            type="button"
+          >
+            {{ p }}
+          </button>
+          <span *ngIf="p === -1" class="pager__dots">…</span>
+        </ng-container>
+        <button
+          class="pager__btn pager__btn--nav"
+          [disabled]="page === totalPages"
+          (click)="goToPage(page + 1)"
+          type="button"
+        >
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+      </div>
+      <div class="pager__size">
+        <span>نمایش:</span>
+        <select
+          [value]="limit"
+          (change)="onPageSizeChange(+$any($event.target).value)"
+        >
+          <option *ngFor="let s of pageSizes" [value]="s">{{ s }}</option>
+        </select>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ════════════════════════════════════════════════════════ -->
+  <!-- ANALYTICS VIEW                                          -->
+  <!-- ════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="viewMode === 'analytics'">
+    <!-- Filters -->
+    <div class="an-filter-card">
+      <div class="an-filter-card__head">
+        <div class="an-filter-card__title">
+          <mat-icon>tune</mat-icon><span>فیلترها</span>
+        </div>
+        <div class="an-filter-card__acts">
+          <button
+            class="btn-ghost sm"
+            type="button"
+            (click)="resetAnalyticsFilters()"
+          >
+            <mat-icon>refresh</mat-icon>بازنشانی
+          </button>
+          <button
+            class="btn-primary sm"
+            type="button"
+            (click)="applyAnalyticsFilters()"
+          >
+            <mat-icon>filter_list</mat-icon>اعمال
+          </button>
+        </div>
+      </div>
+      <div class="an-filter-card__body">
+        <!-- Status -->
+        <div class="an-field">
+          <label>وضعیت</label>
+          <select [(ngModel)]="analyticsFilters.status">
+            <option *ngFor="let s of analyticsStatusOptions" [value]="s.value">
+              {{ s.label }}
+            </option>
+          </select>
+        </div>
+
+        <!-- From Date - DatePicker شمسی -->
+        <div class="an-field">
+          <label>از تاریخ</label>
+          <div class="date-field-wrap">
+            <mat-form-field appearance="outline" class="date-ff">
+              <input
+                matInput
+                [matDatepicker]="fromPicker"
+                [(ngModel)]="analyticsFilters.from"
+                placeholder="انتخاب تاریخ"
+                (click)="fromPicker.open()"
+                readonly
+              />
+              <mat-datepicker-toggle matIconSuffix [for]="fromPicker">
+                <mat-icon matDatepickerToggleIcon>calendar_today</mat-icon>
+              </mat-datepicker-toggle>
+              <mat-datepicker #fromPicker></mat-datepicker>
+            </mat-form-field>
+            <button
+              *ngIf="analyticsFilters.from"
+              class="date-clear"
+              type="button"
+              (click)="clearFromDate()"
+              matTooltip="پاک کردن"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        </div>
+
+        <!-- To Date - DatePicker شمسی -->
+        <div class="an-field">
+          <label>تا تاریخ</label>
+          <div class="date-field-wrap">
+            <mat-form-field appearance="outline" class="date-ff">
+              <input
+                matInput
+                [matDatepicker]="toPicker"
+                [(ngModel)]="analyticsFilters.to"
+                placeholder="انتخاب تاریخ"
+                (click)="toPicker.open()"
+                readonly
+              />
+              <mat-datepicker-toggle matIconSuffix [for]="toPicker">
+                <mat-icon matDatepickerToggleIcon>calendar_today</mat-icon>
+              </mat-datepicker-toggle>
+              <mat-datepicker #toPicker></mat-datepicker>
+            </mat-form-field>
+            <button
+              *ngIf="analyticsFilters.to"
+              class="date-clear"
+              type="button"
+              (click)="clearToDate()"
+              matTooltip="پاک کردن"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic demographic filters -->
+        <ng-container *ngIf="analytics?.demographicStats">
+          <div
+            class="an-field"
+            *ngFor="
+              let d of analytics.demographicStats.slice(0, 4);
+              trackBy: trackByKey
+            "
+          >
+            <label>{{ d.label }}</label>
+            <select [(ngModel)]="analyticsFilters[d.key]">
+              <option value="">همه</option>
+              <option
+                *ngFor="let opt of d.distribution; trackBy: trackByValue"
+                [value]="opt.value"
+              >
+                {{ opt.label }}
+              </option>
+            </select>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+
+    <!-- Analytics Loading -->
+    <div class="an-loading" *ngIf="isAnalyticsLoading">
+      <div class="loading-box">
+        <div class="spinner-wrapper">
+          <div class="spinner-ring"></div>
+          <div class="spinner-ring ring2"></div>
+          <mat-icon class="spinner-icon">analytics</mat-icon>
+        </div>
+        <p class="loading-text">در حال پردازش داده‌ها...</p>
+      </div>
+    </div>
+
+    <ng-container *ngIf="!isAnalyticsLoading && analytics">
+      <!-- Overview Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="--c: #6366f1; --bg: #eef2ff">
+            <mat-icon>people</mat-icon>
+          </div>
+          <div class="stat-body">
+            <span class="stat-value">{{ analytics.overview.total }}</span
+            ><span class="stat-label">کل پاسخ‌ها</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="--c: #10b981; --bg: #ecfdf5">
+            <mat-icon>quiz</mat-icon>
+          </div>
+          <div class="stat-body">
+            <span class="stat-value">{{
+              analytics.overview.questionCount
+            }}</span
+            ><span class="stat-label">سؤالات</span>
+          </div>
+        </div>
+        <div class="stat-card" *ngIf="analytics.overview.mtmCount > 0">
+          <div class="stat-icon" style="--c: #f59e0b; --bg: #fffbeb">
+            <mat-icon>lightbulb</mat-icon>
+          </div>
+          <div class="stat-body">
+            <span class="stat-value">{{ analytics.overview.mtmCount }}</span
+            ><span class="stat-label">سؤالات MTM</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="--c: #8b5cf6; --bg: #f5f3ff">
+            <mat-icon>timer</mat-icon>
+          </div>
+          <div class="stat-body">
+            <span class="stat-value">{{
+              analytics.overview.avgTimeMinutes
+            }}</span
+            ><span class="stat-label">میانگین دقیقه</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export Bar -->
+      <div class="an-export-bar">
+        <button
+          class="btn-primary"
+          type="button"
+          (click)="exportAnalyticsExcel()"
+          [disabled]="isAnalyticsExporting"
+        >
+          <mat-spinner *ngIf="isAnalyticsExporting" diameter="16"></mat-spinner>
+          <mat-icon *ngIf="!isAnalyticsExporting">download</mat-icon>
+          خروجی اکسل تحلیلی
+        </button>
+      </div>
+
+      <!-- Analytics Tabs -->
+      <div class="an-tabs">
+        <button
+          class="an-tab"
+          [class.an-tab--active]="analyticsTab === 'overview'"
+          (click)="analyticsTab = 'overview'"
+          type="button"
+        >
+          <mat-icon>dashboard</mat-icon><span>نمای کلی</span>
+        </button>
+        <button
+          class="an-tab"
+          [class.an-tab--active]="analyticsTab === 'questions'"
+          (click)="analyticsTab = 'questions'"
+          type="button"
+        >
+          <mat-icon>quiz</mat-icon><span>سؤالات</span>
+        </button>
+        <button
+          class="an-tab"
+          [class.an-tab--active]="analyticsTab === 'mtm'"
+          (click)="analyticsTab = 'mtm'"
+          type="button"
+          *ngIf="analytics.mtmStats?.length"
+        >
+          <mat-icon>lightbulb</mat-icon><span>MTM</span>
+        </button>
+        <button
+          class="an-tab"
+          [class.an-tab--active]="analyticsTab === 'demographics'"
+          (click)="analyticsTab = 'demographics'"
+          type="button"
+        >
+          <mat-icon>badge</mat-icon><span>اطلاعات فردی</span>
+        </button>
+        <button
+          class="an-tab"
+          [class.an-tab--active]="analyticsTab === 'crosstab'"
+          (click)="analyticsTab = 'crosstab'"
+          type="button"
+        >
+          <mat-icon>table_chart</mat-icon><span>مقایسه‌ای</span>
+        </button>
+      </div>
+
+      <!-- ── Overview ── -->
+      <div class="an-content" *ngIf="analyticsTab === 'overview'">
+        <div class="stage-grid">
+          <div
+            class="stage-card"
+            *ngFor="let stage of analytics.stageStats; trackBy: trackByKey"
+          >
+            <div
+              class="stage-card__head"
+              [style.border-right-color]="stage.color"
+            >
+              <span class="stage-card__icon">{{ stage.icon }}</span>
+              <div class="stage-card__info">
+                <h4>{{ stage.label }}</h4>
+                <span>{{ stage.questionCount }} سؤال</span>
+              </div>
+              <div
+                class="stage-card__mean"
+                *ngIf="stage.mean !== null"
+                [style.color]="getScoreColor(stage.mean)"
+              >
+                <strong>{{ stage.mean }}</strong>
+                <small>میانگین</small>
+              </div>
+            </div>
+            <div class="stage-card__qs">
+              <div
+                class="mini-q"
+                *ngFor="
+                  let q of stage.questions.slice(0, 5);
+                  trackBy: trackByCode
+                "
+              >
+                <span class="mini-q__code">{{ q.code }}</span>
+                <div class="mini-q__track">
+                  <div
+                    class="mini-q__fill"
+                    [style.width]="getBarWidth(q.mean ? (q.mean / 5) * 100 : 0)"
+                    [style.background]="getScoreColor(q.mean)"
+                  ></div>
+                </div>
+                <span
+                  class="mini-q__val"
+                  [style.color]="getScoreColor(q.mean)"
+                  >{{ q.mean ?? "—" }}</span
+                >
+              </div>
+              <p class="more-hint" *ngIf="stage.questions.length > 5">
+                +{{ stage.questions.length - 5 }} سؤال دیگر
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Questions ── -->
+      <div class="an-content" *ngIf="analyticsTab === 'questions'">
+        <div class="search-wrap">
+          <mat-icon>search</mat-icon>
+          <input
+            type="text"
+            [(ngModel)]="questionSearch"
+            placeholder="جستجو در سؤالات..."
+          />
+          <button
+            *ngIf="questionSearch"
+            class="search-clear"
+            type="button"
+            (click)="questionSearch = ''"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+        <div class="q-list">
+          <div
+            class="q-card"
+            *ngFor="let q of filteredQuestions; trackBy: trackByCode"
+          >
+            <div class="q-card__head">
+              <div class="q-card__tags">
+                <span class="tag tag--code">{{ q.code }}</span>
+                <span class="tag tag--type">{{ q.responseType }}</span>
+                <span class="tag tag--stage" *ngIf="q.stageKey">{{
+                  q.stageKey
+                }}</span>
+              </div>
+              <div class="q-card__stats">
+                <span class="qstat"
+                  ><mat-icon>check_circle</mat-icon>{{ q.answered }} ({{
+                    q.answerRate
+                  }}%)</span
+                >
+                <span
+                  class="qstat"
+                  *ngIf="q.mean !== null"
+                  [style.color]="getScoreColor(q.mean)"
+                >
+                  <mat-icon>trending_up</mat-icon>{{ q.mean
+                  }}<span *ngIf="q.stdDev !== null"> ±{{ q.stdDev }}</span>
+                </span>
+              </div>
+            </div>
+            <p class="q-card__text">{{ q.text }}</p>
+            <div class="q-rate-bar">
+              <div class="q-rate-fill" [style.width]="q.answerRate + '%'"></div>
+            </div>
+            <div class="dist-list" *ngIf="q.distribution?.length">
+              <div
+                class="dist-row"
+                *ngFor="let d of q.distribution; trackBy: trackByValue"
+              >
+                <span class="dist-label">{{ d.label }}</span>
+                <div class="dist-track">
+                  <div
+                    class="dist-fill"
+                    [style.width]="getBarWidth(d.percentOfAnswered)"
+                    [class.dist-fill--gray]="d.value === '0'"
+                  ></div>
+                </div>
+                <div class="dist-nums">
+                  <span class="dist-n">{{ d.count }}</span>
+                  <span class="dist-p">{{ formatPercent(d.percent) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="empty-box sm" *ngIf="filteredQuestions.length === 0">
+          <mat-icon>search_off</mat-icon>
+          <p>سؤالی یافت نشد</p>
+        </div>
+      </div>
+
+      <!-- ── MTM ── -->
+      <div class="an-content" *ngIf="analyticsTab === 'mtm'">
+        <div class="mtm-an-list">
+          <div
+            class="mtm-an-card"
+            *ngFor="let m of analytics.mtmStats; trackBy: trackByCode"
+          >
+            <div class="mtm-an-card__head">
+              <span class="tag tag--mtm">{{ m.code }}</span>
+              <span class="tag tag--topic" *ngIf="m.topic">{{ m.topic }}</span>
+              <span class="tag tag--stage" *ngIf="m.stage">{{ m.stage }}</span>
+            </div>
+            <p class="mtm-an-card__text">{{ m.questionText }}</p>
+            <div class="mtm-an-stats">
+              <div class="mtm-stat">
+                <strong>{{ m.answered }}</strong
+                ><span>پاسخ داده</span>
+              </div>
+              <div class="mtm-stat">
+                <strong>{{ m.notExperienced }}</strong
+                ><span>تجربه نکرده</span>
+              </div>
+              <div class="mtm-stat" *ngIf="m.meanImpact !== null">
+                <strong [style.color]="getScoreColor(m.meanImpact)">{{
+                  m.meanImpact
+                }}</strong>
+                <span>میانگین تأثیر</span>
+              </div>
+            </div>
+            <div class="mtm-an-section">
+              <h5>انتخاب لحظه</h5>
+              <div
+                class="dist-row"
+                *ngFor="let d of m.momentDistribution; trackBy: trackByValue"
+              >
+                <span class="dist-label">{{ d.label }}</span>
+                <div class="dist-track">
+                  <div
+                    class="dist-fill dist-fill--amber"
+                    [style.width]="getBarWidth(d.percent)"
+                  ></div>
+                </div>
+                <div class="dist-nums">
+                  <span class="dist-n">{{ d.count }}</span
+                  ><span class="dist-p">{{ formatPercent(d.percent) }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="mtm-an-section" *ngIf="m.impactDistribution?.length">
+              <h5>سطح تأثیر</h5>
+              <div
+                class="dist-row"
+                *ngFor="let d of m.impactDistribution; trackBy: trackByValue"
+              >
+                <span class="dist-label">{{ d.label }}</span>
+                <div class="dist-track">
+                  <div
+                    class="dist-fill dist-fill--purple"
+                    [style.width]="getBarWidth(d.percentOfAnswered)"
+                  ></div>
+                </div>
+                <div class="dist-nums">
+                  <span class="dist-n">{{ d.count }}</span
+                  ><span class="dist-p">{{
+                    formatPercent(d.percentOfAnswered)
+                  }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Demographics ── -->
+      <div class="an-content" *ngIf="analyticsTab === 'demographics'">
+        <div class="demo-grid">
+          <div
+            class="demo-card"
+            *ngFor="let d of analytics.demographicStats; trackBy: trackByKey"
+          >
+            <div class="demo-card__head">
+              <h4>{{ d.label }}</h4>
+              <span>{{ d.total }} پاسخ</span>
+            </div>
+            <div
+              class="dist-row"
+              *ngFor="let item of d.distribution; trackBy: trackByValue"
+            >
+              <span class="dist-label">{{ item.label }}</span>
+              <div class="dist-track">
+                <div
+                  class="dist-fill dist-fill--teal"
+                  [style.width]="getBarWidth(item.percent)"
+                ></div>
+              </div>
+              <div class="dist-nums">
+                <span class="dist-n">{{ item.count }}</span
+                ><span class="dist-p">{{ formatPercent(item.percent) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Cross-Tab ── -->
+      <div class="an-content" *ngIf="analyticsTab === 'crosstab'">
+        <div class="ct-controls">
+          <div class="ct-field">
+            <label>سؤال</label>
+            <select [(ngModel)]="crossTabQuestion">
+              <option value="">انتخاب سؤال...</option>
+              <option
+                *ngFor="let q of analytics.questionStats; trackBy: trackByCode"
+                [value]="q.code"
+              >
+                {{ q.code }} —
+                {{
+                  q.text.length > 50 ? (q.text | slice: 0 : 50) + "..." : q.text
+                }}
+              </option>
+            </select>
+          </div>
+          <div class="ct-field">
+            <label>دسته‌بندی</label>
+            <select [(ngModel)]="crossTabDemographic">
+              <option value="">انتخاب فیلد...</option>
+              <option
+                *ngFor="
+                  let d of analytics.demographicStats;
+                  trackBy: trackByKey
+                "
+                [value]="d.key"
+              >
+                {{ d.label }}
+              </option>
+            </select>
+          </div>
+          <button
+            class="btn-primary"
+            type="button"
+            (click)="loadCrossTab()"
+            [disabled]="
+              !crossTabQuestion || !crossTabDemographic || isCrossTabLoading
+            "
+          >
+            <mat-spinner *ngIf="isCrossTabLoading" diameter="16"></mat-spinner>
+            <mat-icon *ngIf="!isCrossTabLoading">analytics</mat-icon>
+            نمایش
+          </button>
+        </div>
+
+        <div class="inline-load" *ngIf="isCrossTabLoading">
+          <mat-spinner diameter="30"></mat-spinner><span>در حال پردازش...</span>
+        </div>
+
+        <div class="ct-result" *ngIf="crossTabData && !isCrossTabLoading">
+          <div class="ct-result__meta">
+            <h4>{{ crossTabData.question?.text }}</h4>
+            <p>
+              دسته‌بندی:
+              <strong>{{ crossTabData.demographic?.label }}</strong> ·
+              {{ crossTabData.totalResponses }} پاسخ
+            </p>
+          </div>
+          <div class="ct-groups">
+            <div
+              class="ct-group"
+              *ngFor="let group of crossTabData.crossTab; trackBy: trackByKey"
+            >
+              <div class="ct-group__head">
+                <span class="ct-lbl">{{ group.demoLabel }}</span>
+                <span class="ct-cnt">{{ group.total }} نفر</span>
+                <span
+                  class="ct-mean"
+                  *ngIf="group.mean !== null"
+                  [style.color]="getScoreColor(group.mean)"
+                  >میانگین: {{ group.mean }}</span
+                >
+              </div>
+              <div
+                class="dist-row"
+                *ngFor="let d of group.distribution; trackBy: trackByValue"
+              >
+                <span class="dist-label">{{ d.label }}</span>
+                <div class="dist-track">
+                  <div
+                    class="dist-fill"
+                    [style.width]="getBarWidth(d.percent)"
+                  ></div>
+                </div>
+                <div class="dist-nums">
+                  <span class="dist-n">{{ d.count }}</span
+                  ><span class="dist-p">{{ formatPercent(d.percent) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty-box sm" *ngIf="!crossTabData && !isCrossTabLoading">
+          <mat-icon>table_chart</mat-icon>
+          <p>یک سؤال و یک دسته‌بندی انتخاب کنید</p>
+        </div>
+      </div>
+    </ng-container>
+  </ng-container>
+</div>
+
+<!-- ════════════════════════════════════════════════════════ -->
+<!-- DETAIL PANEL                                            -->
+<!-- ════════════════════════════════════════════════════════ -->
+<div class="detail-overlay" *ngIf="showDetail" (click)="closeDetail()">
+  <div class="detail-panel" (click)="$event.stopPropagation()">
+    <div class="detail-panel__head">
+      <div class="detail-panel__head-right">
+        <button class="close-btn" type="button" (click)="closeDetail()">
+          <mat-icon>close</mat-icon>
+        </button>
+        <div>
+          <h3>جزئیات پاسخ</h3>
+          <span class="detail-sub" *ngIf="selectedResponse">{{
+            selectedResponse.sessionToken?.slice(0, 14)
+          }}</span>
+        </div>
+      </div>
+      <div
+        class="resp-badge lg"
+        *ngIf="selectedResponse"
+        [ngClass]="getStatusClass(selectedResponse.status)"
+      >
+        <mat-icon>{{ getStatusIcon(selectedResponse.status) }}</mat-icon>
+        {{ getStatusLabel(selectedResponse.status) }}
+      </div>
+    </div>
+
+    <div class="detail-loading" *ngIf="isDetailLoading">
+      <mat-spinner diameter="36"></mat-spinner><span>در حال بارگذاری...</span>
+    </div>
+
+    <ng-container *ngIf="selectedResponse && !isDetailLoading">
+      <div class="detail-tabs">
+        <button
+          *ngFor="let tab of detailTabs"
+          class="detail-tab"
+          [class.detail-tab--active]="detailTab === tab.key"
+          (click)="detailTab = tab.key"
+          type="button"
+        >
+          <mat-icon>{{ tab.icon }}</mat-icon>
+          <span>{{ tab.label }}</span>
+          <span class="detail-tab__cnt" *ngIf="tab.count !== null">{{
+            tab.count
+          }}</span>
+        </button>
+      </div>
+
+      <div class="detail-body">
+        <!-- Info -->
+        <div class="tab-pane" *ngIf="detailTab === 'info'">
+          <div class="info-grid">
+            <div class="info-card">
+              <div class="info-card__icon" style="--c: #6366f1; --bg: #eef2ff">
+                <mat-icon>fingerprint</mat-icon>
+              </div>
+              <div>
+                <span class="info-lbl">شناسه نشست</span
+                ><span class="info-val mono">{{
+                  selectedResponse.sessionToken?.slice(0, 16)
+                }}</span>
+              </div>
+            </div>
+            <div class="info-card">
+              <div class="info-card__icon" style="--c: #10b981; --bg: #ecfdf5">
+                <mat-icon>play_circle</mat-icon>
+              </div>
+              <div>
+                <span class="info-lbl">زمان شروع</span
+                ><span class="info-val">{{
+                  formatDate(selectedResponse.startedAt)
+                }}</span>
+              </div>
+            </div>
+            <div class="info-card">
+              <div class="info-card__icon" style="--c: #ef4444; --bg: #fef2f2">
+                <mat-icon>flag</mat-icon>
+              </div>
+              <div>
+                <span class="info-lbl">زمان پایان</span
+                ><span class="info-val">{{
+                  formatDate(selectedResponse.completedAt)
+                }}</span>
+              </div>
+            </div>
+            <div class="info-card">
+              <div class="info-card__icon" style="--c: #8b5cf6; --bg: #f5f3ff">
+                <mat-icon>timer</mat-icon>
+              </div>
+              <div>
+                <span class="info-lbl">مدت زمان</span
+                ><span class="info-val">{{
+                  formatDuration(selectedResponse.metadata?.totalTimeSeconds)
+                }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Demographics -->
+        <div class="tab-pane" *ngIf="detailTab === 'demographics'">
+          <div class="demo-kv-grid" *ngIf="getDemographicsList().length">
+            <div class="demo-kv" *ngFor="let d of getDemographicsList()">
+              <span class="demo-kv__label">{{ d.label }}</span>
+              <span class="demo-kv__value">{{ d.value }}</span>
+            </div>
+          </div>
+          <div class="tab-empty" *ngIf="!getDemographicsList().length">
+            <mat-icon>person_off</mat-icon><span>اطلاعات فردی ثبت نشده</span>
+          </div>
+        </div>
+
+        <!-- Answers -->
+        <div class="tab-pane" *ngIf="detailTab === 'answers'">
+          <div class="ans-list" *ngIf="getMainAnswersList().length">
+            <div
+              class="ans-card"
+              *ngFor="let a of getMainAnswersList(); let i = index"
+            >
+              <div class="ans-card__head">
+                <span class="ans-num">{{ i + 1 }}</span>
+                <span class="tag tag--code">{{ a.code }}</span>
+                <span
+                  class="ans-stage"
+                  *ngIf="a.stageKey"
+                  [style.background]="getStageColorByKey(a.stageKey) + '18'"
+                  [style.color]="getStageColorByKey(a.stageKey)"
+                  [style.border-color]="getStageColorByKey(a.stageKey) + '35'"
+                >
+                  {{ getStageIcon(a.stageKey) }} {{ getStageName(a.stageKey) }}
+                </span>
+              </div>
+              <p class="ans-card__q">{{ a.text }}</p>
+              <div
+                class="ans-card__val"
+                [class.ans-card__val--empty]="a.value === '—'"
+              >
+                <mat-icon>{{
+                  a.value !== "—" ? "check_circle" : "remove_circle_outline"
+                }}</mat-icon>
+                {{ a.value }}
+              </div>
+            </div>
+          </div>
+          <div class="tab-empty" *ngIf="!getMainAnswersList().length">
+            <mat-icon>quiz</mat-icon><span>پاسخی ثبت نشده</span>
+          </div>
+        </div>
+
+        <!-- MTM -->
+        <div class="tab-pane" *ngIf="detailTab === 'mtm'">
+          <div class="mtm-ans-list" *ngIf="getMTMAnswersList().length">
+            <div
+              class="mtm-ans-card"
+              *ngFor="let m of getMTMAnswersList(); let i = index"
+              [class.mtm-ans-card--na]="!m.hasAnswer"
+            >
+              <div class="mtm-ans-card__head">
+                <span class="mtm-ans-num">{{ i + 1 }}</span>
+                <span class="tag tag--mtm">{{ m.code }}</span>
+              </div>
+              <p class="mtm-ans-card__q">{{ m.text }}</p>
+              <div class="mtm-results" *ngIf="m.hasAnswer">
+                <div class="mtm-result mtm-result--moment">
+                  <span class="mtm-result__lbl">💡 لحظه</span>
+                  <span class="mtm-result__val">{{ m.moment }}</span>
+                </div>
+                <div class="mtm-result mtm-result--impact">
+                  <span class="mtm-result__lbl">📊 تأثیر</span>
+                  <span class="mtm-result__val">{{ m.impact }}</span>
+                </div>
+              </div>
+              <div class="mtm-na" *ngIf="!m.hasAnswer">
+                <mat-icon>remove_circle_outline</mat-icon>پاسخ داده نشده
+              </div>
+            </div>
+          </div>
+          <div class="tab-empty" *ngIf="!getMTMAnswersList().length">
+            <mat-icon>lightbulb</mat-icon><span>پاسخ MTM ثبت نشده</span>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</div>

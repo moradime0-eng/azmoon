@@ -1,0 +1,813 @@
+@use "sass:color";
+
+// ══════════════════════════════════════════════════════
+// TOKENS
+// ══════════════════════════════════════════════════════
+$primary: #6366f1;
+$primary-d: #4f46e5;
+$primary-l: #eef2ff;
+$purple: #7c3aed;
+$emerald: #10b981;
+$amber: #f59e0b;
+$red: #ef4444;
+
+$sl-50: #f8fafc;
+$sl-100: #f1f5f9;
+$sl-200: #e2e8f0;
+$sl-300: #cbd5e1;
+$sl-400: #94a3b8;
+$sl-500: #64748b;
+$sl-600: #475569;
+$sl-700: #334155;
+$sl-800: #1e293b;
+$sl-900: #0f172a;
+
+$r-sm: 6px;
+$r-md: 10px;
+$r-lg: 14px;
+$r-xl: 18px;
+$r-2xl: 24px;
+$r-f: 9999px;
+
+$sh-sm:
+  0 1px 3px rgba(0, 0, 0, 0.07),
+  0 1px 2px rgba(0, 0, 0, 0.04);
+$sh-md:
+  0 4px 6px -1px rgba(0, 0, 0, 0.07),
+  0 2px 4px -1px rgba(0, 0, 0, 0.04);
+$sh-lg:
+  0 10px 15px -3px rgba(0, 0, 0, 0.07),
+  0 4px 6px -2px rgba(0, 0, 0, 0.04);
+$sh-xl:
+  0 20px 25px -5px rgba(0, 0, 0, 0.09),
+  0 10px 10px -5px rgba(0, 0, 0, 0.04);
+$sh-primary: 0 4px 18px rgba($primary, 0.3);
+
+$font: 'Vazirmatn', 'Tahoma', 'Arial', sans-serif;
+$ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+// ══════════════════════════════════════════════════════
+// MIXINS
+// ══════════════════════════════════════════════════════
+@mixin flex($a: center, $j: flex-start) {
+  display: flex;
+  align-items: $a;
+  justify-content: $j;
+}
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+@mixin flex-col {
+  display: flex;
+  flex-direction: column;
+}
+@mixin tr {
+  transition: all 0.2s $ease;
+}
+
+// ══════════════════════════════════════════════════════
+// HOST
+// ══════════════════════════════════════════════════════
+:host {
+  display: block;
+  font-family: $font;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    line-height: 20px;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  button {
+    font-family: $font;
+    cursor: pointer;
+    border: none;
+    outline: none;
+    background: transparent;
+  }
+  a {
+    text-decoration: none;
+    font-family: $font;
+  }
+  input {
+    font-family: $font;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// PAGE — two equal halves
+// ══════════════════════════════════════════════════════
+.auth-page {
+  display: flex;
+  direction: rtl;
+  min-height: 100vh;
+  background: $sl-50;
+}
+
+// ══════════════════════════════════════════════════════
+// LEFT SIDE — 50% width, full height
+// ══════════════════════════════════════════════════════
+.auth-side {
+  flex: 1 1 50%;
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+
+  @media (max-width: 768px) {
+    display: none;
+  }
+}
+
+.side-inner {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #4338ca 0%, $primary 40%, $purple 100%);
+  @include flex-center;
+}
+
+.side-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+
+  .bg-circle {
+    position: absolute;
+    border-radius: 50%;
+  }
+  .c1 {
+    width: 420px;
+    height: 420px;
+    top: -130px;
+    left: -80px;
+    background: rgba(white, 0.06);
+  }
+  .c2 {
+    width: 260px;
+    height: 260px;
+    bottom: -80px;
+    right: -50px;
+    background: rgba(white, 0.04);
+    border: 2px solid rgba(white, 0.08);
+  }
+  .c3 {
+    width: 140px;
+    height: 140px;
+    top: 42%;
+    right: 18%;
+    background: rgba(white, 0.05);
+  }
+
+  .bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(white, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(white, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+}
+
+.side-content {
+  position: relative;
+  z-index: 2;
+  padding: 56px 52px;
+  color: white;
+  width: 100%;
+  max-width: 480px;
+
+  @media (max-width: 1100px) {
+    padding: 44px 36px;
+  }
+}
+
+.logo-box {
+  width: 64px;
+  height: 64px;
+  border-radius: $r-xl;
+  background: rgba(white, 0.15);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(white, 0.25);
+  @include flex-center;
+  margin-bottom: 28px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  mat-icon {
+    font-size: 30px;
+    width: 30px;
+    height: 30px;
+    color: white;
+  }
+  .logo-img {
+    width: 30px;
+    height: 30px;
+    filter: brightness(0) invert(1); 
+  }
+}
+
+.side-title {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.35;
+  margin-bottom: 12px;
+  @media (max-width: 1100px) {
+    font-size: 22px;
+  }
+}
+
+.side-desc {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(white, 0.72);
+  line-height: 1.8;
+  margin-bottom: 40px;
+}
+
+.side-features {
+  @include flex-col;
+  gap: 12px;
+}
+
+.feature-item {
+  @include flex(center, flex-start);
+  gap: 14px;
+  padding: 13px 15px;
+  border-radius: $r-lg;
+  background: rgba(white, 0.08);
+  border: 1px solid rgba(white, 0.12);
+  backdrop-filter: blur(8px);
+  @include tr;
+
+  &:hover {
+    background: rgba(white, 0.14);
+    transform: translateX(-4px);
+  }
+
+  .feature-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: $r-md;
+    background: rgba(white, 0.12);
+    @include flex-center;
+    flex-shrink: 0;
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+      color: #a5f3fc;
+    }
+  }
+  .feature-text {
+    @include flex-col;
+    gap: 2px;
+    .feature-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: white;
+    }
+    .feature-sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: rgba(white, 0.58);
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// RIGHT SIDE — 50% width, full height, centred
+// ══════════════════════════════════════════════════════
+.auth-main {
+  flex: 1 1 50%;
+  min-height: 100vh;
+  @include flex-col;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 40px;
+
+  @media (max-width: 768px) {
+    flex: 1 1 100%;
+    padding: 32px 16px;
+    justify-content: flex-start;
+    padding-top: 48px;
+  }
+}
+
+// ── Auth card ──────────────────────────────────────
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: white;
+  border-radius: $r-2xl;
+  padding: 40px 36px;
+  box-shadow: $sh-xl;
+  border: 1px solid rgba($sl-200, 0.7);
+  position: relative;
+  overflow: hidden;
+  animation: fadeInUp 0.4s $ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(to left, $primary, $purple);
+  }
+
+  @media (max-width: 480px) {
+    padding: 32px 22px;
+    border-radius: $r-xl;
+  }
+}
+
+// Mobile logo
+.mobile-logo {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 26px;
+
+  @media (max-width: 768px) {
+    display: flex;
+  }
+
+  .mobile-logo-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: $r-lg;
+    background: linear-gradient(135deg, $primary, $purple);
+    @include flex-center;
+    box-shadow: $sh-primary;
+    mat-icon {
+      color: white;
+      font-size: 22px;
+      width: 22px;
+      height: 22px;
+    }
+    .logo-img {
+      width: 24px;
+      height: 24px;
+      filter: brightness(0) invert(1); 
+    }
+  }
+  .mobile-logo-text {
+    @include flex-col;
+    gap: 2px;
+  }
+  .mobile-logo-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: $sl-800;
+  }
+  .mobile-logo-sub {
+    font-size: 11px;
+    font-weight: 500;
+    color: $sl-400;
+  }
+}
+
+// Header
+.auth-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.header-icon {
+  width: 62px;
+  height: 62px;
+  border-radius: $r-xl;
+  background: $primary-l;
+  @include flex-center;
+  margin: 0 auto 16px;
+  @include tr;
+  mat-icon {
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+    color: $primary;
+  }
+  &:hover {
+    transform: scale(1.06) rotate(-3deg);
+  }
+}
+
+.header-title {
+  font-size: 22px;
+  font-weight: 900;
+  color: $sl-800;
+  margin-bottom: 6px;
+  @media (max-width: 480px) {
+    font-size: 19px;
+  }
+}
+
+.header-sub {
+  font-size: 14px;
+  font-weight: 500;
+  color: $sl-400;
+  line-height: 1.6;
+}
+
+// ══════════════════════════════════════════════════════
+// FORM
+// ══════════════════════════════════════════════════════
+.auth-form {
+  @include flex-col;
+  gap: 20px;
+}
+
+.form-field {
+  @include flex-col;
+  gap: 7px;
+}
+
+.field-label {
+  @include flex(center, flex-start);
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: $sl-700;
+  mat-icon {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+    color: $primary;
+  }
+}
+
+.input-wrap {
+  @include flex(center, flex-start);
+  border: 2px solid $sl-200;
+  border-radius: $r-lg;
+  background: white;
+  overflow: hidden;
+  @include tr;
+
+  &:focus-within {
+    border-color: $primary;
+    box-shadow: 0 0 0 4px rgba($primary, 0.08);
+    .input-icon mat-icon {
+      color: $primary;
+    }
+  }
+  &.error {
+    border-color: $red;
+    box-shadow: 0 0 0 3px rgba($red, 0.07);
+    .input-icon mat-icon {
+      color: $red;
+    }
+  }
+}
+
+.input-icon {
+  width: 44px;
+  @include flex-center;
+  flex-shrink: 0;
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: $sl-300;
+    @include tr;
+  }
+}
+
+.custom-input {
+  flex: 1;
+  padding: 14px 4px 14px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 600;
+  color: $sl-800;
+  min-width: 0;
+
+  &::placeholder {
+    color: $sl-300;
+    font-weight: 500;
+  }
+  &.ltr-input {
+    direction: ltr;
+    text-align: right;
+    letter-spacing: 1px;
+  }
+}
+
+.eye-btn {
+  width: 44px;
+  height: 44px;
+  @include flex-center;
+  flex-shrink: 0;
+  @include tr;
+  &:hover {
+    background: $sl-50;
+  }
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: $sl-400;
+  }
+}
+
+.field-errors {
+  min-height: 0;
+}
+
+.field-error {
+  @include flex(center, flex-start);
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: $red;
+  animation: shake 0.3s $ease;
+  mat-icon {
+    font-size: 13px;
+    width: 13px;
+    height: 13px;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// SUBMIT
+// ══════════════════════════════════════════════════════
+.submit-btn {
+  width: 100%;
+  padding: 15px;
+  border-radius: $r-xl;
+  border: none !important;
+  background: linear-gradient(135deg, $primary, $purple) !important;
+  color: white !important;
+  font-size: 15px;
+  font-weight: 800;
+  font-family: $font;
+  @include flex-center;
+  gap: 8px;
+  box-shadow: $sh-lg, $sh-primary;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    transform 0.2s $ease,
+    box-shadow 0.2s $ease,
+    opacity 0.2s $ease;
+  margin-top: 4px;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: $sh-xl, $sh-primary;
+    background: linear-gradient(
+      135deg,
+      $primary-d,
+      color.adjust($purple, $lightness: -5%)
+    ) !important;
+  }
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none !important;
+    background: linear-gradient(135deg, $primary, $purple) !important;
+  }
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: white !important;
+  }
+  span {
+    color: white !important;
+  }
+
+  mat-spinner ::ng-deep {
+    svg {
+      width: 20px !important;
+      height: 20px !important;
+    }
+    circle {
+      stroke: white !important;
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// DIVIDER
+// ══════════════════════════════════════════════════════
+.auth-divider {
+  @include flex(center, center);
+  gap: 14px;
+  margin: 26px 0;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to left, transparent, $sl-200, transparent);
+  }
+  span {
+    font-size: 12px;
+    font-weight: 700;
+    color: $sl-400;
+    padding: 4px 14px;
+    background: $sl-50;
+    border-radius: $r-f;
+    border: 1px solid $sl-100;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// FOOTER
+// ══════════════════════════════════════════════════════
+.auth-footer {
+  text-align: center;
+}
+
+.footer-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: $sl-400;
+  margin-bottom: 14px;
+}
+
+.register-btn {
+  @include flex(center, center);
+  gap: 8px;
+  width: 100%;
+  padding: 14px;
+  border-radius: $r-xl;
+  background: $primary-l;
+  color: $primary;
+  font-size: 14px;
+  font-weight: 800;
+  border: 2px solid transparent;
+  cursor: pointer;
+  @include tr;
+
+  &:hover {
+    border-color: rgba($primary, 0.3);
+    background: rgba($primary, 0.08);
+    transform: translateY(-1px);
+    box-shadow: $sh-sm;
+  }
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// COPYRIGHT
+// ══════════════════════════════════════════════════════
+.copyright {
+  margin-top: 28px;
+  font-size: 12px;
+  font-weight: 500;
+  color: $sl-300;
+  text-align: center;
+}
+
+// ══════════════════════════════════════════════════════
+// TOASTS
+// ══════════════════════════════════════════════════════
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  z-index: 200;
+  @include flex-col;
+  gap: 8px;
+  max-width: 340px;
+  @media (max-width: 640px) {
+    left: 12px;
+    right: 12px;
+    max-width: 100%;
+  }
+}
+
+.toast {
+  @include flex(center, flex-start);
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: $r-xl;
+  background: rgba($sl-900, 0.93);
+  backdrop-filter: blur(12px);
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: $sh-xl;
+  animation: slideInLeft 0.3s $ease;
+
+  mat-icon {
+    flex-shrink: 0;
+    font-size: 19px;
+    width: 19px;
+    height: 19px;
+  }
+  span {
+    flex: 1;
+    line-height: 1.5;
+  }
+
+  &.toast-success {
+    border: 1px solid rgba(#34d399, 0.35);
+    mat-icon {
+      color: #34d399;
+    }
+  }
+  &.toast-error {
+    border: 1px solid rgba(#f87171, 0.35);
+    mat-icon {
+      color: #f87171;
+    }
+  }
+  &.toast-info {
+    border: 1px solid rgba(#60a5fa, 0.35);
+    mat-icon {
+      color: #60a5fa;
+    }
+  }
+
+  .toast-close {
+    width: 24px;
+    height: 24px;
+    border-radius: $r-sm;
+    @include flex-center;
+    flex-shrink: 0;
+    @include tr;
+    &:hover {
+      background: rgba(white, 0.12);
+    }
+    mat-icon {
+      font-size: 14px;
+      width: 14px;
+      height: 14px;
+      color: rgba(white, 0.5);
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// ANIMATIONS
+// ══════════════════════════════════════════════════════
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+.feature-item {
+  animation: fadeInUp 0.4s $ease both;
+  @for $i from 1 through 4 {
+    &:nth-child(#{$i}) {
+      animation-delay: #{$i * 80}ms;
+    }
+  }
+}

@@ -1,0 +1,213 @@
+<div class="upload-dialog">
+
+  <!-- ── Header ──────────────────────────────────────── -->
+  <div class="dialog-header">
+    <div class="dialog-header-right">
+      <div class="dialog-icon">
+        <mat-icon>cloud_upload</mat-icon>
+      </div>
+      <div class="dialog-title-section">
+        <h2 class="dialog-title">آپلود فایل</h2>
+        <p class="dialog-subtitle">
+          فایل‌های مورد نیاز خود را برای این آزمون آپلود کنید
+        </p>
+      </div>
+    </div>
+    <button class="dialog-close-btn" (click)="closeDialog()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- ── Body ────────────────────────────────────────── -->
+  <div class="dialog-body">
+
+    <!-- Drop Zone -->
+    <div
+      class="upload-dropzone"
+      [class.drag-over]="isDragOver"
+      [class.disabled]="uploadedFiles.length >= maxFiles"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+      (click)="uploadedFiles.length < maxFiles && fileInput.click()"
+    >
+      <input
+        #fileInput
+        type="file"
+        multiple
+        class="upload-file-input"
+        (change)="onFileInputChange($event)"
+      />
+
+      <!-- Has room for more files -->
+      <ng-container *ngIf="uploadedFiles.length < maxFiles">
+        <div class="dropzone-visual">
+          <div class="dropzone-icon-ring" [class.active]="isDragOver">
+            <div class="dropzone-icon-inner">
+              <mat-icon>{{ isDragOver ? 'file_download' : 'upload_file' }}</mat-icon>
+            </div>
+          </div>
+        </div>
+        <h3 class="dropzone-title">
+          {{ isDragOver ? 'فایل را رها کنید...' : 'فایل‌ها را بکشید و رها کنید' }}
+        </h3>
+        <p class="dropzone-subtitle">
+          یا روی اینجا کلیک کنید تا فایل انتخاب شود
+        </p>
+        <div class="dropzone-chips">
+          <span class="dz-chip">
+            <mat-icon>description</mat-icon>
+            هر نوع فایل
+          </span>
+          <span class="dz-chip">
+            <mat-icon>storage</mat-icon>
+            حداکثر {{ maxFileSizeMB }} MB
+          </span>
+          <span class="dz-chip">
+            <mat-icon>filter_none</mat-icon>
+            تا {{ maxFiles }} فایل
+          </span>
+        </div>
+      </ng-container>
+
+      <!-- Limit reached -->
+      <ng-container *ngIf="uploadedFiles.length >= maxFiles">
+        <div class="dropzone-visual">
+          <div class="dropzone-icon-ring disabled">
+            <div class="dropzone-icon-inner">
+              <mat-icon>block</mat-icon>
+            </div>
+          </div>
+        </div>
+        <h3 class="dropzone-title limit-reached">
+          به حداکثر تعداد فایل رسیده‌اید
+        </h3>
+        <p class="dropzone-subtitle">
+          برای آپلود فایل جدید، ابتدا یک فایل را حذف کنید
+        </p>
+      </ng-container>
+    </div>
+
+    <!-- File List -->
+    <div class="files-section" *ngIf="uploadedFiles.length > 0">
+
+      <div class="files-section-header">
+        <div class="files-header-right">
+          <mat-icon>folder_open</mat-icon>
+          <span class="files-header-title">فایل‌های آپلود شده</span>
+        </div>
+        <span class="files-counter">
+          {{ uploadedSuccessCount }}/{{ uploadedFiles.length }}
+        </span>
+      </div>
+
+      <div class="files-list">
+        <div
+          *ngFor="let file of uploadedFiles; trackBy: trackByFileId"
+          class="file-item"
+          [class.file-done]="file.status === 'done'"
+          [class.file-error]="file.status === 'error'"
+          [class.file-uploading]="file.status === 'uploading'"
+          @fileItem
+        >
+          <!-- Icon -->
+          <div class="file-icon-wrap" [ngClass]="'ficon-' + file.status">
+            <mat-icon *ngIf="file.status !== 'uploading'">
+              {{ getFileIcon(file.type) }}
+            </mat-icon>
+            <mat-spinner
+              *ngIf="file.status === 'uploading'"
+              diameter="22"
+            ></mat-spinner>
+          </div>
+
+          <!-- Info -->
+          <div class="file-info">
+            <span class="file-name" [title]="file.name">{{ file.name }}</span>
+            <div class="file-details">
+              <span class="file-size">{{ formatFileSize(file.size) }}</span>
+
+              <span class="file-status uploading" *ngIf="file.status === 'uploading'">
+                {{ file.progress }}% در حال آپلود...
+              </span>
+              <span class="file-status done" *ngIf="file.status === 'done'">
+                <mat-icon>check_circle</mat-icon>
+                آپلود شد
+              </span>
+              <span
+                class="file-status error"
+                *ngIf="file.status === 'error'"
+                [title]="file.error"
+              >
+                <mat-icon>error</mat-icon>
+                {{ file.error || 'خطا' }}
+              </span>
+            </div>
+
+            <!-- Progress bar (uploading only) -->
+            <div class="file-progress" *ngIf="file.status === 'uploading'">
+              <div
+                class="file-progress-fill"
+                [style.width.%]="file.progress"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="file-actions">
+            <button
+              class="faction-btn btn-retry"
+              *ngIf="file.status === 'error'"
+              (click)="retryUpload(file.id)"
+              title="تلاش مجدد"
+            >
+              <mat-icon>refresh</mat-icon>
+            </button>
+            <button
+              class="faction-btn btn-delete"
+              *ngIf="file.status !== 'uploading'"
+              (click)="removeFile(file.id)"
+              title="حذف"
+            >
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <!-- end dialog-body -->
+
+  <!-- ── Footer ──────────────────────────────────────── -->
+  <div class="dialog-footer">
+    <div class="footer-stats">
+      <span class="footer-stat stat-success" *ngIf="uploadedSuccessCount > 0">
+        <mat-icon>cloud_done</mat-icon>
+        {{ uploadedSuccessCount }} آپلود شده
+      </span>
+      <span class="footer-stat stat-uploading" *ngIf="uploadingCount > 0">
+        <mat-icon>cloud_sync</mat-icon>
+        {{ uploadingCount }} در حال آپلود
+      </span>
+      <span class="footer-stat stat-error" *ngIf="hasUploadErrors">
+        <mat-icon>cloud_off</mat-icon>
+        خطا در آپلود
+      </span>
+      <span class="footer-stat stat-empty" *ngIf="uploadedFiles.length === 0">
+        <mat-icon>info_outline</mat-icon>
+        هنوز فایلی آپلود نشده
+      </span>
+    </div>
+
+    <button
+      class="dialog-done-btn"
+      (click)="closeDialog()"
+      [disabled]="isAnyUploading"
+    >
+      <mat-icon>{{ isAnyUploading ? 'hourglass_top' : 'check' }}</mat-icon>
+      <span>{{ isAnyUploading ? 'صبر کنید...' : 'بستن' }}</span>
+    </button>
+  </div>
+
+</div>

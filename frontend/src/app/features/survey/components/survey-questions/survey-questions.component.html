@@ -1,0 +1,229 @@
+<!-- src/app/features/survey/components/survey-questions/survey-questions.component.html -->
+
+<ng-container *ngIf="currentQuestion as q; else emptyState">
+  <div
+    class="q-page"
+    dir="rtl"
+    [style.--accent]="currentStage?.color || '#6366F1'"
+    [class.is-animating]="isAnimating"
+    [class.dir-forward]="animationDir === 'forward'"
+    [class.dir-backward]="animationDir === 'backward'"
+  >
+    <header class="q-header">
+      <div class="q-header__inner">
+        <div class="q-header__row">
+          <div class="q-brand">
+            <div class="q-brand__logo">
+              {{ template.landingConfig.heroIcon || "📊" }}
+            </div>
+            <span class="q-brand__text">{{ template.title }}</span>
+          </div>
+
+          <button class="q-pause-btn" type="button" (click)="pauseSurvey()">
+            <span class="q-pause-btn__icon">⏸</span>
+            <span class="q-pause-btn__text">ذخیره و ادامه بعداً</span>
+          </button>
+        </div>
+
+        <div class="q-progress">
+          <div class="q-progress__track">
+            <div class="q-progress__fill" [style.width.%]="progress"></div>
+          </div>
+
+          <div class="q-progress__meta">
+            <span class="q-progress__stage" *ngIf="currentStage">
+              <span class="q-progress__stage-icon">{{ currentStage.icon }}</span>
+              {{ currentStage.label }}
+            </span>
+
+            <span class="q-progress__counter">
+              <strong>{{ currentIndex + 1 }}</strong>
+              <span class="q-progress__counter-sep">از</span>
+              {{ questions.length }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="q-main">
+      <div class="q-container">
+        <section class="q-card" [attr.data-question]="q.code">
+          <div class="q-card__badges">
+            <span class="q-badge q-badge--code">{{ q.code }}</span>
+            <span class="q-badge" *ngIf="q.substage">{{ q.substage }}</span>
+          </div>
+
+          <h1 class="q-card__text">{{ q.text }}</h1>
+
+          <p class="q-card__help" *ngIf="q.helpText">
+            <span class="q-card__help-icon">💡</span>
+            <span>{{ q.helpText }}</span>
+          </p>
+        </section>
+
+        <!-- LIKERT -->
+        <section
+          class="q-scale"
+          *ngIf="q.responseType === 'likert'"
+          [attr.data-question]="q.code"
+        >
+          <div class="q-scale__labels">
+            <span>مخالف</span>
+            <span>موافق</span>
+          </div>
+
+          <div class="q-scale__grid">
+            <button
+              *ngFor="let o of likertOptions; trackBy: trackByOption"
+              type="button"
+              class="q-opt"
+              [class.q-opt--selected]="selectedValue === o.value"
+              [attr.aria-pressed]="selectedValue === o.value"
+              [style.--c]="o.color"
+              (click)="selectAnswer(o.value)"
+            >
+              <span class="q-opt__num">{{ o.value }}</span>
+              <span class="q-opt__label">{{ o.label }}</span>
+            </button>
+          </div>
+
+          <div class="q-scale__extra" *ngIf="showNotExperienced">
+            <button
+              type="button"
+              class="q-opt-alt"
+              [class.q-opt-alt--selected]="selectedValue === notExperiencedOption.value"
+              [attr.aria-pressed]="selectedValue === notExperiencedOption.value"
+              (click)="selectAnswer(notExperiencedOption.value)"
+            >
+              <span class="q-opt-alt__icon">⊘</span>
+              {{ notExperiencedOption.label }}
+            </button>
+          </div>
+        </section>
+
+        <!-- SINGLE SELECT -->
+        <section
+          class="q-select"
+          *ngIf="q.responseType === 'single_select'"
+          [attr.data-question]="q.code"
+        >
+          <button
+            *ngFor="let o of q.options; trackBy: trackByOption"
+            type="button"
+            class="q-select__item"
+            [class.q-select__item--selected]="selectedValue === o.value"
+            [attr.aria-pressed]="selectedValue === o.value"
+            (click)="selectAnswer(o.value)"
+          >
+            <span class="q-select__radio"></span>
+            <span class="q-select__label">{{ o.label }}</span>
+          </button>
+        </section>
+
+        <!-- MULTI SELECT -->
+        <section
+          class="q-select"
+          *ngIf="q.responseType === 'multi_select'"
+          [attr.data-question]="q.code"
+        >
+          <button
+            *ngFor="let o of q.options; trackBy: trackByOption"
+            type="button"
+            class="q-select__item"
+            [class.q-select__item--selected]="isMultiSelected(o.value)"
+            [attr.aria-pressed]="isMultiSelected(o.value)"
+            (click)="toggleMulti(o.value)"
+          >
+            <span class="q-select__check">
+              <span class="q-select__check-mark" *ngIf="isMultiSelected(o.value)">✓</span>
+            </span>
+            <span class="q-select__label">{{ o.label }}</span>
+          </button>
+
+          <button class="q-primary-btn" type="button" (click)="submitMultiSelect()">
+            ادامه
+          </button>
+        </section>
+
+        <!-- TEXT -->
+        <section
+          class="q-text"
+          *ngIf="q.responseType === 'text'"
+          [attr.data-question]="q.code"
+        >
+          <textarea
+            class="q-text__input"
+            [(ngModel)]="textAnswer"
+            placeholder="پاسخ خود را بنویسید..."
+            rows="4"
+          ></textarea>
+
+          <button class="q-primary-btn" type="button" (click)="submitTextAnswer()">
+            ادامه
+          </button>
+        </section>
+
+        <!-- NUMBER -->
+        <section
+          class="q-text"
+          *ngIf="q.responseType === 'number'"
+          [attr.data-question]="q.code"
+        >
+          <input
+            type="number"
+            inputmode="numeric"
+            class="q-text__input q-text__input--num"
+            [(ngModel)]="textAnswer"
+            placeholder="عدد را وارد کنید"
+          />
+
+          <button class="q-primary-btn" type="button" (click)="submitTextAnswer()">
+            ادامه
+          </button>
+        </section>
+
+        <!-- RATING -->
+        <section
+          class="q-rating"
+          *ngIf="q.responseType === 'rating'"
+          [attr.data-question]="q.code"
+        >
+          <div class="q-rating__scale">
+            <button
+              *ngFor="let n of ratingValues; trackBy: trackByOption"
+              type="button"
+              class="q-rating__btn"
+              [class.q-rating__btn--selected]="selectedValue === n"
+              [attr.aria-pressed]="selectedValue === n"
+              (click)="selectAnswer(n)"
+            >
+              {{ n }}
+            </button>
+          </div>
+
+          <div class="q-rating__labels">
+            <span>{{ q.minLabel || "" }}</span>
+            <span>{{ q.maxLabel || "" }}</span>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <nav class="q-nav" *ngIf="!isFirst">
+      <button class="q-nav-btn" type="button" (click)="goBack()" [disabled]="isFirst">
+        <span class="q-nav-btn__arrow">→</span>
+        <span>سؤال قبلی</span>
+      </button>
+    </nav>
+  </div>
+</ng-container>
+
+<ng-template #emptyState>
+  <div class="q-empty" dir="rtl">
+    <div class="q-empty__card">
+      <div class="q-empty__icon">📝</div>
+      <div class="q-empty__title">سؤالی برای نمایش وجود ندارد</div>
+    </div>
+  </div>
+</ng-template>

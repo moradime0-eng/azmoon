@@ -1,0 +1,47 @@
+<div class="landing" dir="rtl" [style.background]="gradientBackground">
+  <div class="landing__content">
+    <div class="landing__icon">{{ heroIcon }}</div>
+
+    <h1 class="landing__title">{{ title }}</h1>
+    <p class="landing__subtitle" *ngIf="subtitle">{{ subtitle }}</p>
+
+    <p class="landing__org" *ngIf="template.organization">
+      🏢 {{ template.organization }}
+    </p>
+
+    <div class="landing__intro" *ngIf="introText">
+      <p *ngFor="let line of introText.split('\n')">{{ line }}</p>
+    </div>
+
+    <div class="landing__badges">
+      <div class="badge">
+        <span class="badge__icon">⏱</span>
+        <span>حدود {{ template.estimatedMinutes }} دقیقه</span>
+      </div>
+      <div class="badge" *ngIf="totalQuestions">
+        <span class="badge__icon">❓</span>
+        <span>{{ totalQuestions }} سؤال</span>
+      </div>
+      <div class="badge">
+        <span class="badge__icon">🔒</span>
+        <span>کاملاً محرمانه</span>
+      </div>
+    </div>
+
+    <button class="btn-start" (click)="onStart()">
+      {{ buttonText }}
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+      >
+        <path d="M19 12H5M12 5l-7 7 7 7" />
+      </svg>
+    </button>
+
+    <p class="landing__privacy" *ngIf="privacyNote">{{ privacyNote }}</p>
+  </div>
+</div>

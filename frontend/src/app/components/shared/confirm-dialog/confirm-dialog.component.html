@@ -1,0 +1,31 @@
+<div class="confirm-dialog">
+
+  <!-- ── Header ─────────────────────────────────────── -->
+  <div class="confirm-header" [ngClass]="'header-' + data.type">
+    <div class="confirm-icon" [ngClass]="'icon-' + data.type">
+      <mat-icon>{{ iconMap[data.type] }}</mat-icon>
+    </div>
+  </div>
+
+  <!-- ── Body ───────────────────────────────────────── -->
+  <div class="confirm-body">
+    <h2>{{ data.title }}</h2>
+    <p>{{ data.message }}</p>
+  </div>
+
+  <!-- ── Footer ─────────────────────────────────────── -->
+  <div class="confirm-footer">
+    <button mat-button
+            class="cancel-btn"
+            (click)="onCancel()">
+      {{ data.cancelText }}
+    </button>
+    <button mat-flat-button
+            class="confirm-btn"
+            [ngClass]="'btn-' + data.type"
+            (click)="onConfirm()">
+      {{ data.confirmText }}
+    </button>
+  </div>
+
+</div>

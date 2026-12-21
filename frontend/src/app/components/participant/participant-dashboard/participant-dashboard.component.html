@@ -1,0 +1,671 @@
+<div class="dashboard-layout" dir="rtl">
+
+  <!-- ══ Navbar ═══════════════════════════════════════════════ -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="navbar-brand">
+        <div class="brand-icon">
+          <mat-icon>school</mat-icon>
+        </div>
+        <span class="brand-name">سامانه آزمون آنلاین</span>
+      </div>
+
+      <div class="navbar-user">
+        <div class="user-info">
+          <span class="user-name">{{ participant?.fullName }}</span>
+          <span class="user-role">شرکت‌کننده</span>
+        </div>
+        <div class="user-avatar">{{ participantInitial }}</div>
+        <button mat-icon-button class="logout-btn"
+          (click)="logout()" matTooltip="خروج از سیستم">
+          <mat-icon>logout</mat-icon>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+
+    <!-- ══ Welcome Banner ══════════════════════════════════════ -->
+    <div class="welcome-banner">
+      <div class="banner-inner">
+        <div class="banner-text">
+          <div class="banner-greeting">سلام 👋</div>
+          <h1>{{ participant?.fullName }}</h1>
+          <p>آزمون‌ها و پرسشنامه‌های موجود برای شما</p>
+        </div>
+        <div class="banner-stats">
+          <div class="banner-stat">
+            <div class="bs-icon ongoing-icon">
+              <mat-icon>play_circle</mat-icon>
+            </div>
+            <span class="bs-value">{{ ongoingCount }}</span>
+            <span class="bs-label">در حال برگزاری</span>
+          </div>
+          <div class="bs-divider"></div>
+          <div class="banner-stat">
+            <div class="bs-icon upcoming-icon">
+              <mat-icon>event</mat-icon>
+            </div>
+            <span class="bs-value">{{ upcomingCount }}</span>
+            <span class="bs-label">آزمون آینده</span>
+          </div>
+          <div class="bs-divider"></div>
+          <div class="banner-stat">
+            <div class="bs-icon survey-icon">
+              <mat-icon>poll</mat-icon>
+            </div>
+            <span class="bs-value">{{ pendingSurveysCount }}</span>
+            <span class="bs-label">پرسشنامه باز</span>
+          </div>
+          <div class="bs-divider"></div>
+          <div class="banner-stat">
+            <div class="bs-icon total-icon">
+              <mat-icon>assignment</mat-icon>
+            </div>
+            <span class="bs-value">{{ totalAvailableCount }}</span>
+            <span class="bs-label">کل آزمون‌ها</span>
+          </div>
+        </div>
+      </div>
+      <div class="banner-deco" aria-hidden="true">
+        <div class="deco-circle dc1"></div>
+        <div class="deco-circle dc2"></div>
+        <div class="deco-circle dc3"></div>
+      </div>
+    </div>
+
+    <!-- ══ Tab Switcher ════════════════════════════════════════ -->
+    <div class="section-tabs">
+      <button class="section-tab"
+        [class.active]="activeSurveyTab === 'tests'"
+        (click)="activeSurveyTab = 'tests'">
+        <div class="tab-icon-wrap">
+          <mat-icon>assignment</mat-icon>
+        </div>
+        <div class="tab-label-wrap">
+          <span class="tab-title">آزمون‌ها</span>
+          <span class="tab-sub">امتحانات و ارزیابی‌ها</span>
+        </div>
+        <span class="tab-count" *ngIf="totalAvailableCount > 0">
+          {{ totalAvailableCount }}
+        </span>
+      </button>
+
+      <button class="section-tab"
+        [class.active]="activeSurveyTab === 'surveys'"
+        (click)="activeSurveyTab = 'surveys'; loadMySurveys()">
+        <div class="tab-icon-wrap surveys-icon">
+          <mat-icon>poll</mat-icon>
+        </div>
+        <div class="tab-label-wrap">
+          <span class="tab-title">پرسشنامه‌ها</span>
+          <span class="tab-sub">نظرسنجی و بازخورد</span>
+        </div>
+        <span class="tab-count surveys" *ngIf="mySurveysCount > 0">
+          {{ mySurveysCount }}
+        </span>
+        <span class="tab-badge-dot"
+          *ngIf="pendingSurveysCount > 0"
+          [matTooltip]="pendingSurveysCount + ' پرسشنامه منتظر پاسخ'">
+        </span>
+      </button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- TAB: آزمون‌ها                                             -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="activeSurveyTab === 'tests'">
+
+      <div class="code-entry-bar">
+        <button class="code-entry-btn" (click)="openCodeDialog()">
+          <mat-icon>confirmation_number</mat-icon>
+          <span>ورود با کد آزمون</span>
+        </button>
+        <p class="code-entry-hint">
+          کدی که سرپرست در جلسه اعلام کرده است را وارد کنید
+        </p>
+      </div>
+
+      <div class="toolbar-section">
+        <div class="search-box">
+          <mat-icon class="search-icon">search</mat-icon>
+          <input type="text" class="search-input"
+            placeholder="جستجوی آزمون..."
+            [value]="searchTerm"
+            (input)="onSearchChange($any($event.target).value)" />
+          <button class="search-clear" *ngIf="searchTerm"
+            (click)="onSearchChange('')" matTooltip="پاک کردن">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <div class="group-filter-box" *ngIf="testGroups.length > 0">
+          <mat-icon class="group-filter-icon">folder_special</mat-icon>
+          <select class="group-filter-select"
+            [value]="selectedGroupId"
+            (change)="onGroupFilterChange($any($event.target).value)">
+            <option value="">همه گروه‌ها</option>
+            <option *ngFor="let g of testGroups" [value]="g._id">
+              {{ g.name }}
+            </option>
+          </select>
+          <button class="search-clear" *ngIf="selectedGroupId"
+            (click)="onGroupFilterChange('')" matTooltip="حذف فیلتر گروه">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <div class="filter-tabs">
+          <button class="filter-tab" [class.active]="activeFilter === 'all'"
+            (click)="setFilter('all')">
+            <mat-icon>list</mat-icon>
+            <span>همه</span>
+            <span class="tab-badge" *ngIf="statusCounts.total > 0">
+              {{ statusCounts.total }}
+            </span>
+          </button>
+          <button class="filter-tab" [class.active]="activeFilter === 'ongoing'"
+            (click)="setFilter('ongoing')">
+            <mat-icon>play_circle</mat-icon>
+            <span>در حال برگزاری</span>
+            <span class="tab-badge ongoing" *ngIf="statusCounts.ongoing > 0">
+              {{ statusCounts.ongoing }}
+            </span>
+          </button>
+          <button class="filter-tab" [class.active]="activeFilter === 'upcoming'"
+            (click)="setFilter('upcoming')">
+            <mat-icon>event</mat-icon>
+            <span>آینده</span>
+            <span class="tab-badge upcoming" *ngIf="statusCounts.upcoming > 0">
+              {{ statusCounts.upcoming }}
+            </span>
+          </button>
+        </div>
+
+        <button class="reset-filters-btn" *ngIf="hasActiveFilters"
+          (click)="resetFilters()" matTooltip="حذف فیلترها">
+          <mat-icon>filter_alt_off</mat-icon>
+          <span>حذف فیلترها</span>
+        </button>
+
+        <div class="per-page-select">
+          <label>نمایش:</label>
+          <select [value]="pagination.limit"
+            (change)="onLimitChange(+$any($event.target).value)">
+            <option *ngFor="let opt of limitOptions" [value]="opt">
+              {{ opt }} تا
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="active-group-indicator" *ngIf="selectedGroupId">
+        <mat-icon>folder_special</mat-icon>
+        <span>گروه انتخابی: <strong>{{ getGroupName(selectedGroupId) }}</strong></span>
+        <button class="indicator-clear" (click)="onGroupFilterChange('')">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <div class="loading-box" *ngIf="isLoading">
+        <div class="loading-spinner">
+          <mat-spinner diameter="48" color="primary"></mat-spinner>
+        </div>
+        <p>در حال بارگذاری آزمون‌ها...</p>
+      </div>
+
+      <div class="tests-grid" *ngIf="!isLoading && availableTests.length > 0">
+        <div class="test-card"
+          *ngFor="let test of availableTests; trackBy: trackByTestId"
+          [class.card-ongoing]="getStatus(test) === 'ongoing'"
+          [class.card-upcoming]="getStatus(test) === 'upcoming'"
+          [class.card-code-protected]="hasTestCode(test)">
+          <div class="card-stripe"></div>
+          <div class="card-body">
+            <div class="card-header">
+              <div class="card-header-top">
+                <h2 class="card-title">{{ test.title }}</h2>
+                <div class="card-badges">
+                  <span class="code-lock-badge" *ngIf="hasTestCode(test)"
+                    matTooltip="ورود به این آزمون نیاز به کد سرپرست دارد">
+                    <mat-icon>lock</mat-icon>
+                    <span>نیاز به کد</span>
+                  </span>
+                  <span class="status-badge"
+                    [class.badge-ongoing]="getStatus(test) === 'ongoing' && !isResumeAllowed(test)"
+                    [class.badge-upcoming]="getStatus(test) === 'upcoming'"
+                    [class.badge-completed]="isCompleted(test)"
+                    [class.badge-resume]="isResumeAllowed(test)">
+                    <span class="badge-dot"></span>
+                    {{ getStatusLabel(test) }}
+                  </span>
+                </div>
+              </div>
+              <div class="card-group-tag" *ngIf="getTestGroupName(test)">
+                <mat-icon>folder_special</mat-icon>
+                <span>{{ getTestGroupName(test) }}</span>
+              </div>
+            </div>
+
+            <p class="card-desc" *ngIf="test.description">
+              {{ test.description | slice:0:110 }}{{ (test.description||'').length > 110 ? '...' : '' }}
+            </p>
+
+            <div class="countdown-bar" *ngIf="getStatus(test) === 'upcoming'">
+              <mat-icon>hourglass_top</mat-icon>
+              <span>شروع تا: <strong>{{ getCountdown(test) }}</strong></span>
+            </div>
+
+            <div class="remaining-bar" *ngIf="getStatus(test) === 'ongoing'">
+              <mat-icon>hourglass_bottom</mat-icon>
+              <span>زمان باقیمانده: <strong>{{ getRemainingTime(test) }}</strong></span>
+            </div>
+
+            <div class="delay-bar" *ngIf="hasDelay(test)">
+              <mat-icon>timer</mat-icon>
+              <span>
+                تاخیر شروع: <strong>{{ getDelayMinutes(test) }} دقیقه</strong>
+                <ng-container *ngIf="formatActualStartTime(test)">
+                  — شروع واقعی: <strong>{{ formatActualStartTime(test) }}</strong>
+                </ng-container>
+              </span>
+            </div>
+
+            <div class="meta-grid">
+              <div class="meta-item">
+                <div class="meta-icon cal"><mat-icon>calendar_today</mat-icon></div>
+                <div class="meta-text">
+                  <span class="meta-label">تاریخ</span>
+                  <span class="meta-value">{{ formatDate(test.testDate) }}</span>
+                </div>
+              </div>
+              <div class="meta-item">
+                <div class="meta-icon clk" [class.has-delay-icon]="hasDelay(test)">
+                  <mat-icon>schedule</mat-icon>
+                </div>
+                <div class="meta-text">
+                  <span class="meta-label">ساعت شروع</span>
+                  <span class="meta-value" *ngIf="!hasDelay(test)">
+                    {{ formatTime(test.startTime) }}
+                  </span>
+                  <span class="meta-value delay-time-row" *ngIf="hasDelay(test)">
+                    <span class="original-time">{{ formatTime(test.startTime) }}</span>
+                    <mat-icon class="delay-arrow">arrow_left</mat-icon>
+                    <span class="actual-time">{{ formatActualStartTime(test) }}</span>
+                  </span>
+                </div>
+              </div>
+              <div class="meta-item">
+                <div class="meta-icon tmr"><mat-icon>timer</mat-icon></div>
+                <div class="meta-text">
+                  <span class="meta-label">مدت زمان</span>
+                  <span class="meta-value">{{ test.duration }} دقیقه</span>
+                </div>
+              </div>
+              <div class="meta-item">
+                <div class="meta-icon qz"><mat-icon>quiz</mat-icon></div>
+                <div class="meta-text">
+                  <span class="meta-label">تعداد سوالات</span>
+                  <span class="meta-value">
+                    {{ test.questionCount ?? test.questions?.length ?? 0 }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <mat-divider></mat-divider>
+
+          <div class="card-actions">
+            <p class="code-required-note" *ngIf="hasTestCode(test) && canStart(test)">
+              <mat-icon>info_outline</mat-icon>کد سرپرست لازم است
+            </p>
+            <button mat-flat-button color="primary" class="start-btn"
+              (click)="startTest(test)"
+              [disabled]="!canStart(test) && !isResumeAllowed(test)">
+              <mat-icon>{{ getActionIcon(test) }}</mat-icon>
+              <span>{{ getActionLabel(test) }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pagination-section"
+        *ngIf="!isLoading && pagination.totalPages > 1">
+        <div class="pagination-info">
+          نمایش {{ (pagination.page-1)*pagination.limit+1 }} تا
+          {{ pagination.page*pagination.limit > pagination.total ? pagination.total : pagination.page*pagination.limit }}
+          از {{ pagination.total }} آزمون
+        </div>
+        <div class="pagination-controls">
+          <button class="page-btn" [disabled]="pagination.page===1"
+            (click)="goToPage(1)" matTooltip="صفحه اول">
+            <mat-icon>last_page</mat-icon>
+          </button>
+          <button class="page-btn" [disabled]="!pagination.hasPrevPage"
+            (click)="goToPage(pagination.page-1)" matTooltip="صفحه قبل">
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+          <button class="page-btn page-number"
+            *ngFor="let p of pageNumbers"
+            [class.active]="p === pagination.page"
+            (click)="goToPage(p)">{{ p }}</button>
+          <button class="page-btn" [disabled]="!pagination.hasNextPage"
+            (click)="goToPage(pagination.page+1)" matTooltip="صفحه بعد">
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+          <button class="page-btn"
+            [disabled]="pagination.page === pagination.totalPages"
+            (click)="goToPage(pagination.totalPages)" matTooltip="صفحه آخر">
+            <mat-icon>first_page</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="empty-card" *ngIf="!isLoading && availableTests.length === 0">
+        <div class="empty-icon-wrap">
+          <mat-icon>assignment</mat-icon>
+        </div>
+        <h3 *ngIf="!hasActiveFilters">آزمونی در دسترس نیست</h3>
+        <h3 *ngIf="hasActiveFilters">نتیجه‌ای یافت نشد</h3>
+        <p *ngIf="!hasActiveFilters">در حال حاضر هیچ آزمون فعالی برای شرکت وجود ندارد</p>
+        <p *ngIf="hasActiveFilters">با فیلترهای انتخاب‌شده آزمونی یافت نشد.</p>
+        <button mat-stroked-button color="primary" *ngIf="hasActiveFilters"
+          (click)="resetFilters()" class="empty-reset-btn">
+          <mat-icon>refresh</mat-icon>حذف فیلترها و نمایش همه
+        </button>
+      </div>
+
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- TAB: پرسشنامه‌ها                                          -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="activeSurveyTab === 'surveys'">
+
+      <!-- Loading -->
+      <div class="loading-box" *ngIf="isSurveysLoading">
+        <div class="loading-spinner">
+          <mat-spinner diameter="48" color="primary"></mat-spinner>
+        </div>
+        <p>در حال بارگذاری پرسشنامه‌ها...</p>
+      </div>
+
+      <!-- Error -->
+      <div class="surveys-error" *ngIf="!isSurveysLoading && surveysError">
+        <div class="surveys-error-icon">
+          <mat-icon>cloud_off</mat-icon>
+        </div>
+        <h3>خطا در بارگذاری</h3>
+        <p>{{ surveysError }}</p>
+        <button mat-stroked-button color="primary" (click)="loadMySurveys()">
+          <mat-icon>refresh</mat-icon> تلاش مجدد
+        </button>
+      </div>
+
+      <!-- Surveys Content -->
+      <ng-container *ngIf="!isSurveysLoading && !surveysError">
+
+        <!-- Summary bar -->
+        <div class="surveys-summary-bar" *ngIf="mySurveys.length > 0">
+          <div class="ssb-item">
+            <span class="ssb-dot dot-all"></span>
+            <span>{{ mySurveys.length }} پرسشنامه</span>
+          </div>
+          <div class="ssb-divider"></div>
+          <div class="ssb-item">
+            <span class="ssb-dot dot-pending"></span>
+            <span>{{ pendingSurveysCount }} منتظر پاسخ</span>
+          </div>
+          <div class="ssb-divider"></div>
+          <div class="ssb-item">
+            <span class="ssb-dot dot-done"></span>
+             <span>{{ completedSurveysCount }} تکمیل شده</span>          </div>
+          <div class="ssb-refresh" (click)="loadMySurveys()" matTooltip="بروزرسانی">
+            <mat-icon>refresh</mat-icon>
+          </div>
+        </div>
+
+        <!-- Surveys Grid -->
+        <div class="surveys-grid" *ngIf="mySurveys.length > 0">
+          <div class="survey-card"
+            *ngFor="let survey of mySurveys; trackBy: trackBySurveyId"
+            [class.survey-completed]="survey.responseStatus === 'completed'"
+            [class.survey-in-progress]="survey.responseStatus === 'in_progress' || survey.responseStatus === 'paused'"
+            [class.survey-new]="!survey.responseStatus || survey.responseStatus === 'not_started'">
+
+            <!-- Top color stripe -->
+            <div class="survey-card-stripe"
+              [style.background]="'linear-gradient(90deg,' + (survey.heroColor || '#6366F1') + ',' + (survey.heroColor || '#6366F1') + '99)'">
+            </div>
+
+            <div class="survey-card-body">
+
+              <!-- Hero section -->
+              <div class="survey-hero">
+                <div class="survey-hero-icon"
+                  [style.background]="(survey.heroColor || '#6366F1') + '18'"
+                  [style.border-color]="(survey.heroColor || '#6366F1') + '30'">
+                  <span class="survey-hero-emoji">{{ survey.heroIcon || '📊' }}</span>
+                </div>
+
+                <div class="survey-hero-content">
+                  <h3 class="survey-title">{{ survey.title }}</h3>
+                  <div class="survey-org" *ngIf="survey.organization">
+                    <mat-icon>business</mat-icon>
+                    <span>{{ survey.organization }}</span>
+                  </div>
+                </div>
+
+                <!-- Status badge -->
+                <div class="survey-status-pill" [ngClass]="getSurveyStatusClass(survey)">
+                  <div class="pill-dot"></div>
+                  <span>{{ getSurveyStatusLabel(survey) }}</span>
+                </div>
+              </div>
+
+              <!-- Description -->
+              <p class="survey-desc" *ngIf="survey.description">
+                {{ survey.description | slice:0:120 }}{{ survey.description.length > 120 ? '...' : '' }}
+              </p>
+
+              <!-- Progress bar (for in-progress) -->
+              <div class="survey-progress-wrap"
+                *ngIf="survey.responseStatus === 'in_progress' || survey.responseStatus === 'paused'">
+                <div class="survey-progress-bar">
+                  <div class="survey-progress-fill"
+                    [style.background]="survey.heroColor || '#6366F1'"
+                    [style.width]="'60%'">
+                  </div>
+                </div>
+                <span class="survey-progress-label">در حال انجام</span>
+              </div>
+
+              <!-- Meta chips -->
+              <div class="survey-chips">
+                <div class="survey-chip">
+                  <mat-icon>schedule</mat-icon>
+                  <span>{{ survey.estimatedMinutes }} دقیقه</span>
+                </div>
+
+                <div class="survey-chip chip-deadline" *ngIf="survey.endDate">
+                  <mat-icon>event_busy</mat-icon>
+                  <span>مهلت: {{ formatDate(survey.endDate) }}</span>
+                </div>
+
+                <div class="survey-chip chip-done" *ngIf="survey.completedAt">
+                  <mat-icon>done_all</mat-icon>
+                  <span>{{ formatDate(survey.completedAt) }}</span>
+                </div>
+
+                <div class="survey-chip chip-started"
+                  *ngIf="(survey.responseStatus === 'in_progress' || survey.responseStatus === 'paused') && survey.startedAt">
+                  <mat-icon>play_circle</mat-icon>
+                  <span>شروع: {{ formatDate(survey.startedAt) }}</span>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Card footer / action -->
+            <div class="survey-card-footer">
+              <div class="survey-footer-info">
+                <ng-container [ngSwitch]="survey.responseStatus">
+                  <span class="footer-hint completed" *ngSwitchCase="'completed'">
+                    <mat-icon>verified</mat-icon> پاسخ‌های شما ثبت شد
+                  </span>
+                  <span class="footer-hint progress" *ngSwitchCase="'in_progress'">
+                    <mat-icon>pending_actions</mat-icon> ادامه از جایی که ماندید
+                  </span>
+                  <span class="footer-hint paused" *ngSwitchCase="'paused'">
+                    <mat-icon>pause_circle</mat-icon> متوقف شده — ادامه دهید
+                  </span>
+                  <span class="footer-hint new" *ngSwitchDefault>
+                    <mat-icon>fiber_new</mat-icon> جدید — منتظر پاسخ شما
+                  </span>
+                </ng-container>
+              </div>
+
+              <button class="survey-action-btn"
+                [ngClass]="getSurveyBtnClass(survey)"
+                (click)="startSurvey(survey)"
+                [disabled]="survey.responseStatus === 'completed'">
+                <mat-icon>{{ getSurveyActionIcon(survey) }}</mat-icon>
+                <span>{{ getSurveyActionLabel(survey) }}</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="surveys-empty" *ngIf="mySurveys.length === 0">
+          <div class="surveys-empty-illustration">
+            <div class="empty-circle c1"></div>
+            <div class="empty-circle c2"></div>
+            <div class="empty-circle c3"></div>
+            <div class="empty-icon-center">
+              <mat-icon>poll</mat-icon>
+            </div>
+          </div>
+          <h3>پرسشنامه‌ای یافت نشد</h3>
+          <p>
+            در حال حاضر هیچ پرسشنامه‌ای برای شما تعریف نشده است.<br>
+            در صورت نیاز با مدیر سیستم تماس بگیرید.
+          </p>
+          <button mat-stroked-button color="primary" (click)="loadMySurveys()">
+            <mat-icon>refresh</mat-icon> بررسی مجدد
+          </button>
+        </div>
+
+      </ng-container>
+    </ng-container>
+
+  </main>
+
+  <!-- ══ Enter Test Code Dialog ═══════════════════════════════ -->
+  <div class="code-dialog-overlay" *ngIf="showCodeDialog"
+    (click)="closeCodeDialog()">
+    <div class="code-dialog" (click)="$event.stopPropagation()">
+      <div class="code-dialog-header">
+        <mat-icon>confirmation_number</mat-icon>
+        <h2>ورود با کد آزمون</h2>
+        <button class="code-dialog-close" (click)="closeCodeDialog()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <p class="code-dialog-desc">
+        کدی که سرپرست در جلسه آزمون اعلام کرده است را وارد کنید.
+      </p>
+      <div class="code-input-row" *ngIf="!resolvedTest">
+        <input #codeField type="text" class="code-input"
+          placeholder="مثال: ABC123"
+          [value]="codeInput"
+          (input)="codeInput = codeField.value"
+          (keyup.enter)="lookupCode()"
+          [disabled]="codeLoading"
+          dir="ltr" />
+        <button class="code-submit-btn"
+          (click)="lookupCode()"
+          [disabled]="codeLoading || !codeInput.trim()">
+          <mat-spinner *ngIf="codeLoading" diameter="20"></mat-spinner>
+          <span *ngIf="!codeLoading">بررسی کد</span>
+        </button>
+      </div>
+      <div class="code-error" *ngIf="codeError && !resolvedTest">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ codeError }}</span>
+      </div>
+      <div class="code-result" *ngIf="resolvedTest">
+        <div class="code-result-icon"><mat-icon>check_circle</mat-icon></div>
+        <h3 class="code-result-title">{{ resolvedTest.title }}</h3>
+        <p class="code-result-meta" *ngIf="resolvedTest.testDate">
+          تاریخ: {{ formatDate(resolvedTest.testDate) }} —
+          مدت: {{ resolvedTest.duration }} دقیقه
+        </p>
+        <div class="code-result-remaining" *ngIf="getRemainingTime(resolvedTest) !== '۰:۰۰'">
+          <mat-icon>hourglass_bottom</mat-icon>
+          <span>زمان باقیمانده: <strong>{{ getRemainingTime(resolvedTest) }}</strong></span>
+        </div>
+        <p class="code-result-code">
+          کد آزمون: <strong>{{ resolvedTest.testCode }}</strong>
+        </p>
+        <div class="code-error" *ngIf="codeError" style="margin-bottom:12px">
+          <mat-icon>error_outline</mat-icon>
+          <span>{{ codeError }}</span>
+        </div>
+        <button class="code-start-btn" (click)="startByCode()">
+          <mat-icon>play_arrow</mat-icon>
+          <span>ورود به آزمون</span>
+        </button>
+        <button class="code-back-btn"
+          (click)="resolvedTest = null; codeError = null">
+          <mat-icon>arrow_forward</mat-icon>
+          <span>وارد کردن کد دیگر</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ Code-Required Dialog ══════════════════════════════════ -->
+  <div class="code-dialog-overlay" *ngIf="showCodeRequiredDialog"
+    (click)="closeCodeRequiredDialog()">
+    <div class="code-dialog" (click)="$event.stopPropagation()">
+      <div class="code-dialog-header">
+        <mat-icon>lock</mat-icon>
+        <h2>ورود به آزمون</h2>
+        <button class="code-dialog-close" (click)="closeCodeRequiredDialog()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <p class="code-dialog-desc">
+        این آزمون نیاز به کد ورود دارد. کدی را که سرپرست جلسه اعلام کرده وارد کنید.
+      </p>
+      <div class="code-input-row">
+        <input #codeRequiredField type="text" class="code-input"
+          placeholder="کد آزمون را وارد کنید"
+          [value]="codeRequiredInput"
+          (input)="codeRequiredInput = codeRequiredField.value"
+          (keyup.enter)="confirmCodeRequired()"
+          [disabled]="codeRequiredLoading"
+          dir="ltr" autocomplete="off" />
+        <button class="code-submit-btn"
+          (click)="confirmCodeRequired()"
+          [disabled]="codeRequiredLoading || !codeRequiredInput.trim()">
+          <mat-spinner *ngIf="codeRequiredLoading" diameter="20"></mat-spinner>
+          <span *ngIf="!codeRequiredLoading">تأیید و ورود</span>
+        </button>
+      </div>
+      <div class="code-error" *ngIf="codeRequiredError">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ codeRequiredError }}</span>
+      </div>
+      <div class="code-hint">
+        <mat-icon>info_outline</mat-icon>
+        <span>کد آزمون توسط سرپرست جلسه در زمان آزمون اعلام می‌شود.</span>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,119 @@
+<div class="completion" dir="rtl">
+  <!-- Success state -->
+  <div class="completion__success" *ngIf="isSubmitted">
+    <div class="success-icon">
+      <svg viewBox="0 0 100 100" width="110" height="110">
+        <circle cx="50" cy="50" r="48" fill="#10B981" opacity="0.15" />
+        <circle cx="50" cy="50" r="40" fill="#10B981" />
+        <path
+          d="M30 50 L44 64 L70 36"
+          stroke="white"
+          stroke-width="6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          fill="none"
+          class="check-path"
+        />
+      </svg>
+    </div>
+
+    <h1 class="success-title">{{ successMessage }}</h1>
+    <p class="success-msg" *ngIf="message">{{ message }}</p>
+
+    <div class="countdown-box">
+      <div class="countdown-ring">
+        <svg viewBox="0 0 40 40" width="48" height="48">
+          <circle
+            cx="20"
+            cy="20"
+            r="18"
+            fill="none"
+            stroke="#E2E8F0"
+            stroke-width="3"
+          />
+          <circle
+            cx="20"
+            cy="20"
+            r="18"
+            fill="none"
+            stroke="#10B981"
+            stroke-width="3"
+            stroke-linecap="round"
+            [attr.stroke-dasharray]="113"
+            [attr.stroke-dashoffset]="
+              113 -
+              (113 * redirectCountdown) /
+                (template.completionConfig.redirectSeconds || 5)
+            "
+            transform="rotate(-90 20 20)"
+            class="countdown-arc"
+          />
+        </svg>
+        <span class="countdown-number">{{ redirectCountdown }}</span>
+      </div>
+
+    <p *ngIf="template.completionConfig.redirectUrl">
+      در <strong>{{ redirectCountdown }}</strong> ثانیه به صفحه مقصد
+      منتقل می‌شوید...
+    </p>
+    <p *ngIf="!template.completionConfig.redirectUrl">
+        در <strong>{{ redirectCountdown }}</strong> ثانیه به صفحه شروع
+        بازمی‌گردید...
+      </p>
+    </div>
+
+  <button
+    type="button"
+    class="btn-redirect"
+    (click)="redirectNow()"
+  >
+    <ng-container *ngIf="template.completionConfig.redirectUrl">
+      رفتن به صفحه مقصد
+    </ng-container>
+    <ng-container *ngIf="!template.completionConfig.redirectUrl">
+      بازگشت به صفحه ورودی پرسشنامه
+    </ng-container>
+    </button>
+  </div>
+
+  <!-- Pre-submit review -->
+  <div class="completion__review" *ngIf="!isSubmitted">
+    <div class="completion__icon">🎉</div>
+    <h1 class="completion__title">{{ title }}</h1>
+    <p class="completion__intro" *ngIf="message">{{ message }}</p>
+
+    <div class="summary-card">
+      <div class="summary-item" *ngIf="totalMain > 0">
+        <span class="summary-icon">✅</span>
+        <span class="summary-label">سؤالات پاسخ داده شده</span>
+        <span class="summary-value">{{ mainAnswered }} از {{ totalMain }}</span>
+      </div>
+
+      <div class="summary-item" *ngIf="totalMTM > 0">
+        <span class="summary-icon">💡</span>
+        <span class="summary-label">لحظات مهم</span>
+        <span class="summary-value">{{ mtmAnswered }} از {{ totalMTM }}</span>
+      </div>
+
+      <div class="summary-item">
+        <span class="summary-icon">⏱</span>
+        <span class="summary-label">زمان صرف‌شده</span>
+        <span class="summary-value">{{ timeMin }} دقیقه</span>
+      </div>
+    </div>
+
+    <p class="completion__error" *ngIf="submitError">{{ submitError }}</p>
+
+    <button class="btn-submit" (click)="submit()" [disabled]="isSubmitting">
+      <span *ngIf="!isSubmitting">{{ submitText }}</span>
+      <span *ngIf="isSubmitting">
+        <span class="spinner-inline"></span>
+        در حال ثبت...
+      </span>
+    </button>
+
+    <button class="btn-save-later" (click)="saveForLater()">
+      {{ saveForLaterText }}
+    </button>
+  </div>
+</div>

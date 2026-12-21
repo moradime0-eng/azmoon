@@ -1,0 +1,605 @@
+<div class="page-wrapper">
+
+  <!-- ══ Toast ══════════════════════════════════════════════ -->
+  <div class="toast-wrap" *ngIf="showToast">
+    <div class="toast"
+         [class.toast-success]="toastType === 'success'"
+         [class.toast-error]="toastType === 'error'">
+      <span class="toast-icon">{{ toastType === 'success' ? '✅' : '❌' }}</span>
+      <span class="toast-msg">{{ toastMessage }}</span>
+      <button class="toast-close" (click)="dismissToast()">✕</button>
+    </div>
+  </div>
+
+  <!-- ══ Import Preview Modal ═══════════════════════════════ -->
+  <div class="modal-overlay" *ngIf="showImportPreview" (click)="closeImportPreview()">
+    <div class="modal modal-import" (click)="$event.stopPropagation()">
+
+      <div class="import-modal-head">
+        <div class="imh-icon">📥</div>
+        <div class="imh-info">
+          <h3>پیش‌نمایش ایمپورت</h3>
+          <p>اطلاعات استخراج شده از فایل را بررسی کنید</p>
+        </div>
+        <button class="imh-close" (click)="closeImportPreview()">
+          <svg width="20" height="20" fill="none" viewBox="0 0 24 24"
+               stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="import-modal-body" *ngIf="importPreviewData">
+
+        <!-- Summary chips -->
+        <div class="import-summary-chips">
+          <div class="isc-chip isc-total">
+            <span class="isc-num">{{ importPreviewData.questions.length }}</span>
+            <span class="isc-lbl">سوال کل</span>
+          </div>
+          <div class="isc-chip isc-test" *ngIf="getImportQuestionCountByType('test') > 0">
+            <span class="isc-num">{{ getImportQuestionCountByType('test') }}</span>
+            <span class="isc-lbl">🔘 تستی</span>
+          </div>
+          <div class="isc-chip isc-desc" *ngIf="getImportQuestionCountByType('descriptive') > 0">
+            <span class="isc-num">{{ getImportQuestionCountByType('descriptive') }}</span>
+            <span class="isc-lbl">📝 تشریحی</span>
+          </div>
+          <div class="isc-chip isc-num" *ngIf="getImportQuestionCountByType('numerical') > 0">
+            <span class="isc-num">{{ getImportQuestionCountByType('numerical') }}</span>
+            <span class="isc-lbl">🔢 عددی</span>
+          </div>
+        </div>
+
+        <!-- Editable fields -->
+        <div class="import-fields">
+          <div class="if-group">
+            <label class="if-label">عنوان بانک سوال <span class="req-dot"></span></label>
+            <input class="if-input"
+                   type="text"
+                   [value]="importPreviewData.title"
+                   (input)="updateImportTitle($any($event.target).value)"
+                   placeholder="عنوان بانک سوال را وارد کنید"/>
+          </div>
+
+          <div class="if-row">
+            <div class="if-group">
+              <label class="if-label">نوع آزمون <span class="req-dot"></span></label>
+              <select class="if-select"
+                      [value]="importPreviewData.testType"
+                      (change)="updateImportTestType($any($event.target).value)">
+                <option *ngFor="let t of availableTestTypes" [value]="t">
+                  {{ getEmoji(t) }} {{ t }}
+                </option>
+              </select>
+            </div>
+            <div class="if-group">
+              <label class="if-label">ساختار سوالات</label>
+              <div class="if-mode-badge">
+                <span>{{ questionModeEmojis[importPreviewData.questionMode] || '🎯' }}</span>
+                <span>{{ questionModeLabels[importPreviewData.questionMode] || importPreviewData.questionMode }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="if-group">
+            <label class="if-label">توضیحات <span class="opt-badge">اختیاری</span></label>
+            <input class="if-input"
+                   type="text"
+                   [value]="importPreviewData.description"
+                   (input)="updateImportDescription($any($event.target).value)"
+                   placeholder="توضیحات بانک سوال..."/>
+          </div>
+        </div>
+
+        <!-- Warnings -->
+        <div class="import-warnings" *ngIf="importPreviewData.warnings.length > 0">
+          <div class="iw-header">
+            <span>⚠️</span>
+            <span>{{ importPreviewData.warnings.length }} هشدار</span>
+          </div>
+          <ul class="iw-list">
+            <li *ngFor="let w of importPreviewData.warnings">{{ w }}</li>
+          </ul>
+        </div>
+
+        <!-- Questions preview list -->
+        <div class="import-q-preview">
+          <div class="iqp-header">
+            <span class="iqp-title">پیش‌نمایش سوالات</span>
+            <span class="iqp-count">{{ importPreviewData.questions.length }} سوال</span>
+          </div>
+          <div class="iqp-list">
+            <div *ngFor="let q of importPreviewData.questions; let i = index"
+                 class="iqp-item">
+              <span class="iqp-num">{{ i + 1 }}</span>
+              <span class="iqp-type-badge"
+                    [class.iqp-test]="q.questionType === 'test'"
+                    [class.iqp-desc]="q.questionType === 'descriptive'"
+                    [class.iqp-num-type]="q.questionType === 'numerical'">
+                {{ q.questionType === 'test' ? '🔘 تستی' :
+                   q.questionType === 'descriptive' ? '📝 تشریحی' : '🔢 عددی' }}
+              </span>
+<div class="iqp-text-wrap">
+  <div
+    class="iqp-text"
+    [innerHTML]="renderQuestionHtml(q.questionText)"
+  ></div>
+
+  <div class="iqp-meta-row">
+    <span class="iqp-meta" *ngIf="q.questionType === 'test'">
+      {{ q.options?.length }} گزینه
+    </span>
+    <span class="iqp-meta" *ngIf="q.unit">📏 {{ q.unit }}</span>
+    <span class="iqp-weight">⚖️ {{ q.weight }}</span>
+  </div>
+</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="import-modal-foot">
+        <button class="btn-secondary" (click)="closeImportPreview()" [disabled]="importSaving">
+          انصراف
+        </button>
+        <button class="btn-import-confirm" (click)="confirmImport()"
+                [disabled]="importSaving || !importPreviewData?.title?.trim()">
+          <span class="save-spin" *ngIf="importSaving"></span>
+          <svg *ngIf="!importSaving" width="17" height="17" fill="none"
+               viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+          </svg>
+          {{ importSaving ? 'در حال ذخیره...' : 'ایجاد بانک سوال' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ Header ═════════════════════════════════════════════ -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button class="back-btn" (click)="goBack()">
+          <svg width="20" height="20" fill="none" viewBox="0 0 24 24"
+               stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+          </svg>
+        </button>
+        <div class="brand-icon">📚</div>
+        <div class="brand-text">
+          <h1>بانک سوالات</h1>
+          <p>سامانه مدیریت آزمون</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <!-- Import button -->
+        <label class="btn-import" [class.btn-import-loading]="isImporting" title="ایمپورت از اکسل">
+          <input type="file" accept=".xlsx,.xls" (change)="onImportFileSelected($event)"
+                 style="display:none" [disabled]="isImporting"/>
+          <span class="btn-import-spin" *ngIf="isImporting"></span>
+          <svg *ngIf="!isImporting" width="17" height="17" fill="none"
+               viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/>
+          </svg>
+          <span class="btn-label-full">{{ isImporting ? 'در حال خواندن...' : 'ایمپورت اکسل' }}</span>
+          <span class="btn-label-short">{{ isImporting ? '...' : 'ایمپورت' }}</span>
+        </label>
+        
+                <!-- Download template -->
+                <button class="btn-template" (click)="downloadTemplate()" title="دانلود قالب اکسل">
+                  <svg width="16" height="16" fill="none" viewBox="0 0 24 24"
+                       stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12M12 16.5V3"/>
+                  </svg>
+                  <span class="btn-label-full">دانلود قالب</span>
+                </button>
+
+        <!-- New bank -->
+        <button class="btn-primary" (click)="createNewBank()">
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24"
+               stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"/>
+          </svg>
+          <span class="btn-label-full">بانک سوال جدید</span>
+          <span class="btn-label-short">جدید</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+
+    <!-- ══ Stats ══════════════════════════════════════════ -->
+    <div class="stats-grid fade-in-up">
+      <div *ngFor="let card of statCards" class="stat-card" [ngClass]="card.colorClass">
+        <span class="stat-icon-el">{{ card.icon }}</span>
+        <div>
+          <p class="stat-value">{{ card.value }}</p>
+          <p class="stat-label">{{ card.label }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ Filter Bar ══════════════════════════════════════ -->
+    <div class="filter-bar fade-in-up delay-1">
+      <div class="filter-row">
+        <div class="search-wrap">
+          <svg class="search-icon-el" width="18" height="18" fill="none"
+               viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>
+          </svg>
+          <input type="text" class="search-input"
+                 placeholder="جستجو در بانک سوالات..."
+                 [value]="searchQuery"
+                 (input)="onSearchInput($any($event.target).value)"/>
+        </div>
+        <div class="type-chips">
+          <button *ngFor="let type of testTypes" class="chip"
+                  [class.chip-active]="selectedType === type"
+                  (click)="selectType(type)">
+            <span *ngIf="type !== 'همه'">{{ getEmoji(type) }}</span>
+            {{ type }}
+          </button>
+        </div>
+      </div>
+
+      <div class="filter-footer">
+        <div class="sort-row">
+          <span>مرتب‌سازی:</span>
+          <select class="sort-sel" [value]="sortField"
+                  (change)="onSortChange($any($event.target).value)">
+            <option value="createdAt">جدیدترین</option>
+            <option value="title">عنوان</option>
+            <option value="questionCount">تعداد سوال</option>
+          </select>
+          <button class="sort-dir-btn" (click)="onSortChange(sortField)"
+                  [title]="sortOrder === 'desc' ? 'نزولی' : 'صعودی'">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24"
+                 stroke="currentColor" stroke-width="2">
+              <path *ngIf="sortOrder === 'desc'" stroke-linecap="round"
+                    stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+              <path *ngIf="sortOrder === 'asc'" stroke-linecap="round"
+                    stroke-linejoin="round" d="M5 15l7-7 7 7"/>
+            </svg>
+          </button>
+          <span class="sep">|</span>
+          <span class="result-count"><strong>{{ pagination.total }}</strong> نتیجه</span>
+          <span class="sep">|</span>
+          <span>نمایش</span>
+          <select class="sort-sel sort-sel--sm" [(ngModel)]="currentLimit"
+                  (ngModelChange)="onLimitChange($event)">
+            <option *ngFor="let opt of limitOptions" [value]="opt">{{ opt }}</option>
+          </select>
+          <button *ngIf="hasActiveFilters" class="clear-btn" (click)="clearFilters()">
+            پاک کردن فیلترها ✕
+          </button>
+        </div>
+        <div class="view-toggle">
+          <button class="vbtn" [class.vbtn-active]="viewMode === 'grid'"
+                  (click)="setViewMode('grid')" title="نمای کارت">
+            <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+            </svg>
+          </button>
+          <button class="vbtn" [class.vbtn-active]="viewMode === 'table'"
+                  (click)="setViewMode('table')" title="نمای جدول">
+            <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd"
+                    d="M2 4.75A.75.75 0 012.75 4h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 4.75zm0 10.5a.75.75 0 01.75-.75h14.5a.75.75 0 010 1.5H2.75a.75.75 0 01-.75-.75zM2 10a.75.75 0 01.75-.75h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 10z"
+                    clip-rule="evenodd"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ Skeleton Loading ════════════════════════════════ -->
+    <ng-container *ngIf="isLoading">
+      <div class="cards-grid" *ngIf="viewMode === 'grid'">
+        <div *ngFor="let i of [1,2,3,4,5,6]" class="skel-card">
+          <div class="skel-head">
+            <div class="skeleton skel-avatar"></div>
+            <div class="skel-titles">
+              <div class="skeleton skel-t1"></div>
+              <div class="skeleton skel-t2"></div>
+            </div>
+          </div>
+          <div class="skeleton skel-line"></div>
+          <div class="skeleton skel-line skel-line-half"></div>
+          <div class="skel-tags-row">
+            <div class="skeleton skel-tag"></div>
+            <div class="skeleton skel-tag-w"></div>
+          </div>
+          <div class="skel-ft">
+            <div class="skeleton skel-stat"></div>
+            <div class="skeleton skel-badge"></div>
+          </div>
+        </div>
+      </div>
+      <div class="tbl-skel" *ngIf="viewMode === 'table'">
+        <div *ngFor="let i of [1,2,3,4,5]" class="skel-row">
+          <div class="skeleton skel-cw"></div>
+          <div class="skeleton skel-cm"></div>
+          <div class="skeleton skel-cs"></div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ══ Empty State ════════════════════════════════════ -->
+    <div class="empty-state scale-in"
+         *ngIf="!isLoading && testBanks.length === 0">
+      <div class="empty-icon-wrap">
+        <span>{{ hasActiveFilters ? '🔍' : '📝' }}</span>
+      </div>
+      <h3>{{ hasActiveFilters ? 'نتیجه‌ای یافت نشد' : 'هنوز بانک سوالی تعریف نشده' }}</h3>
+      <p>{{ hasActiveFilters ? 'فیلترهای جستجو را تغییر دهید یا پاک کنید' : 'با ایجاد اولین بانک سوال یا ایمپورت از اکسل شروع کنید' }}</p>
+      <div class="empty-btns">
+        <button *ngIf="hasActiveFilters" class="btn-primary" (click)="clearFilters()">
+          پاک کردن فیلترها
+        </button>
+        <ng-container *ngIf="!hasActiveFilters">
+          <button class="btn-primary" (click)="createNewBank()">ایجاد بانک سوال</button>
+          <label class="btn-import btn-import-empty">
+            <input type="file" accept=".xlsx,.xls"
+                   (change)="onImportFileSelected($event)" style="display:none"/>
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24"
+                 stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/>
+            </svg>
+            ایمپورت از اکسل
+          </label>
+        </ng-container>
+      </div>
+    </div>
+
+    <!-- ══ Grid View ══════════════════════════════════════ -->
+    <div class="cards-grid"
+         *ngIf="!isLoading && testBanks.length > 0 && viewMode === 'grid'">
+      <div *ngFor="let bank of testBanks; let i = index; trackBy: trackByBankId"
+           class="bank-card fade-in-up"
+           [style.animation-delay]="getAnimationDelay(i)">
+        <div class="card-accent"></div>
+        <div class="card-body-inner">
+          <div class="c-header">
+            <div class="c-title-row">
+              <div class="c-icon">{{ getEmoji(bank.testType) }}</div>
+              <div class="c-title-info">
+                <h3>{{ bank.title }}</h3>
+                <span class="c-type">{{ bank.testType }}</span>
+              </div>
+            </div>
+            <div class="c-actions">
+              <button class="act-btn act-dataset" title="دیتاست‌ها" (click)="goToDatasets(bank)">
+                <svg width="15" height="15" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375"/>
+                </svg>
+              </button>
+              <button class="act-btn act-edit" title="ویرایش" (click)="editBankPage(bank)">
+                <svg width="15" height="15" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                        d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/>
+                </svg>
+              </button>
+              <!-- Export -->
+              <button class="act-btn act-export" title="خروجی اکسل" (click)="exportBankToExcel(bank)">
+                <svg width="15" height="15" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12M12 16.5V3"/>
+                </svg>
+              </button>
+              <button class="act-btn act-delete" title="حذف" (click)="openDeleteConfirm(bank)">
+                <svg width="15" height="15" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                        d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <p class="c-desc">{{ bank.description || 'بدون توضیحات' }}</p>
+
+          <div class="c-tags" *ngIf="bank.tags && bank.tags.length > 0">
+            <span *ngFor="let tag of getVisibleTags(bank.tags)" class="c-tag">#{{ tag }}</span>
+            <span *ngIf="getRemainingTagCount(bank.tags) > 0" class="c-tag c-tag-more">
+              +{{ getRemainingTagCount(bank.tags) }}
+            </span>
+          </div>
+
+          <button class="btn-datasets-full" (click)="goToDatasets(bank)">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24"
+                 stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375"/>
+            </svg>
+            <span>مدیریت دیتاست‌ها</span>
+            <span class="ds-count-badge" *ngIf="getDatasetCount(bank) > 0">{{ getDatasetCount(bank) }}</span>
+            <span class="ds-count-empty" *ngIf="getDatasetCount(bank) === 0">خالی</span>
+            <svg class="btn-ds-arrow" width="14" height="14" fill="none"
+                 viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
+            </svg>
+          </button>
+
+          <div class="c-footer">
+            <div class="c-stats">
+              <div class="c-stat">
+                <svg width="13" height="13" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z"/>
+                </svg>
+                <strong>{{ getQuestionCount(bank) }}</strong>
+                <small>سوال</small>
+              </div>
+              <div class="c-stat">
+                <svg width="13" height="13" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375"/>
+                </svg>
+                <strong>{{ getDatasetCount(bank) }}</strong>
+                <small>دیتاست</small>
+              </div>
+            </div>
+            <span class="diff-badge"
+                  [ngClass]="[getDiffConfig(bank.difficulty).bg, getDiffConfig(bank.difficulty).text]">
+              <span class="diff-dot" [ngClass]="getDiffConfig(bank.difficulty).dot"></span>
+              {{ bank.difficulty || 'متوسط' }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ Table View ══════════════════════════════════════ -->
+    <div class="tbl-wrap fade-in-up"
+         *ngIf="!isLoading && testBanks.length > 0 && viewMode === 'table'">
+      <div class="tbl-scroll">
+        <table class="data-tbl">
+          <thead>
+            <tr>
+              <th class="th-r">عنوان</th>
+              <th class="th-r">نوع</th>
+              <th class="th-r th-hmd">توضیحات</th>
+              <th class="th-c">سوالات</th>
+              <th class="th-c">دیتاست</th>
+              <th class="th-c th-hsm">سطح</th>
+              <th class="th-c">عملیات</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let bank of testBanks; let i = index; trackBy: trackByBankId"
+                class="tbl-row fade-in-up"
+                [style.animation-delay]="getTableAnimationDelay(i)">
+              <td>
+                <div class="cell-title">
+                  <span class="cell-emoji">{{ getEmoji(bank.testType) }}</span>
+                  <span class="cell-name">{{ bank.title }}</span>
+                </div>
+              </td>
+              <td><span class="type-badge">{{ bank.testType }}</span></td>
+              <td class="cell-desc td-hmd">{{ bank.description || '—' }}</td>
+              <td class="cell-c cell-bold">{{ getQuestionCount(bank) }}</td>
+              <td class="cell-c">
+                <span class="ds-table-badge"
+                      [class.ds-table-badge-empty]="getDatasetCount(bank) === 0"
+                      [class.ds-table-badge-has]="getDatasetCount(bank) > 0">
+                  {{ getDatasetCount(bank) }}
+                </span>
+              </td>
+              <td class="cell-c td-hsm">
+                <span class="diff-badge"
+                      [ngClass]="[getDiffConfig(bank.difficulty).bg, getDiffConfig(bank.difficulty).text]">
+                  <span class="diff-dot" [ngClass]="getDiffConfig(bank.difficulty).dot"></span>
+                  {{ bank.difficulty || 'متوسط' }}
+                </span>
+              </td>
+              <td>
+                <div class="cell-acts">
+                  <button class="act-btn act-dataset" (click)="goToDatasets(bank)" title="دیتاست‌ها">
+                    <svg width="15" height="15" fill="none" viewBox="0 0 24 24"
+                         stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375"/>
+                    </svg>
+                  </button>
+                  <button class="act-btn act-edit" (click)="editBankPage(bank)" title="ویرایش">
+                    <svg width="15" height="15" fill="none" viewBox="0 0 24 24"
+                         stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round"
+                            d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/>
+                    </svg>
+                  </button>
+                  <!-- Export -->
+                  <button class="act-btn act-export" (click)="exportBankToExcel(bank)" title="خروجی اکسل">
+                    <svg width="15" height="15" fill="none" viewBox="0 0 24 24"
+                         stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12M12 16.5V3"/>
+                    </svg>
+                  </button>
+                  <button class="act-btn act-delete" (click)="openDeleteConfirm(bank)" title="حذف">
+                    <svg width="15" height="15" fill="none" viewBox="0 0 24 24"
+                         stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round"
+                            d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/>
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ Pagination ══════════════════════════════════════ -->
+    <div class="pg" *ngIf="!isLoading && pagination.totalPages > 1">
+      <span class="pg-info">صفحه {{ pagination.page }} از {{ pagination.totalPages }}</span>
+      <div class="pg-buttons">
+        <button class="pg-btn" (click)="goToPage(pagination.page - 1)"
+                [disabled]="!pagination.hasPrevPage">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24"
+               stroke="currentColor" stroke-width="2.5">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <ng-container *ngFor="let p of pageNumbers">
+          <span class="pg-dots" *ngIf="p === -1">…</span>
+          <button class="pg-btn pg-num" *ngIf="p !== -1"
+                  [class.pg-active]="p === pagination.page"
+                  (click)="goToPage(p)">{{ p }}</button>
+        </ng-container>
+        <button class="pg-btn" (click)="goToPage(pagination.page + 1)"
+                [disabled]="!pagination.hasNextPage">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24"
+               stroke="currentColor" stroke-width="2.5">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ══ Delete Confirm Modal ═══════════════════════════════ -->
+  <div class="modal-overlay" *ngIf="deleteConfirmBank" (click)="closeDeleteConfirm()">
+    <div class="modal modal-sm scale-in" (click)="$event.stopPropagation()">
+      <div class="del-modal">
+        <div class="del-icon-circle">
+          <svg width="30" height="30" fill="none" viewBox="0 0 24 24"
+               stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/>
+          </svg>
+        </div>
+        <h3>حذف بانک سوال</h3>
+        <p>
+          آیا از حذف «<strong>{{ deleteConfirmBank.title }}</strong>» اطمینان دارید؟<br/>
+          <span class="del-warn">این عملیات قابل بازگشت نیست.</span>
+        </p>
+        <p class="del-dataset-warn" *ngIf="getDatasetCount(deleteConfirmBank) > 0">
+          ⚠️ {{ getDatasetCount(deleteConfirmBank) }} دیتاست مرتبط نیز حذف خواهد شد.
+        </p>
+        <div class="del-acts">
+          <button class="btn-danger" (click)="confirmDelete()">بله، حذف شود</button>
+          <button class="btn-secondary" (click)="closeDeleteConfirm()">انصراف</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

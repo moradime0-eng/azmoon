@@ -1,0 +1,892 @@
+<div class="page-wrapper" dir="rtl">
+  <!-- ══ Toast ══════════════════════════════════════════════ -->
+  <div class="toast-wrap" *ngIf="showToast">
+    <div
+      class="toast"
+      [class.toast-success]="toastType === 'success'"
+      [class.toast-error]="toastType === 'error'"
+    >
+      <span class="toast-icon">{{
+        toastType === "success" ? "✅" : "❌"
+      }}</span>
+      <span class="toast-msg">{{ toastMessage }}</span>
+      <button class="toast-close" (click)="dismissToast()">✕</button>
+    </div>
+  </div>
+
+  <!-- ══ Header ════════════════════════════════════════════ -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button
+          class="back-btn"
+          (click)="goToDashboard()"
+          matTooltip="بازگشت به داشبورد"
+        >
+          <svg
+            width="20"
+            height="20"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+            />
+          </svg>
+        </button>
+        <div class="brand-icon">📋</div>
+        <div class="brand-text">
+          <h1>مدیریت پرسشنامه‌ها</h1>
+          <p>ساخت، ویرایش و مدیریت پرسشنامه‌های سازمانی</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-primary" (click)="createNew()">
+          <svg
+            width="18"
+            height="18"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 4.5v15m7.5-7.5h-15"
+            />
+          </svg>
+          <span class="btn-label-full">پرسشنامه جدید</span>
+          <span class="btn-label-short">جدید</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- ══ Stats ════════════════════════════════════════════ -->
+    <div
+      class="stats-grid fade-in-up"
+      *ngIf="!isLoading && templates.length > 0"
+    >
+      <div class="stat-card stat-primary">
+        <span class="stat-icon-el">📋</span>
+        <div>
+          <p class="stat-value">{{ templates.length }}</p>
+          <p class="stat-label">کل پرسشنامه‌ها</p>
+        </div>
+      </div>
+      <div class="stat-card stat-emerald">
+        <span class="stat-icon-el">✅</span>
+        <div>
+          <p class="stat-value">{{ getActiveCount() }}</p>
+          <p class="stat-label">فعال</p>
+        </div>
+      </div>
+      <div class="stat-card stat-amber">
+        <span class="stat-icon-el">👥</span>
+        <div>
+          <p class="stat-value">{{ getTotalResponses() }}</p>
+          <p class="stat-label">کل پاسخ‌ها</p>
+        </div>
+      </div>
+      <div class="stat-card stat-rose">
+        <span class="stat-icon-el">❓</span>
+        <div>
+          <p class="stat-value">{{ getTotalQuestions() }}</p>
+          <p class="stat-label">کل سؤالات</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ Filter Bar ════════════════════════════════════════ -->
+    <div class="filter-bar fade-in-up delay-1">
+      <div class="filter-row">
+        <div class="search-wrap">
+          <svg
+            class="search-icon-el"
+            width="18"
+            height="18"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+            />
+          </svg>
+          <input
+            type="text"
+            class="search-input"
+            placeholder="جستجو در پرسشنامه‌ها..."
+            [value]="searchQuery"
+            (input)="onSearchInput($any($event.target).value)"
+          />
+          <button
+            class="search-clear-btn"
+            *ngIf="searchQuery"
+            (click)="clearSearch()"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="type-chips">
+          <button
+            class="chip"
+            [class.chip-active]="activeFilter === 'all'"
+            (click)="setFilter('all')"
+          >
+            همه
+            <span class="chip-count">{{ templates.length }}</span>
+          </button>
+          <button
+            class="chip"
+            [class.chip-active]="activeFilter === 'active'"
+            (click)="setFilter('active')"
+          >
+            ✅ فعال
+            <span class="chip-count">{{ getActiveCount() }}</span>
+          </button>
+          <button
+            class="chip"
+            [class.chip-active]="activeFilter === 'inactive'"
+            (click)="setFilter('inactive')"
+          >
+            ⏸️ غیرفعال
+            <span class="chip-count">{{ getInactiveCount() }}</span>
+          </button>
+          <button
+            class="chip"
+            [class.chip-active]="activeFilter === 'upcoming'"
+            (click)="setFilter('upcoming')"
+          >
+            🔜 شروع نشده
+          </button>
+          <button
+            class="chip"
+            [class.chip-active]="activeFilter === 'ended'"
+            (click)="setFilter('ended')"
+          >
+            🏁 پایان یافته
+          </button>
+        </div>
+      </div>
+
+      <div class="filter-footer">
+        <div class="sort-row">
+          <span>مرتب‌سازی:</span>
+          <select
+            class="sort-sel"
+            [(ngModel)]="sortField"
+            (ngModelChange)="onSortChange($event)"
+          >
+            <option value="createdAt">جدیدترین</option>
+            <option value="title">عنوان</option>
+            <option value="responseCount">تعداد پاسخ</option>
+          </select>
+          <button
+            class="sort-dir-btn"
+            (click)="toggleSortOrder()"
+            [title]="sortOrder === 'desc' ? 'نزولی' : 'صعودی'"
+          >
+            <svg
+              width="14"
+              height="14"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                *ngIf="sortOrder === 'desc'"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M19 9l-7 7-7-7"
+              />
+              <path
+                *ngIf="sortOrder === 'asc'"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M5 15l7-7 7 7"
+              />
+            </svg>
+          </button>
+          <span class="sep">|</span>
+          <span class="result-count">
+            <strong>{{ filteredTemplates().length }}</strong> نتیجه
+          </span>
+          <button
+            *ngIf="hasActiveFilters"
+            class="clear-btn"
+            (click)="clearFilters()"
+          >
+            پاک کردن فیلترها ✕
+          </button>
+        </div>
+        <div class="view-toggle">
+          <button
+            class="vbtn"
+            [class.vbtn-active]="viewMode === 'grid'"
+            (click)="viewMode = 'grid'"
+            title="نمای کارت"
+          >
+            <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
+              />
+            </svg>
+          </button>
+          <button
+            class="vbtn"
+            [class.vbtn-active]="viewMode === 'list'"
+            (click)="viewMode = 'list'"
+            title="نمای جدول"
+          >
+            <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fill-rule="evenodd"
+                d="M2 4.75A.75.75 0 012.75 4h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 4.75zm0 10.5a.75.75 0 01.75-.75h14.5a.75.75 0 010 1.5H2.75a.75.75 0 01-.75-.75zM2 10a.75.75 0 01.75-.75h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 10z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ Skeleton Loading ══════════════════════════════════ -->
+    <ng-container *ngIf="isLoading">
+      <div class="cards-grid" *ngIf="viewMode === 'grid'">
+        <div *ngFor="let i of [1, 2, 3, 4, 5, 6]" class="skel-card">
+          <div class="skel-head">
+            <div class="skeleton skel-avatar"></div>
+            <div class="skel-titles">
+              <div class="skeleton skel-t1"></div>
+              <div class="skeleton skel-t2"></div>
+            </div>
+          </div>
+          <div class="skeleton skel-line"></div>
+          <div class="skeleton skel-line skel-line-half"></div>
+          <div class="skel-tags-row">
+            <div class="skeleton skel-tag"></div>
+            <div class="skeleton skel-tag-w"></div>
+          </div>
+          <div class="skel-ft">
+            <div class="skeleton skel-stat"></div>
+            <div class="skeleton skel-badge"></div>
+          </div>
+        </div>
+      </div>
+      <div class="tbl-skel" *ngIf="viewMode === 'list'">
+        <div *ngFor="let i of [1, 2, 3, 4, 5]" class="skel-row">
+          <div class="skeleton skel-cw"></div>
+          <div class="skeleton skel-cm"></div>
+          <div class="skeleton skel-cs"></div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ══ Empty State ══════════════════════════════════════ -->
+    <div
+      class="empty-state scale-in"
+      *ngIf="!isLoading && templates.length === 0"
+    >
+      <div class="empty-icon-wrap"><span>📋</span></div>
+      <h3>هنوز پرسشنامه‌ای ساخته نشده</h3>
+      <p>با ایجاد اولین پرسشنامه، نظرسنجی سازمانی خود را شروع کنید</p>
+      <div class="empty-btns">
+        <button class="btn-primary" (click)="createNew()">
+          ساخت پرسشنامه جدید
+        </button>
+      </div>
+    </div>
+
+    <!-- No Results -->
+    <div
+      class="empty-state scale-in"
+      *ngIf="
+        !isLoading && templates.length > 0 && filteredTemplates().length === 0
+      "
+    >
+      <div class="empty-icon-wrap"><span>🔍</span></div>
+      <h3>نتیجه‌ای یافت نشد</h3>
+      <p>فیلترهای جستجو را تغییر دهید یا پاک کنید</p>
+      <div class="empty-btns">
+        <button class="btn-primary" (click)="clearFilters()">
+          پاک کردن فیلترها
+        </button>
+      </div>
+    </div>
+
+    <!-- ══ Grid View ════════════════════════════════════════ -->
+    <div
+      class="cards-grid"
+      *ngIf="
+        !isLoading && filteredTemplates().length > 0 && viewMode === 'grid'
+      "
+    >
+      <div
+        *ngFor="let t of filteredTemplates(); let i = index; trackBy: trackById"
+        class="survey-card fade-in-up"
+        [style.animation-delay]="i * 0.05 + 's'"
+        [class.survey-card--inactive]="!t.isActive"
+      >
+        <!-- نوار رنگی وضعیت -->
+        <div
+          class="card-accent"
+          [ngClass]="'accent-' + getStatusClass(t)"
+        ></div>
+
+        <div class="card-body-inner">
+          <!-- Header -->
+          <div class="c-header">
+            <div class="c-title-row">
+              <div class="c-icon">{{ t.organization?.charAt(0) || "📋" }}</div>
+              <div class="c-title-info">
+                <h3>{{ t.title }}</h3>
+                <span class="c-type">{{
+                  t.organization || "بدون سازمان"
+                }}</span>
+              </div>
+            </div>
+            <div class="c-actions">
+              <button
+                class="act-btn act-view"
+                title="مشاهده پاسخ‌ها"
+                (click)="viewResponses(t._id)"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"
+                  />
+                </svg>
+              </button>
+
+              <button
+                class="act-btn act-edit"
+                title="ویرایش"
+                (click)="editTemplate(t._id)"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"
+                  />
+                </svg>
+              </button>
+              <button
+                class="act-btn act-copy"
+                title="کپی پرسشنامه"
+                (click)="duplicateTemplate(t._id)"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"
+                  />
+                </svg>
+              </button>
+              <button
+                class="act-btn act-delete"
+                title="حذف"
+                (click)="openDeleteConfirm(t._id, t.title)"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Status badge + Time -->
+          <div class="status-badge-row">
+            <span
+              class="status-badge"
+              [ngClass]="'status-' + getStatusClass(t)"
+            >
+              <span class="status-dot"></span>
+              {{ getStatusLabel(t) }}
+            </span>
+            <span class="c-time" *ngIf="t.estimatedMinutes">
+              ⏱️ {{ t.estimatedMinutes }} دقیقه
+            </span>
+          </div>
+
+          <!-- ════ Survey Link Bar (NEW) ════ -->
+          <div class="survey-link-bar">
+            <div class="link-icon">
+              <svg
+                width="14"
+                height="14"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244"
+                />
+              </svg>
+            </div>
+            <a
+              class="link-url"
+              [href]="getSurveyUrl(t.slug)"
+              target="_blank"
+              (click)="$event.stopPropagation()"
+            >
+              {{ getSurveyUrl(t.slug) }}
+            </a>
+            <button
+              class="link-copy-btn"
+              type="button"
+              (click)="$event.stopPropagation(); copyLink(t.slug)"
+              [matTooltip]="'کپی لینک'"
+            >
+              <svg
+                width="14"
+                height="14"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9.75a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"
+                />
+              </svg>
+            </button>
+            <a
+              class="link-open-btn"
+              [href]="getSurveyUrl(t.slug)"
+              target="_blank"
+              (click)="$event.stopPropagation()"
+              [matTooltip]="'باز کردن در تب جدید'"
+            >
+              <svg
+                width="14"
+                height="14"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"
+                />
+              </svg>
+            </a>
+          </div>
+
+          <!-- Schedule -->
+          <div class="c-schedule" *ngIf="t.startDate || t.endDate">
+            <svg
+              width="13"
+              height="13"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"
+              />
+            </svg>
+            <span *ngIf="t.startDate">{{ formatDate(t.startDate) }}</span>
+            <span *ngIf="t.startDate && t.endDate">—</span>
+            <span *ngIf="t.endDate">{{ formatDate(t.endDate) }}</span>
+          </div>
+
+          <!-- ══ Stats Footer ═══════════════════════════════ -->
+          <div class="c-footer">
+            <div class="c-stats">
+              <div class="c-stat" [class.c-stat--zero]="!t.questionCount">
+                <svg
+                  width="13"
+                  height="13"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z"
+                  />
+                </svg>
+                <strong>{{ t.questionCount || 0 }}</strong>
+                <small>سؤال</small>
+              </div>
+              <div class="c-stat c-stat--mtm" *ngIf="t.mtmCount > 0">
+                <svg
+                  width="13"
+                  height="13"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M12 18v-5.25m0 0a6.01 6.01 0 0 0 1.5-.189m-1.5.189a6.01 6.01 0 0 1-1.5-.189m3.75 7.478a12.06 12.06 0 0 1-4.5 0m3.75 2.311a12.037 12.037 0 0 1-3 0M12 5.25a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"
+                  />
+                </svg>
+                <strong>{{ t.mtmCount }}</strong>
+                <small>MTM</small>
+              </div>
+              <div class="c-stat" [class.c-stat--zero]="!t.responseCount">
+                <svg
+                  width="13"
+                  height="13"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"
+                  />
+                </svg>
+                <strong>{{ t.responseCount || 0 }}</strong>
+                <small>پاسخ</small>
+              </div>
+              <div class="c-stat c-stat--success" *ngIf="t.completedCount > 0">
+                <svg
+                  width="13"
+                  height="13"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                  />
+                </svg>
+                <strong>{{ t.completedCount }}</strong>
+                <small>تکمیل</small>
+              </div>
+            </div>
+            <div class="toggle-wrap" (click)="$event.stopPropagation()">
+              <mat-slide-toggle
+                [checked]="t.isActive"
+                (change)="toggleActive(t)"
+                color="primary"
+                [matTooltip]="t.isActive ? 'غیرفعال کردن' : 'فعال کردن'"
+              >
+              </mat-slide-toggle>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- ══ Table View ════════════════════════════════════════ -->
+    <div
+      class="tbl-wrap fade-in-up"
+      *ngIf="
+        !isLoading && filteredTemplates().length > 0 && viewMode === 'list'
+      "
+    >
+      <div class="tbl-scroll">
+        <table class="data-tbl">
+          <thead>
+            <tr>
+              <th class="th-r">عنوان</th>
+              <th class="th-r">سازمان</th>
+              <th class="th-c">وضعیت</th>
+              <th class="th-c">سؤال</th>
+              <th class="th-c">MTM</th>
+              <th class="th-c">پاسخ</th>
+              <th class="th-c">تکمیل</th>
+              <th class="th-r th-hmd">زمان‌بندی</th>
+              <th class="th-c">عملیات</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="
+                let t of filteredTemplates();
+                let i = index;
+                trackBy: trackById
+              "
+              class="tbl-row fade-in-up"
+              [style.animation-delay]="i * 0.03 + 's'"
+              [class.row-inactive]="!t.isActive"
+            >
+              <td>
+                <div class="cell-title">
+                  <span class="cell-emoji">{{
+                    t.organization?.charAt(0) || "📋"
+                  }}</span>
+                  <span class="cell-name">{{ t.title }}</span>
+                </div>
+              </td>
+
+              <td>
+                <span class="type-badge">{{ t.organization || "—" }}</span>
+              </td>
+
+              <td class="cell-c">
+                <span
+                  class="status-badge"
+                  [ngClass]="'status-' + getStatusClass(t)"
+                >
+                  <span class="status-dot"></span>
+                  {{ getStatusLabel(t) }}
+                </span>
+              </td>
+
+              <!-- سؤال اصلی -->
+              <td class="cell-c">
+                <span class="tbl-num" [class.tbl-num--zero]="!t.questionCount">
+                  {{ t.questionCount || 0 }}
+                </span>
+              </td>
+
+              <!-- MTM -->
+              <td class="cell-c">
+                <span class="tbl-num tbl-num--amber" *ngIf="t.mtmCount > 0">
+                  {{ t.mtmCount }}
+                </span>
+                <span class="cell-dash" *ngIf="!t.mtmCount">—</span>
+              </td>
+
+              <!-- پاسخ‌ها -->
+              <td class="cell-c">
+                <span
+                  class="ds-table-badge"
+                  [class.ds-table-badge-empty]="!t.responseCount"
+                  [class.ds-table-badge-has]="t.responseCount > 0"
+                >
+                  {{ t.responseCount || 0 }}
+                </span>
+              </td>
+
+              <!-- تکمیل -->
+              <td class="cell-c">
+                <span
+                  class="tbl-num tbl-num--green"
+                  *ngIf="t.completedCount > 0"
+                >
+                  {{ t.completedCount }}
+                </span>
+                <span class="cell-dash" *ngIf="!t.completedCount">—</span>
+              </td>
+
+              <!-- زمان‌بندی -->
+              <td class="td-hmd">
+                <span class="schedule-text" *ngIf="t.startDate || t.endDate">
+                  {{ t.startDate ? formatDate(t.startDate) : "" }}
+                  {{ t.startDate && t.endDate ? "—" : "" }}
+                  {{ t.endDate ? formatDate(t.endDate) : "" }}
+                </span>
+                <span *ngIf="!t.startDate && !t.endDate" class="cell-dash"
+                  >—</span
+                >
+              </td>
+
+              <!-- عملیات -->
+              <td>
+                <div class="cell-acts">
+                  <button
+                    class="act-btn act-view"
+                    (click)="viewResponses(t._id)"
+                    title="پاسخ‌ها"
+                  >
+                    <svg
+                      width="15"
+                      height="15"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    class="act-btn act-analytics"
+                    (click)="viewAnalytics(t._id)"
+                    title="تحلیل"
+                  >
+                    <svg
+                      width="15"
+                      height="15"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M7.5 14.25v2.25m3-4.5v4.5m3-6.75v6.75m3-9v9M6 20.25h12A2.25 2.25 0 0 0 20.25 18V6A2.25 2.25 0 0 0 18 3.75H6A2.25 2.25 0 0 0 3.75 6v12A2.25 2.25 0 0 0 6 20.25Z"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    class="act-btn act-link"
+                    (click)="copyLink(t.slug)"
+                    title="کپی لینک"
+                  >
+                    <svg
+                      width="15"
+                      height="15"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    class="act-btn act-edit"
+                    (click)="editTemplate(t._id)"
+                    title="ویرایش"
+                  >
+                    <svg
+                      width="15"
+                      height="15"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    class="act-btn act-delete"
+                    (click)="openDeleteConfirm(t._id, t.title)"
+                    title="حذف"
+                  >
+                    <svg
+                      width="15"
+                      height="15"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- ══ Delete Confirm Modal ══════════════════════════════ -->
+  <div class="modal-overlay" *ngIf="deleteConfirmId" (click)="cancelDelete()">
+    <div class="modal modal-sm scale-in" (click)="$event.stopPropagation()">
+      <div class="del-modal">
+        <div class="del-icon-circle">
+          <svg
+            width="30"
+            height="30"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
+            />
+          </svg>
+        </div>
+        <h3>حذف پرسشنامه</h3>
+        <p>
+          آیا از حذف «<strong>{{ deleteConfirmTitle }}</strong
+          >» اطمینان دارید؟<br />
+          <span class="del-warn">این عملیات قابل بازگشت نیست.</span>
+        </p>
+        <div class="del-acts">
+          <button class="btn-danger" (click)="confirmDelete()">
+            بله، حذف شود
+          </button>
+          <button class="btn-secondary" (click)="cancelDelete()">انصراف</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

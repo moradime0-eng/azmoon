@@ -1,0 +1,163 @@
+<div class="profile-page" dir="rtl">
+  <!-- Page header -->
+  <div class="page-header">
+    <div class="page-icon"><mat-icon>person</mat-icon></div>
+    <div class="page-title-group">
+      <h1>پروفایل</h1>
+      <p>مشاهده و ویرایش اطلاعات حساب کاربری</p>
+    </div>
+  </div>
+
+  <!-- Info card -->
+  <div class="info-card" *ngIf="user">
+    <div class="card-head">
+      <div class="card-head-icon indigo"><mat-icon>badge</mat-icon></div>
+      <div>
+        <p class="card-title">اطلاعات شخصی</p>
+        <p class="card-sub">اطلاعات ثبت‌شده شما در سامانه</p>
+      </div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-field">
+        <div class="field-icon"><mat-icon>person_outline</mat-icon></div>
+        <div class="field-body">
+          <span class="field-label">نام</span>
+          <span class="field-value">{{ user.firstName }}</span>
+        </div>
+      </div>
+
+      <div class="info-field">
+        <div class="field-icon"><mat-icon>person_outline</mat-icon></div>
+        <div class="field-body">
+          <span class="field-label">نام خانوادگی</span>
+          <span class="field-value">{{ user.lastName }}</span>
+        </div>
+      </div>
+
+      <div class="info-field">
+        <div class="field-icon"><mat-icon>phone_iphone</mat-icon></div>
+        <div class="field-body">
+          <span class="field-label">شماره موبایل</span>
+          <span class="field-value mono">{{ user.phoneNumber }}</span>
+        </div>
+      </div>
+
+      <div class="info-field">
+        <div class="field-icon"><mat-icon>fingerprint</mat-icon></div>
+        <div class="field-body">
+          <span class="field-label">کد ملی</span>
+          <span class="field-value mono">{{ user.nationalCode }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Password card -->
+  <div class="password-card">
+    <div class="card-head">
+      <div class="card-head-icon amber"><mat-icon>lock_reset</mat-icon></div>
+      <div>
+        <p class="card-title">تغییر رمز عبور</p>
+        <p class="card-sub">برای امنیت بیشتر، رمز عبور قوی انتخاب کنید</p>
+      </div>
+    </div>
+
+    <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+      <!-- Current password -->
+      <div class="form-group">
+        <label class="field-label-form"> <mat-icon>lock_outline</mat-icon>رمز عبور فعلی </label>
+        <div
+          class="input-wrap"
+          [class.error]="
+            passwordForm.get('currentPassword')?.touched &&
+            passwordForm.get('currentPassword')?.invalid
+          "
+        >
+          <input
+            class="custom-input"
+            [type]="hideOld ? 'password' : 'text'"
+            formControlName="currentPassword"
+            placeholder="رمز عبور فعلی را وارد کنید"
+          />
+          <button type="button" class="eye-btn" (click)="hideOld = !hideOld">
+            <mat-icon>{{ hideOld ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+        </div>
+        <p
+          class="field-error"
+          *ngIf="
+            passwordForm.get('currentPassword')?.touched &&
+            passwordForm.get('currentPassword')?.hasError('required')
+          "
+        >
+          <mat-icon>error_outline</mat-icon>این فیلد الزامی است
+        </p>
+      </div>
+
+      <!-- New password -->
+      <div class="form-group">
+        <label class="field-label-form"> <mat-icon>lock_open</mat-icon>رمز عبور جدید </label>
+        <div
+          class="input-wrap"
+          [class.error]="
+            passwordForm.get('newPassword')?.touched && passwordForm.get('newPassword')?.invalid
+          "
+        >
+          <input
+            class="custom-input"
+            [type]="hideNew ? 'password' : 'text'"
+            formControlName="newPassword"
+            placeholder="حداقل ۶ کاراکتر"
+          />
+          <button type="button" class="eye-btn" (click)="hideNew = !hideNew">
+            <mat-icon>{{ hideNew ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+        </div>
+        <p
+          class="field-error"
+          *ngIf="
+            passwordForm.get('newPassword')?.touched &&
+            passwordForm.get('newPassword')?.hasError('minlength')
+          "
+        >
+          <mat-icon>error_outline</mat-icon>رمز عبور باید حداقل ۶ کاراکتر باشد
+        </p>
+      </div>
+
+      <!-- Confirm password -->
+      <div class="form-group">
+        <label class="field-label-form"> <mat-icon>verified</mat-icon>تکرار رمز جدید </label>
+        <div
+          class="input-wrap"
+          [class.error]="
+            passwordForm.get('confirmPassword')?.touched && passwordForm.hasError('mismatch')
+          "
+        >
+          <input
+            class="custom-input"
+            [type]="hideConfirm ? 'password' : 'text'"
+            formControlName="confirmPassword"
+            placeholder="رمز جدید را دوباره وارد کنید"
+          />
+          <button type="button" class="eye-btn" (click)="hideConfirm = !hideConfirm">
+            <mat-icon>{{ hideConfirm ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+        </div>
+        <p
+          class="field-error"
+          *ngIf="passwordForm.get('confirmPassword')?.touched && passwordForm.hasError('mismatch')"
+        >
+          <mat-icon>error_outline</mat-icon>رمز عبور و تکرار آن مطابقت ندارند
+        </p>
+      </div>
+
+      <!-- Submit -->
+      <button type="submit" class="submit-btn" [disabled]="isLoading">
+        <mat-spinner *ngIf="isLoading" diameter="20"></mat-spinner>
+        <ng-container *ngIf="!isLoading"> <mat-icon>save</mat-icon>ذخیره رمز جدید </ng-container>
+        <span *ngIf="isLoading">در حال ذخیره...</span>
+      </button>
+    </form>
+  </div>
+</div>

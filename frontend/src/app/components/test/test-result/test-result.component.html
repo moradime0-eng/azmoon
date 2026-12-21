@@ -1,0 +1,115 @@
+<!-- Loading -->
+<div class="loading-screen" *ngIf="isLoading">
+  <div class="spinner"></div>
+  <p>در حال بارگذاری نتایج...</p>
+</div>
+
+<!-- Result -->
+<div class="result-page" *ngIf="!isLoading && result" @fadeIn>
+  <div class="container">
+
+    <!-- Card -->
+    <div class="result-card">
+
+      <!-- Top Color Strip -->
+      <div class="card-strip" [style.background]="grade.color"></div>
+
+      <!-- Score Circle -->
+      <div class="score-section">
+        <div class="score-ring">
+          <svg viewBox="0 0 128 128">
+            <circle cx="64" cy="64" r="58" class="ring-bg" />
+            <circle
+              cx="64" cy="64" r="58"
+              class="ring-fill"
+              [style.stroke]="grade.color"
+              [attr.stroke-dasharray]="circumference"
+              [attr.stroke-dashoffset]="dashOffset"
+            />
+          </svg>
+          <div class="score-text">
+            <span class="score-number">{{ animatedScore | number:'1.0-0' }}</span>
+            <span class="score-percent">%</span>
+          </div>
+        </div>
+
+        <div class="grade-badge" [style.background]="grade.color">
+          <mat-icon>{{ grade.icon }}</mat-icon>
+          <span>{{ grade.label }}</span>
+        </div>
+
+        <h1 class="test-name">{{ test?.title }}</h1>
+        <p class="test-desc" *ngIf="test?.description">{{ test.description }}</p>
+      </div>
+
+      <!-- Divider -->
+      <div class="divider"></div>
+
+      <!-- Stats Row -->
+      <div class="stats-row">
+        <div class="stat">
+          <mat-icon class="stat-icon correct-icon">check_circle</mat-icon>
+          <span class="stat-value">{{ result.correctAnswers }}</span>
+          <span class="stat-label">صحیح</span>
+        </div>
+
+        <div class="stat-separator"></div>
+
+        <div class="stat">
+          <mat-icon class="stat-icon wrong-icon">cancel</mat-icon>
+          <span class="stat-value">{{ wrongAnswers }}</span>
+          <span class="stat-label">غلط</span>
+        </div>
+
+        <div class="stat-separator"></div>
+
+        <div class="stat">
+          <mat-icon class="stat-icon total-icon">quiz</mat-icon>
+          <span class="stat-value">{{ result.totalQuestions }}</span>
+          <span class="stat-label">کل</span>
+        </div>
+
+        <div class="stat-separator"></div>
+
+        <div class="stat">
+          <mat-icon class="stat-icon time-icon">timer</mat-icon>
+          <span class="stat-value stat-time">{{ formatDuration(result.duration) }}</span>
+          <span class="stat-label">زمان</span>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <div class="divider"></div>
+
+      <!-- Message -->
+      <div class="message-section">
+        <p class="message" *ngIf="(result.percentage || 0) >= 80">
+          🎉 عملکرد فوق‌العاده‌ای داشتید! آفرین!
+        </p>
+        <p class="message" *ngIf="(result.percentage || 0) >= 60 && (result.percentage || 0) < 80">
+          👏 عملکرد خوبی داشتید، ادامه دهید!
+        </p>
+        <p class="message" *ngIf="(result.percentage || 0) >= 40 && (result.percentage || 0) < 60">
+          💪 با تلاش بیشتر می‌توانید بهتر شوید!
+        </p>
+        <p class="message" *ngIf="(result.percentage || 0) < 40">
+          📚 نگران نباشید، مطالعه بیشتر کلید موفقیت است!
+        </p>
+        <span class="message-sub">نتیجه شما با موفقیت ثبت شد.</span>
+      </div>
+
+      <!-- Actions -->
+      <div class="actions">
+        <button class="btn btn-primary" (click)="goToDashboard()">
+          <mat-icon>home</mat-icon>
+          <span>بازگشت به داشبورد</span>
+        </button>
+        <button class="btn btn-secondary" (click)="logout()">
+          <mat-icon>logout</mat-icon>
+          <span>خروج</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>

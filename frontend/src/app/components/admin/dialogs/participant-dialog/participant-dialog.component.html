@@ -1,0 +1,158 @@
+<div class="participant-dialog" dir="rtl">
+  <div class="dialog-shell animate-fade-in-up">
+
+    <!-- Header -->
+    <div class="dialog-header">
+      <div class="dialog-header__left">
+        <div class="dialog-icon" [class.edit-mode]="isEditMode">
+          <!-- add -->
+          <svg *ngIf="!isEditMode" width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="8.5" cy="7" r="4" stroke="currentColor" stroke-width="2"/>
+            <path d="M20 8v6M23 11h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+
+          <!-- edit -->
+          <svg *ngIf="isEditMode" width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2"/>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L17 10l-4 1 1-4 4.5-4.5z"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <h3 class="dialog-title">
+          {{ isEditMode ? 'ویرایش شرکت‌کننده' : 'افزودن شرکت‌کننده' }}
+        </h3>
+      </div>
+
+      <button
+        type="button"
+        class="close-btn"
+        (click)="onCancel()"
+        aria-label="بستن">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M18 6L6 18M6 6l12 12"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Form -->
+    <form [formGroup]="participantForm" (ngSubmit)="onSubmit()" class="dialog-form">
+      <div class="dialog-body">
+
+        <!-- fullName -->
+        <div class="field-group">
+          <label class="field-label">
+            نام و نام خانوادگی <span class="req">*</span>
+          </label>
+          <input
+            type="text"
+            class="input-field"
+            [class.input-error]="fullNameCtrl.invalid && fullNameCtrl.touched"
+            formControlName="fullName"
+            placeholder="نام کامل شرکت‌کننده"
+            maxlength="100"
+          />
+
+          <div class="field-error" *ngIf="fullNameCtrl.touched && fullNameCtrl.hasError('required')">
+            نام و نام خانوادگی الزامی است
+          </div>
+          <div class="field-error" *ngIf="fullNameCtrl.touched && fullNameCtrl.hasError('minlength')">
+            نام باید حداقل ۲ کاراکتر باشد
+          </div>
+        </div>
+
+        <!-- phone -->
+        <div class="field-group">
+          <label class="field-label">
+            شماره تلفن <span class="req">*</span>
+          </label>
+          <input
+            type="tel"
+            class="input-field ltr-input"
+            [class.input-error]="phoneNumberCtrl.invalid && phoneNumberCtrl.touched"
+            formControlName="phoneNumber"
+            placeholder="09123456789"
+            maxlength="11"
+            dir="ltr"
+          />
+
+          <div class="field-hint" *ngIf="!phoneNumberCtrl.touched || phoneNumberCtrl.valid">
+            مثال: 09123456789
+          </div>
+          <div class="field-error" *ngIf="phoneNumberCtrl.touched && phoneNumberCtrl.hasError('required')">
+            شماره تلفن الزامی است
+          </div>
+          <div class="field-error" *ngIf="phoneNumberCtrl.touched && phoneNumberCtrl.hasError('pattern')">
+            شماره تلفن معتبر نیست
+          </div>
+        </div>
+
+        <!-- nationalCode -->
+        <div class="field-group">
+          <label class="field-label">
+            کد ملی <span class="req">*</span>
+          </label>
+          <input
+            type="text"
+            class="input-field ltr-input"
+            [class.input-error]="nationalCodeCtrl.invalid && nationalCodeCtrl.touched"
+            formControlName="nationalCode"
+            placeholder="کد ملی ۱۰ رقمی"
+            maxlength="10"
+            dir="ltr"
+          />
+
+          <div class="field-hint" *ngIf="!nationalCodeCtrl.touched || nationalCodeCtrl.valid">
+            کد ملی ۱۰ رقمی بدون خط تیره
+          </div>
+          <div class="field-error" *ngIf="nationalCodeCtrl.touched && nationalCodeCtrl.hasError('required')">
+            کد ملی الزامی است
+          </div>
+          <div class="field-error" *ngIf="nationalCodeCtrl.touched && nationalCodeCtrl.hasError('pattern')">
+            کد ملی باید ۱۰ رقم باشد
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <div class="dialog-footer">
+        <button type="button" class="btn-ghost" (click)="onCancel()">
+          انصراف
+        </button>
+
+        <button
+          type="submit"
+          class="btn-primary"
+          [class.edit-mode]="isEditMode"
+          [disabled]="participantForm.invalid">
+          <svg *ngIf="!isEditMode" width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="8.5" cy="7" r="4" stroke="currentColor" stroke-width="2"/>
+            <path d="M20 8v6M23 11h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+
+          <svg *ngIf="isEditMode" width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="17 21 17 13 7 13 7 21"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="7 3 7 8 15 8"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+
+          <span>{{ isEditMode ? 'ذخیره تغییرات' : 'افزودن' }}</span>
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>

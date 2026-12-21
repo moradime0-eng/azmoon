@@ -1,0 +1,321 @@
+<div class="auth-page">
+  <!-- ═══════════════ LEFT SIDE ═══════════════ -->
+  <div class="auth-side">
+    <div class="side-inner">
+      <div class="side-bg">
+        <div class="bg-circle c1"></div>
+        <div class="bg-circle c2"></div>
+        <div class="bg-circle c3"></div>
+      </div>
+
+      <div class="side-content">
+        <div class="logo-box">
+          <img src="assets/logo.svg" alt="لوگو سامانه آزمون" class="logo-img" width="28" height="28" />
+        </div>
+        <h2 class="side-title">سامانه ثبت‌نام آزمون</h2>
+        <p class="side-desc">با ایجاد حساب کاربری، در آزمون‌های مختلف ثبت‌نام کنید</p>
+
+        <div class="side-features">
+          <div class="feature-item">
+            <mat-icon>check_circle</mat-icon>
+            <span>ثبت‌نام رایگان</span>
+          </div>
+          <div class="feature-item">
+            <mat-icon>check_circle</mat-icon>
+            <span>دسترسی به تقویم آزمون‌ها</span>
+          </div>
+          <div class="feature-item">
+            <mat-icon>check_circle</mat-icon>
+            <span>مدیریت ثبت‌نام‌ها</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ RIGHT SIDE ═══════════════ -->
+  <div class="auth-main">
+    <div class="auth-card">
+      <!-- Mobile Logo -->
+      <div class="mobile-logo">
+        <div class="mobile-logo-icon">
+          <img src="assets/logo.svg" alt="لوگو سامانه آزمون" class="logo-img" width="20" height="20" />
+        </div>
+        <span class="mobile-logo-title">سامانه آزمون</span>
+      </div>
+
+      <!-- Header -->
+      <div class="auth-header">
+        <div class="header-icon">
+          <mat-icon>person_add</mat-icon>
+        </div>
+        <h1 class="header-title">ایجاد حساب کاربری</h1>
+        <p class="header-sub">اطلاعات خود را وارد کنید</p>
+      </div>
+
+      <!-- Form -->
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="auth-form">
+        <!-- نام و نام خانوادگی — Two fields in one row -->
+        <div class="form-row">
+          <div class="form-field">
+            <label class="field-label"> <mat-icon>person</mat-icon> نام </label>
+            <div
+              class="input-wrap"
+              [class.error]="form.get('firstName')?.invalid && form.get('firstName')?.touched"
+            >
+              <input class="custom-input" formControlName="firstName" placeholder="نام" />
+            </div>
+            <div
+              class="field-error"
+              *ngIf="form.get('firstName')?.hasError('required') && form.get('firstName')?.touched"
+            >
+              <mat-icon>error_outline</mat-icon>
+              نام الزامی است
+            </div>
+            <div
+              class="field-error"
+              *ngIf="form.get('firstName')?.hasError('minlength') && form.get('firstName')?.touched"
+            >
+              <mat-icon>error_outline</mat-icon>
+              حداقل ۲ کاراکتر
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="field-label"> <mat-icon>person</mat-icon> نام خانوادگی </label>
+            <div
+              class="input-wrap"
+              [class.error]="form.get('lastName')?.invalid && form.get('lastName')?.touched"
+            >
+              <input class="custom-input" formControlName="lastName" placeholder="نام خانوادگی" />
+            </div>
+            <div
+              class="field-error"
+              *ngIf="form.get('lastName')?.hasError('required') && form.get('lastName')?.touched"
+            >
+              <mat-icon>error_outline</mat-icon>
+              نام خانوادگی الزامی است
+            </div>
+            <div
+              class="field-error"
+              *ngIf="form.get('lastName')?.hasError('minlength') && form.get('lastName')?.touched"
+            >
+              <mat-icon>error_outline</mat-icon>
+              حداقل ۲ کاراکتر
+            </div>
+          </div>
+        </div>
+
+        <!-- شماره موبایل -->
+        <div class="form-field">
+          <label class="field-label"> <mat-icon>phone</mat-icon> شماره موبایل </label>
+          <div
+            class="input-wrap"
+            [class.error]="form.get('phoneNumber')?.invalid && form.get('phoneNumber')?.touched"
+          >
+            <input
+              class="custom-input ltr-input"
+              formControlName="phoneNumber"
+              placeholder="09121234567"
+              dir="ltr"
+              maxlength="11"
+            />
+          </div>
+          <div
+            class="field-error"
+            *ngIf="
+              form.get('phoneNumber')?.hasError('required') && form.get('phoneNumber')?.touched
+            "
+          >
+            <mat-icon>error_outline</mat-icon>
+            شماره موبایل الزامی است
+          </div>
+          <div
+            class="field-error"
+            *ngIf="form.get('phoneNumber')?.hasError('pattern') && form.get('phoneNumber')?.touched"
+          >
+            <mat-icon>error_outline</mat-icon>
+            شماره موبایل معتبر نیست
+          </div>
+        </div>
+
+        <!-- کد ملی -->
+        <div class="form-field">
+          <label class="field-label"> <mat-icon>credit_card</mat-icon> کد ملی </label>
+          <div
+            class="input-wrap"
+            [class.error]="form.get('nationalCode')?.invalid && form.get('nationalCode')?.touched"
+          >
+            <input
+              class="custom-input ltr-input"
+              formControlName="nationalCode"
+              placeholder="کد ملی ۱۰ رقمی"
+              dir="ltr"
+              maxlength="10"
+            />
+          </div>
+          <div
+            class="field-error"
+            *ngIf="
+              form.get('nationalCode')?.hasError('required') && form.get('nationalCode')?.touched
+            "
+          >
+            <mat-icon>error_outline</mat-icon>
+            کد ملی الزامی است
+          </div>
+          <div
+            class="field-error"
+            *ngIf="
+              form.get('nationalCode')?.hasError('nationalCode') &&
+              form.get('nationalCode')?.touched
+            "
+          >
+            <mat-icon>error_outline</mat-icon>
+            کد ملی معتبر نیست
+          </div>
+        </div>
+
+        <!-- رمز عبور -->
+        <div class="form-field">
+          <label class="field-label"> <mat-icon>lock</mat-icon> رمز عبور </label>
+          <div
+            class="input-wrap"
+            [class.error]="form.get('password')?.invalid && form.get('password')?.touched"
+          >
+            <input
+              class="custom-input"
+              formControlName="password"
+              [type]="hidePassword ? 'password' : 'text'"
+              placeholder="حداقل ۶ کاراکتر"
+            />
+            <button class="eye-btn" type="button" (click)="hidePassword = !hidePassword">
+              <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </div>
+
+          <!-- Password Strength Meter -->
+          <div class="strength-meter" *ngIf="form.get('password')?.value?.length">
+            <div class="strength-segments">
+              <div
+                class="strength-seg"
+                [class.filled]="passwordStrength >= 1"
+                [ngClass]="strengthClass"
+              ></div>
+              <div
+                class="strength-seg"
+                [class.filled]="passwordStrength >= 2"
+                [ngClass]="strengthClass"
+              ></div>
+              <div
+                class="strength-seg"
+                [class.filled]="passwordStrength >= 3"
+                [ngClass]="strengthClass"
+              ></div>
+              <div
+                class="strength-seg"
+                [class.filled]="passwordStrength >= 4"
+                [ngClass]="strengthClass"
+              ></div>
+            </div>
+            <span class="strength-text" [ngClass]="strengthClass">{{ strengthLabel }}</span>
+          </div>
+
+          <div
+            class="field-error"
+            *ngIf="form.get('password')?.hasError('required') && form.get('password')?.touched"
+          >
+            <mat-icon>error_outline</mat-icon>
+            رمز عبور الزامی است
+          </div>
+          <div
+            class="field-error"
+            *ngIf="form.get('password')?.hasError('minlength') && form.get('password')?.touched"
+          >
+            <mat-icon>error_outline</mat-icon>
+            حداقل ۶ کاراکتر
+          </div>
+        </div>
+
+        <!-- تکرار رمز عبور -->
+        <div class="form-field">
+          <label class="field-label"> <mat-icon>lock</mat-icon> تکرار رمز عبور </label>
+          <div
+            class="input-wrap"
+            [class.error]="
+              (form.get('confirmPassword')?.invalid || form.hasError('mismatch')) &&
+              form.get('confirmPassword')?.touched
+            "
+          >
+            <input
+              class="custom-input"
+              formControlName="confirmPassword"
+              [type]="hideConfirm ? 'password' : 'text'"
+              placeholder="تکرار رمز عبور"
+            />
+            <button class="eye-btn" type="button" (click)="hideConfirm = !hideConfirm">
+              <mat-icon>{{ hideConfirm ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </div>
+          <div
+            class="field-error"
+            *ngIf="
+              form.get('confirmPassword')?.hasError('required') &&
+              form.get('confirmPassword')?.touched
+            "
+          >
+            <mat-icon>error_outline</mat-icon>
+            تکرار رمز عبور الزامی است
+          </div>
+          <div
+            class="field-error"
+            *ngIf="
+              form.hasError('mismatch') &&
+              form.get('confirmPassword')?.touched &&
+              !form.get('confirmPassword')?.hasError('required')
+            "
+          >
+            <mat-icon>error_outline</mat-icon>
+            رمز عبور مطابقت ندارد
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <button class="submit-btn" type="submit" [disabled]="isLoading">
+          <mat-spinner *ngIf="isLoading" diameter="22"></mat-spinner>
+          <mat-icon *ngIf="!isLoading">person_add</mat-icon>
+          <span *ngIf="!isLoading">ایجاد حساب</span>
+          <span *ngIf="isLoading">لطفاً صبر کنید...</span>
+        </button>
+      </form>
+
+      <!-- Divider -->
+      <div class="auth-divider">
+        <span>یا</span>
+      </div>
+
+      <!-- Footer -->
+      <div class="auth-footer">
+        <p class="footer-text">قبلاً ثبت‌نام کرده‌اید؟</p>
+        <a routerLink="/login" class="login-btn">
+          <mat-icon>login</mat-icon>
+          ورود به حساب
+        </a>
+      </div>
+
+      <p class="copyright">© ۱۴۰۳ سامانه آزمون - تمامی حقوق محفوظ است</p>
+    </div>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div class="toast-container">
+  <div class="toast" *ngFor="let toast of toasts" [ngClass]="'toast-' + toast.type">
+    <mat-icon>{{
+      toast.type === 'success' ? 'check_circle' : toast.type === 'error' ? 'error' : 'info'
+    }}</mat-icon>
+    <span>{{ toast.message }}</span>
+    <button class="toast-close" (click)="removeToast(toast)">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+</div>

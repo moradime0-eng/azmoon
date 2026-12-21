@@ -1,0 +1,659 @@
+<!-- ══ Loading Screen ════════════════════════════════════════ -->
+<div class="loading-screen" *ngIf="isLoading">
+  <div class="loading-content">
+    <div class="loader">
+      <div class="loader-ring"></div>
+      <div class="loader-ring"></div>
+      <div class="loader-ring"></div>
+    </div>
+    <h2>در حال آماده‌سازی آزمون</h2>
+    <p>لطفاً صبر کنید...</p>
+  </div>
+</div>
+
+<!-- ══ Main Test Interface ════════════════════════════════════ -->
+<div
+  class="test-wrapper"
+  *ngIf="!isLoading && test"
+  [class.sidebar-collapsed]="!showSidebar"
+>
+  <!-- ══ Offline Banner ════════════════════════════════════ -->
+  <div class="offline-banner" *ngIf="isOffline">
+    <mat-icon>wifi_off</mat-icon>
+    <span>
+      اتصال اینترنت قطع است. پاسخ‌های شما به‌صورت آفلاین در مرورگر ذخیره
+      می‌شوند و پس از اتصال مجدد ارسال خواهند شد.
+    </span>
+  </div>
+
+  <!-- ══ Top Bar ════════════════════════════════════════════ -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+
+      <!-- Right section -->
+      <div class="top-right">
+        <button class="sidebar-toggle" (click)="toggleSidebar()">
+          <mat-icon>{{ showSidebar ? 'menu_open' : 'menu' }}</mat-icon>
+        </button>
+
+        <div class="test-title-section">
+          <h1 class="test-title">{{ test.title }}</h1>
+          <div class="test-meta-chips">
+            <span class="test-subtitle">{{ totalQuestions }} سوال</span>
+            <span class="type-chip chip-test" *ngIf="testQuestionsCount > 0">
+              🔘 {{ testQuestionsCount }} تستی
+            </span>
+            <span class="type-chip chip-desc" *ngIf="descriptiveQuestionsCount > 0">
+              📝 {{ descriptiveQuestionsCount }} تشریحی
+            </span>
+            <span class="type-chip chip-numerical" *ngIf="numericalQuestionsCount > 0">
+              🔢 {{ numericalQuestionsCount }} عددی
+            </span>
+          </div>
+        </div>
+
+        <button
+          class="description-toggle-btn"
+          [class.active]="showDescriptionPanel"
+          [class.has-content]="totalDescriptions > 0"
+          (click)="toggleDescriptionPanel()"
+          title="مشاهده توضیحات"
+        >
+          <mat-icon>info</mat-icon>
+          <span class="desc-btn-label">توضیحات</span>
+          <span class="desc-badge" *ngIf="totalDescriptions > 0">
+            {{ totalDescriptions }}
+          </span>
+        </button>
+
+        <!-- ══ NEW: Upload Button in Navbar ══════════════ -->
+        <button
+          class="upload-nav-btn"
+          (click)="openUploadDialog()"
+          title="آپلود فایل"
+          [class.has-files]="uploadedFilesCount > 0"
+        >
+          <mat-icon>cloud_upload</mat-icon>
+          <span class="upload-nav-label">آپلود فایل</span>
+          <span class="upload-nav-badge" *ngIf="uploadedFilesCount > 0">
+            {{ uploadedFilesCount }}
+          </span>
+        </button>
+      </div>
+
+      <!-- Center section: Timer -->
+      <div class="top-center">
+        <div class="timer-widget" [ngClass]="timerClass">
+          <div class="timer-icon-wrap">
+            <mat-icon>schedule</mat-icon>
+          </div>
+          <div class="timer-display">
+            <span class="timer-label">زمان باقیمانده</span>
+            <span class="timer-value">{{ formatTime(timeRemaining) }}</span>
+          </div>
+          <div class="timer-progress-ring">
+            <svg viewBox="0 0 36 36">
+              <path
+                class="ring-bg"
+                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831
+                   a 15.9155 15.9155 0 0 1 0 -31.831"
+              />
+              <path
+                class="ring-fill"
+                [attr.stroke-dasharray]="timePercentage + ', 100'"
+                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831
+                   a 15.9155 15.9155 0 0 1 0 -31.831"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Left section -->
+      <div class="top-left">
+        <div class="progress-mini">
+          <span class="progress-text">{{ answeredCount }}/{{ totalQuestions }}</span>
+          <div class="progress-mini-bar">
+            <div class="progress-mini-fill" [style.width.%]="progress"></div>
+          </div>
+        </div>
+
+        <div class="save-status" [ngClass]="'save-' + saveStatus">
+          <ng-container [ngSwitch]="saveStatus">
+            <ng-container *ngSwitchCase="'saved'">
+              <mat-icon>cloud_done</mat-icon>
+              <span>ذخیره شد</span>
+            </ng-container>
+            <ng-container *ngSwitchCase="'saving'">
+              <mat-icon>cloud_sync</mat-icon>
+              <span>در حال ذخیره...</span>
+            </ng-container>
+            <ng-container *ngSwitchCase="'pending'">
+              <mat-icon>cloud_upload</mat-icon>
+              <span>در انتظار ذخیره</span>
+            </ng-container>
+            <ng-container *ngSwitchCase="'offline'">
+              <mat-icon>wifi_off</mat-icon>
+              <span>ذخیره آفلاین</span>
+            </ng-container>
+            <ng-container *ngSwitchCase="'error'">
+              <mat-icon>cloud_off</mat-icon>
+              <span>خطا در ذخیره</span>
+            </ng-container>
+          </ng-container>
+        </div>
+
+        <button
+          class="submit-btn"
+          (click)="confirmSubmit()"
+          [disabled]="isSubmitting"
+          [class.submitting]="isSubmitting"
+        >
+          <mat-icon *ngIf="!isSubmitting">send</mat-icon>
+          <mat-spinner *ngIf="isSubmitting" diameter="20"></mat-spinner>
+          <span>{{ isSubmitting ? 'در حال ارسال...' : 'ثبت نهایی' }}</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Description overlay -->
+  <div
+    class="description-overlay"
+    *ngIf="showDescriptionPanel"
+    @fadeOverlay
+    (click)="closeDescriptionPanel()"
+  ></div>
+
+  <!-- Description panel -->
+  <div class="description-panel" *ngIf="showDescriptionPanel" @slidePanel>
+    <div class="desc-panel-container">
+      <div class="desc-panel-header">
+        <div class="desc-panel-title-section">
+          <div class="desc-panel-icon">
+            <mat-icon>menu_book</mat-icon>
+          </div>
+          <div>
+            <h3 class="desc-panel-title">توضیحات و راهنما</h3>
+            <p class="desc-panel-subtitle">
+              اطلاعات تکمیلی آزمون، دیتاست و بانک سوال
+            </p>
+          </div>
+        </div>
+        <button class="desc-panel-close" (click)="closeDescriptionPanel()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <div class="desc-tabs">
+        <button
+          class="desc-tab"
+          [class.active]="activeDescriptionTab === 'test'"
+          (click)="setDescriptionTab('test')"
+        >
+          <div class="desc-tab-icon-wrap tab-icon-test">
+            <mat-icon>assignment</mat-icon>
+          </div>
+          <div class="desc-tab-content">
+            <span class="desc-tab-label">آزمون</span>
+            <span class="desc-tab-name">{{ test.title }}</span>
+          </div>
+          <span class="desc-tab-status" [class.has-content]="hasTestDescription">
+            <mat-icon *ngIf="hasTestDescription">check_circle</mat-icon>
+            <mat-icon *ngIf="!hasTestDescription">remove_circle_outline</mat-icon>
+          </span>
+        </button>
+
+        <button
+          class="desc-tab"
+          [class.active]="activeDescriptionTab === 'dataset'"
+          (click)="setDescriptionTab('dataset')"
+        >
+          <div class="desc-tab-icon-wrap tab-icon-dataset">
+            <mat-icon>dataset</mat-icon>
+          </div>
+          <div class="desc-tab-content">
+            <span class="desc-tab-label">دیتاست</span>
+            <span class="desc-tab-name">{{ datasetTitle || '—' }}</span>
+          </div>
+          <span class="desc-tab-status" [class.has-content]="hasDatasetDescription">
+            <mat-icon *ngIf="hasDatasetDescription">check_circle</mat-icon>
+            <mat-icon *ngIf="!hasDatasetDescription">remove_circle_outline</mat-icon>
+          </span>
+        </button>
+
+        <button
+          class="desc-tab"
+          [class.active]="activeDescriptionTab === 'testbank'"
+          (click)="setDescriptionTab('testbank')"
+        >
+          <div class="desc-tab-icon-wrap tab-icon-testbank">
+            <mat-icon>account_balance</mat-icon>
+          </div>
+          <div class="desc-tab-content">
+            <span class="desc-tab-label">بانک سوال</span>
+            <span class="desc-tab-name">{{ testBankTitle || '—' }}</span>
+          </div>
+          <span class="desc-tab-status" [class.has-content]="hasTestBankDescription">
+            <mat-icon *ngIf="hasTestBankDescription">check_circle</mat-icon>
+            <mat-icon *ngIf="!hasTestBankDescription">remove_circle_outline</mat-icon>
+          </span>
+        </button>
+      </div>
+
+      <div class="desc-content-area">
+        <div class="desc-content-header">
+          <div
+            class="desc-content-icon"
+            [ngClass]="{
+              'content-icon-test':     activeDescriptionTab === 'test',
+              'content-icon-dataset':  activeDescriptionTab === 'dataset',
+              'content-icon-testbank': activeDescriptionTab === 'testbank'
+            }"
+          >
+            <mat-icon *ngIf="activeDescriptionTab === 'test'">assignment</mat-icon>
+            <mat-icon *ngIf="activeDescriptionTab === 'dataset'">dataset</mat-icon>
+            <mat-icon *ngIf="activeDescriptionTab === 'testbank'">account_balance</mat-icon>
+          </div>
+          <div class="desc-content-title-wrap">
+            <h4 class="desc-content-title">{{ activeDescriptionTitle }}</h4>
+            <span class="desc-content-type">
+              <ng-container *ngIf="activeDescriptionTab === 'test'">توضیحات آزمون</ng-container>
+              <ng-container *ngIf="activeDescriptionTab === 'dataset'">توضیحات دیتاست</ng-container>
+              <ng-container *ngIf="activeDescriptionTab === 'testbank'">توضیحات بانک سوال</ng-container>
+            </span>
+          </div>
+        </div>
+
+        <div class="desc-content-body">
+          <div
+            class="desc-text-content"
+            [class.no-content]="
+              !activeDescriptionContent ||
+              activeDescriptionContent.includes('ثبت نشده')
+            "
+          >
+            <div
+              class="desc-empty-state"
+              *ngIf="
+                !activeDescriptionContent ||
+                activeDescriptionContent.includes('ثبت نشده')
+              "
+            >
+              <div class="empty-icon-wrap"><mat-icon>article</mat-icon></div>
+              <p class="empty-text">{{ activeDescriptionContent }}</p>
+            </div>
+            <div
+              class="desc-text"
+              *ngIf="
+                activeDescriptionContent &&
+                !activeDescriptionContent.includes('ثبت نشده')
+              "
+            >
+              <p>{{ activeDescriptionContent }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ Body ══════════════════════════════════════════════ -->
+  <div class="body-container">
+    <div
+      class="sidebar-overlay"
+      *ngIf="showSidebar"
+      (click)="toggleSidebar()"
+    ></div>
+
+    <!-- ══ Sidebar ════════════════════════════════════════ -->
+    <aside class="sidebar" [class.open]="showSidebar">
+      <div class="sidebar-inner">
+
+        <!-- Stats -->
+        <div class="sidebar-stats">
+          <div class="stat-card stat-answered">
+            <div class="stat-icon"><mat-icon>check_circle</mat-icon></div>
+            <div class="stat-info">
+              <span class="stat-value">{{ answeredCount }}</span>
+              <span class="stat-label">پاسخ داده</span>
+            </div>
+          </div>
+          <div class="stat-card stat-unanswered">
+            <div class="stat-icon"><mat-icon>radio_button_unchecked</mat-icon></div>
+            <div class="stat-info">
+              <span class="stat-value">{{ unansweredCount }}</span>
+              <span class="stat-label">بدون پاسخ</span>
+            </div>
+          </div>
+          <div class="stat-card stat-flagged">
+            <div class="stat-icon"><mat-icon>flag</mat-icon></div>
+            <div class="stat-info">
+              <span class="stat-value">{{ flaggedQuestions.size }}</span>
+              <span class="stat-label">نشان‌شده</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="nav-legend">
+          <div class="legend-item">
+            <span class="legend-dot dot-current"></span><span>فعلی</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot dot-answered"></span><span>پاسخ داده</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot dot-flagged"></span><span>نشان‌شده</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot dot-unanswered"></span><span>بدون پاسخ</span>
+          </div>
+        </div>
+
+        <div
+          class="type-legend"
+          *ngIf="testQuestionsCount > 0 &&
+            (descriptiveQuestionsCount > 0 || numericalQuestionsCount > 0)"
+        >
+          <div class="legend-item" *ngIf="testQuestionsCount > 0">
+            <span class="legend-dot dot-type-test"></span><span>تستی</span>
+          </div>
+          <div class="legend-item" *ngIf="descriptiveQuestionsCount > 0">
+            <span class="legend-dot dot-type-desc"></span><span>تشریحی</span>
+          </div>
+          <div class="legend-item" *ngIf="numericalQuestionsCount > 0">
+            <span class="legend-dot dot-type-num"></span><span>عددی</span>
+          </div>
+        </div>
+
+        <!-- Question grid -->
+        <div class="question-grid">
+          <button
+            *ngFor="let q of allQuestions; let i = index"
+            class="q-btn"
+            [ngClass]="getQuestionStatus(i)"
+            [attr.data-type]="getQuestionType(i)"
+            (click)="goToQuestion(i)"
+            [title]="getTypeLabel(i)"
+          >
+            <span class="q-num">{{ i + 1 }}</span>
+            <mat-icon class="q-flag" *ngIf="isFlaggedByIndex(i)">flag</mat-icon>
+            <mat-icon class="q-check" *ngIf="isAnswered(i) && !isFlaggedByIndex(i)">check</mat-icon>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ══ Main Question Area ════════════════════════════ -->
+    <main class="question-area">
+      <ng-container *ngIf="currentQuestion">
+        <div class="question-card" [@slideQuestion]="animationKey">
+
+          <!-- Card header -->
+          <div class="q-card-header">
+            <div class="q-card-header-right">
+              <div class="q-badge">
+                <span class="q-badge-number">{{ currentQuestionIndex + 1 }}</span>
+                <span class="q-badge-total">از {{ totalQuestions }}</span>
+              </div>
+              <div
+                class="q-type-badge"
+                [ngClass]="{
+                  'qtype-test':        isCurrentTest(),
+                  'qtype-descriptive': isCurrentDescriptive(),
+                  'qtype-numerical':  isCurrentNumerical()
+                }"
+              >
+                <span *ngIf="isCurrentTest()">🔘 تستی</span>
+                <span *ngIf="isCurrentDescriptive()">📝 تشریحی</span>
+                <span *ngIf="isCurrentNumerical()">🔢 عددی</span>
+              </div>
+            </div>
+
+            <div class="q-card-header-left">
+              <div
+                class="q-weight-badge"
+                *ngIf="currentQuestion.weight && currentQuestion.weight !== 1"
+              >
+                <mat-icon>fitness_center</mat-icon>
+                <span>وزن: {{ currentQuestion.weight }}</span>
+              </div>
+
+              <button
+                class="flag-btn"
+                [class.flagged]="isFlaggedByIndex(currentQuestionIndex)"
+                (click)="toggleFlagByIndex(currentQuestionIndex)"
+              >
+                <mat-icon>
+                  {{ isFlaggedByIndex(currentQuestionIndex) ? 'flag' : 'outlined_flag' }}
+                </mat-icon>
+                <span>
+                  {{ isFlaggedByIndex(currentQuestionIndex) ? 'نشان‌شده' : 'نشان‌گذاری' }}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress bar -->
+          <div class="q-progress-bar">
+            <div
+              class="q-progress-fill"
+              [style.width.%]="((currentQuestionIndex + 1) / totalQuestions) * 100"
+            ></div>
+          </div>
+
+          <!-- Scrollable content -->
+          <div class="q-scrollable-content">
+
+            <div class="q-text-section">
+              <div
+                class="q-text"
+                [innerHTML]="renderQuestionHtml(currentQuestion.questionText)"
+              ></div>
+            </div>
+
+            <div class="answer-section-divider">
+              <div class="divider-line"></div>
+              <div class="divider-label">
+                <mat-icon *ngIf="isCurrentTest()">radio_button_checked</mat-icon>
+                <mat-icon *ngIf="isCurrentDescriptive()">edit_note</mat-icon>
+                <mat-icon *ngIf="isCurrentNumerical()">pin</mat-icon>
+                <span *ngIf="isCurrentTest()">انتخاب پاسخ</span>
+                <span *ngIf="isCurrentDescriptive()">نوشتن پاسخ</span>
+                <span *ngIf="isCurrentNumerical()">وارد کردن پاسخ</span>
+              </div>
+              <div class="divider-line"></div>
+            </div>
+
+            <!-- ══ MCQ Options ══ -->
+            <div
+              class="options-container"
+              *ngIf="currentQuestion.questionType === 'test'"
+            >
+              <button
+                *ngFor="let option of currentQuestion.options; let i = index"
+                class="option-item"
+                [class.selected]="getSelectedAnswer(currentQuestionIndex) === i"
+                (click)="selectAnswer(i)"
+              >
+                <div class="option-indicator">
+                  <div class="option-radio">
+                    <div class="radio-inner"></div>
+                  </div>
+                </div>
+                <span class="option-letter">{{ getOptionLabel(i) }}</span>
+                <span class="option-text">{{ option.text }}</span>
+                <div
+                  class="option-check"
+                  *ngIf="getSelectedAnswer(currentQuestionIndex) === i"
+                >
+                  <mat-icon>check</mat-icon>
+                </div>
+              </button>
+            </div>
+
+            <!-- ══ Descriptive ══ -->
+            <div
+              class="descriptive-container"
+              *ngIf="currentQuestion.questionType === 'descriptive'"
+            >
+              <div class="textarea-wrapper">
+                <textarea
+                  class="descriptive-textarea"
+                  [value]="getDescriptiveAnswer(currentQuestionIndex)"
+                  (input)="setDescriptiveAnswer($any($event.target).value)"
+                  placeholder="پاسخ خود را اینجا بنویسید..."
+                  rows="5"
+                ></textarea>
+
+                <div class="answer-hint-card hint-descriptive">
+                  <div class="hint-icon-wrap"><mat-icon>edit_note</mat-icon></div>
+                  <div class="hint-body">
+                    <span class="hint-title">راهنمای پاسخ تشریحی</span>
+                    <span class="hint-text">
+                      پاسخ خود را کامل و روشن بنویسید. توضیح مفهومی
+                      کامل‌تر نمره بهتری دریافت می‌کند.
+                    </span>
+                  </div>
+                  <div
+                    class="hint-status hint-status--active"
+                    *ngIf="getDescriptiveAnswer(currentQuestionIndex).trim()"
+                  >
+                    <mat-icon>check_circle</mat-icon>
+                    <span>ثبت شد</span>
+                  </div>
+                  <div
+                    class="hint-status hint-status--pending"
+                    *ngIf="!getDescriptiveAnswer(currentQuestionIndex).trim()"
+                  >
+                    <mat-icon>pending</mat-icon>
+                    <span>منتظر پاسخ</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ══ Numerical ══ -->
+            <div class="numerical-container" *ngIf="isCurrentNumerical()">
+              <div class="numerical-simple-wrap">
+                <div
+                  class="numerical-field"
+                  [class.has-value]="getNumericalAnswer(currentQuestionIndex) !== ''"
+                >
+                  <input
+                    type="number"
+                    class="numerical-input"
+                    [value]="getNumericalAnswer(currentQuestionIndex)"
+                    (input)="setNumericalAnswer($any($event.target).value)"
+                    placeholder="پاسخ عددی را وارد کنید"
+                    step="any"
+                    autocomplete="off"
+                  />
+                  <span
+                    class="numerical-unit"
+                    *ngIf="getQuestionUnit(currentQuestionIndex)"
+                  >
+                    {{ getQuestionUnit(currentQuestionIndex) }}
+                  </span>
+                  <button
+                    type="button"
+                    class="numerical-clear-btn"
+                    *ngIf="getNumericalAnswer(currentQuestionIndex) !== ''"
+                    (click)="setNumericalAnswer('')"
+                    aria-label="پاک کردن پاسخ"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </div>
+
+                <div class="numerical-meta">
+                  <span class="numerical-help">
+                    <mat-icon>calculate</mat-icon>
+                    مقدار عددی دقیق را وارد کنید
+                    <ng-container *ngIf="getQuestionUnit(currentQuestionIndex)">
+                      (واحد: {{ getQuestionUnit(currentQuestionIndex) }})
+                    </ng-container>
+                  </span>
+                  <span
+                    class="numerical-status filled"
+                    *ngIf="getNumericalAnswer(currentQuestionIndex) !== ''"
+                  >
+                    <mat-icon>check_circle</mat-icon>
+                    ثبت شد
+                  </span>
+                  <span
+                    class="numerical-status empty"
+                    *ngIf="getNumericalAnswer(currentQuestionIndex) === ''"
+                  >
+                    <mat-icon>edit</mat-icon>
+                    بدون پاسخ
+                  </span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+          <!-- end scrollable content -->
+
+          <!-- Keyboard hints -->
+          <div class="keyboard-hint" *ngIf="isCurrentTest()">
+            <mat-icon>keyboard</mat-icon>
+            <span>
+              کلیدهای ← → برای جابجایی |
+              کلیدهای ۱–{{ currentQuestion.options.length }} برای انتخاب گزینه
+            </span>
+          </div>
+          <div
+            class="keyboard-hint keyboard-hint-nav"
+            *ngIf="isCurrentDescriptive() || isCurrentNumerical()"
+          >
+            <mat-icon>keyboard</mat-icon>
+            <span>کلیدهای ← → برای جابجایی بین سوالات</span>
+          </div>
+
+        </div>
+      </ng-container>
+
+      <!-- Navigation Footer -->
+      <div class="nav-footer">
+        <button
+          class="nav-btn nav-prev"
+          (click)="previousQuestion()"
+          [disabled]="currentQuestionIndex === 0"
+        >
+          <mat-icon>arrow_forward_ios</mat-icon>
+          <span>سوال قبلی</span>
+        </button>
+
+        <div class="nav-dots">
+          <span
+            *ngFor="let q of allQuestions; let i = index"
+            class="nav-dot"
+            [class.active]="i === currentQuestionIndex"
+            [class.answered]="isAnswered(i)"
+            (click)="goToQuestion(i)"
+          ></span>
+        </div>
+
+        <button
+          class="nav-btn nav-next"
+          (click)="
+            currentQuestionIndex < totalQuestions - 1
+              ? nextQuestion()
+              : confirmSubmit()
+          "
+          [class.finish]="currentQuestionIndex === totalQuestions - 1"
+        >
+          <span>
+            {{ currentQuestionIndex === totalQuestions - 1 ? 'ثبت نهایی' : 'سوال بعدی' }}
+          </span>
+          <mat-icon>
+            {{ currentQuestionIndex === totalQuestions - 1 ? 'check_circle' : 'arrow_back_ios' }}
+          </mat-icon>
+        </button>
+      </div>
+
+    </main>
+  </div>
+</div>

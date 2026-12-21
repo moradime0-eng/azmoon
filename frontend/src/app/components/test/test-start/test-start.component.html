@@ -1,0 +1,468 @@
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  LOADING SCREEN                                           -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="loading-screen" *ngIf="isLoading">
+  <div class="loading-content">
+    <div class="loader-wrapper">
+      <div class="loader-orbit">
+        <div class="orbit-dot d1"></div>
+        <div class="orbit-dot d2"></div>
+        <div class="orbit-dot d3"></div>
+      </div>
+      <div class="loader-center">
+        <mat-icon>quiz</mat-icon>
+      </div>
+    </div>
+    <h3 class="loading-title">در حال بارگذاری آزمون</h3>
+    <p class="loading-subtitle">لطفاً چند لحظه صبر کنید...</p>
+    <div class="loading-bar">
+      <div class="loading-bar-fill"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  MAIN CONTENT                                             -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="page-wrapper" *ngIf="!isLoading && test" @fadeUp>
+  <!-- Background Particles -->
+  <div class="bg-particles" aria-hidden="true">
+    <div class="particle p1"></div>
+    <div class="particle p2"></div>
+    <div class="particle p3"></div>
+    <div class="particle p4"></div>
+    <div class="particle p5"></div>
+  </div>
+
+  <div class="page-container">
+    <!-- ── TOP BAR ─────────────────────────────────────── -->
+    <header class="top-bar" @slideRight>
+      <button class="back-btn" (click)="goBack()" [disabled]="isStarting">
+        <mat-icon>arrow_forward</mat-icon>
+        <span>بازگشت به داشبورد</span>
+      </button>
+
+      <div class="participant-chip" *ngIf="participant?.fullName">
+        <div class="chip-avatar">{{ participantInitial }}</div>
+        <span class="chip-name">{{ participant.fullName }}</span>
+        <mat-icon class="chip-verified">verified</mat-icon>
+      </div>
+    </header>
+
+    <!-- ── HERO CARD ───────────────────────────────────── -->
+    <div class="hero-card" @scaleIn>
+      <div class="hero-card-bg"></div>
+      <div class="hero-card-grid" aria-hidden="true"></div>
+
+      <div class="hero-card-content">
+        <div class="hero-icon-container">
+          <div class="hero-icon-ring ring1"></div>
+          <div class="hero-icon-ring ring2"></div>
+          <div class="hero-icon-circle">
+            <mat-icon>school</mat-icon>
+          </div>
+        </div>
+
+        <div class="status-badge" [style.--badge-color]="statusColor">
+          <span class="status-dot"></span>
+          <span>{{ statusLabel }}</span>
+        </div>
+
+        <div class="hero-group-badge" *ngIf="hasTestGroup">
+          <mat-icon>folder_special</mat-icon>
+          <span>{{ testGroupName }}</span>
+          <span class="hero-group-org" *ngIf="testGroupOrganization">
+            — {{ testGroupOrganization }}
+          </span>
+        </div>
+
+        <h1 class="hero-title">{{ test.title }}</h1>
+        <p class="hero-desc" *ngIf="test.description">{{ test.description }}</p>
+
+        <div class="hero-stats">
+          <div class="stat-item">
+            <div class="stat-icon-wrap"><mat-icon>help_outline</mat-icon></div>
+            <div class="stat-data">
+              <span class="stat-value">{{ totalQuestions }}</span>
+              <span class="stat-label">سوال</span>
+            </div>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <div class="stat-icon-wrap"><mat-icon>schedule</mat-icon></div>
+            <div class="stat-data">
+              <span class="stat-value">{{ test.duration }}</span>
+              <span class="stat-label">دقیقه</span>
+            </div>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <div class="stat-icon-wrap">
+              <mat-icon>calendar_today</mat-icon>
+            </div>
+            <div class="stat-data">
+              <span class="stat-value">{{ formatDate(test.testDate) }}</span>
+              <span class="stat-label">تاریخ</span>
+            </div>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <div class="stat-icon-wrap"><mat-icon>access_time</mat-icon></div>
+            <div class="stat-data">
+              <span class="stat-value">{{ formatTime(test.startTime) }}</span>
+              <span class="stat-label">ساعت شروع</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-delay-banner" *ngIf="hasDelay">
+          <div class="delay-banner-icon">
+            <mat-icon>timer</mat-icon>
+          </div>
+          <div class="delay-banner-body">
+            <strong>تاخیر شروع: {{ delayMinutes }} دقیقه</strong>
+            <p *ngIf="formattedActualStartTime">
+              زمان واقعی شروع آزمون:
+              <strong>{{ formattedActualStartTime }}</strong>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CONTENT SECTIONS ────────────────────────────── -->
+    <div class="content-area" @staggerItems>
+      <!-- Question Breakdown -->
+      <section class="card-section anim-item" *ngIf="totalQuestions > 0">
+        <div class="section-header">
+          <div class="section-icon-wrap" style="--accent: #8b5cf6">
+            <mat-icon>pie_chart</mat-icon>
+          </div>
+          <h2 class="section-title">ترکیب سوالات</h2>
+        </div>
+
+        <div class="breakdown-row">
+          <div
+            class="breakdown-chip"
+            style="--br-color: #4f46e5"
+            *ngIf="testQuestionCount > 0"
+          >
+            <div class="br-icon"><mat-icon>quiz</mat-icon></div>
+            <span class="br-count">{{ testQuestionCount }}</span>
+            <span class="br-label">تستی</span>
+            <div class="br-bar">
+              <div
+                class="br-bar-fill"
+                [style.width.%]="
+                  totalQuestions
+                    ? (testQuestionCount / totalQuestions) * 100
+                    : 0
+                "
+              ></div>
+            </div>
+          </div>
+
+          <div
+            class="breakdown-chip"
+            style="--br-color: #10b981"
+            *ngIf="descriptiveQuestionCount > 0"
+          >
+            <div class="br-icon"><mat-icon>short_text</mat-icon></div>
+            <span class="br-count">{{ descriptiveQuestionCount }}</span>
+            <span class="br-label">تشریحی</span>
+            <div class="br-bar">
+              <div
+                class="br-bar-fill"
+                [style.width.%]="
+                  totalQuestions
+                    ? (descriptiveQuestionCount / totalQuestions) * 100
+                    : 0
+                "
+              ></div>
+            </div>
+          </div>
+
+          <div
+            class="breakdown-chip"
+            style="--br-color: #f59e0b"
+            *ngIf="numericalQuestionCount > 0"
+          >
+            <div class="br-icon"><mat-icon>calculate</mat-icon></div>
+            <span class="br-count">{{ numericalQuestionCount }}</span>
+            <span class="br-label">عددی</span>
+            <div class="br-bar">
+              <div
+                class="br-bar-fill"
+                [style.width.%]="
+                  totalQuestions
+                    ? (numericalQuestionCount / totalQuestions) * 100
+                    : 0
+                "
+              ></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Instructions -->
+      <section class="card-section anim-item">
+        <div class="section-header">
+          <div class="section-icon-wrap" style="--accent: #06b6d4">
+            <mat-icon>menu_book</mat-icon>
+          </div>
+          <h2 class="section-title">راهنمای آزمون</h2>
+        </div>
+
+        <div class="instructions-grid">
+          <div
+            class="instruction-card"
+            *ngFor="let inst of instructions; let i = index"
+            [style.--inst-color]="inst.color"
+            [style.--inst-bg]="inst.bg"
+            [style.animation-delay]="i * 60 + 'ms'"
+          >
+            <div class="inst-header">
+              <div class="inst-num">{{ i + 1 }}</div>
+              <div class="inst-icon-circle">
+                <mat-icon>{{ inst.icon }}</mat-icon>
+              </div>
+            </div>
+            <p class="inst-text">{{ inst.text }}</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card-section anim-item" *ngIf="hasTestGroup">
+        <div class="section-header">
+          <div class="section-icon-wrap" style="--accent: #6366f1">
+            <mat-icon>folder_special</mat-icon>
+          </div>
+          <div>
+            <h2 class="section-title">گروه آزمون</h2>
+            <p class="section-subtitle">این آزمون بخشی از گروه زیر است</p>
+          </div>
+        </div>
+
+        <div class="group-info-card">
+          <div class="group-info-icon">
+            <mat-icon>folder_special</mat-icon>
+          </div>
+          <div class="group-info-body">
+            <h4>{{ testGroupName }}</h4>
+            <p *ngIf="testGroupOrganization">
+              سازمان: {{ testGroupOrganization }}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Assigned Dataset -->
+      <section class="card-section anim-item" *ngIf="hasAssignedDataset">
+        <div class="section-header">
+          <div class="section-icon-wrap" style="--accent: #10b981">
+            <mat-icon>assignment_turned_in</mat-icon>
+          </div>
+          <div>
+            <h2 class="section-title">دیتاست اختصاصی شما</h2>
+            <p class="section-subtitle">
+              دیتاست زیر توسط مسئول آزمون به شما اختصاص داده شده است
+            </p>
+          </div>
+        </div>
+
+        <div class="assigned-dataset-card">
+          <div class="assigned-icon">
+            <mat-icon>dataset</mat-icon>
+          </div>
+          <div class="assigned-info">
+            <h4>{{ assignedDatasetTitle }}</h4>
+            <p>آزمون شما بر اساس این دیتاست تصحیح خواهد شد</p>
+          </div>
+          <div class="assigned-actions">
+            <div class="assigned-check">
+              <mat-icon>check_circle</mat-icon>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ Dataset Files Section ══════════════════════ -->
+      <section class="card-section anim-item" *ngIf="hasDatasetFiles">
+        <div class="section-header">
+          <div class="section-icon-wrap" style="--accent: #8b5cf6">
+            <mat-icon>attach_file</mat-icon>
+          </div>
+          <div>
+            <h2 class="section-title">فایل‌های پیوست دیتاست</h2>
+            <p class="section-subtitle">
+              فایل‌های زیر به دیتاست پیوست شده‌اند و قابل دانلود هستند
+            </p>
+          </div>
+        </div>
+
+        <div class="dataset-files-grid">
+          <div class="dataset-file-card" *ngFor="let file of datasetFiles">
+            <div class="dfc-icon">
+              <mat-icon>{{ getFileIcon(file.mimeType) }}</mat-icon>
+            </div>
+            <div class="dfc-info">
+              <span class="dfc-name">{{ file.originalName }}</span>
+              <span class="dfc-size">{{ formatFileSize(file.size) }}</span>
+            </div>
+            <button
+              class="dfc-download-btn"
+              (click)="downloadFile(file)"
+              [disabled]="downloadingFileId === file._id"
+              type="button"
+              title="دانلود فایل"
+            >
+              <mat-spinner
+                *ngIf="downloadingFileId === file._id"
+                diameter="18"
+              ></mat-spinner>
+              <mat-icon *ngIf="downloadingFileId !== file._id"
+                >download</mat-icon
+              >
+              <span>{{
+                downloadingFileId === file._id ? "در حال دانلود..." : "دانلود"
+              }}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Selectable Datasets -->
+      <section class="card-section anim-item" *ngIf="hasSelectableDatasets">
+        <div class="section-header">
+          <div class="section-icon-wrap" style="--accent: #f59e0b">
+            <mat-icon>list_alt</mat-icon>
+          </div>
+          <div>
+            <h2 class="section-title">انتخاب دیتاست</h2>
+            <p class="section-subtitle">یکی از دیتاست‌های زیر را انتخاب کنید</p>
+          </div>
+        </div>
+
+        <div class="dataset-grid" *ngIf="!isDatasetsLoading">
+          <div
+            class="dataset-card"
+            *ngFor="let ds of datasets"
+            [class.selected]="selectedDatasetId === ds._id"
+            (click)="selectDataset(ds._id!)"
+            tabindex="0"
+            role="radio"
+            [attr.aria-checked]="selectedDatasetId === ds._id"
+          >
+            <div class="dc-radio-wrap">
+              <div class="dc-radio">
+                <div class="dc-radio-dot"></div>
+              </div>
+            </div>
+
+            <div class="dc-body">
+              <h4 class="dc-title">{{ ds.title }}</h4>
+              <p class="dc-desc" *ngIf="ds.description">{{ ds.description }}</p>
+              <div class="dc-meta">
+                <span class="dc-chip">
+                  <mat-icon>quiz</mat-icon>
+                  {{ $any(ds).answers?.length || $any(ds).stats?.answeredQuestions || 0 }}
+                </span>
+                <span class="dc-chip" *ngIf="ds.files && ds.files.length > 0">
+                  <mat-icon>attach_file</mat-icon>
+                  {{ ds.files.length }} فایل
+                </span>
+              </div>
+            </div>
+
+            <div class="dc-right">
+              <div class="dc-check-wrap" *ngIf="selectedDatasetId === ds._id">
+                <mat-icon>check_circle</mat-icon>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Alert -->
+      <div class="alert-box anim-item" role="alert">
+        <div class="alert-icon-wrap">
+          <mat-icon>info</mat-icon>
+        </div>
+        <div class="alert-body">
+          <strong>توجه مهم:</strong>
+          پس از کلیک روی شروع آزمون، تایمر بلافاصله فعال می‌شود. در صورت خروج
+          ناخواسته، تا زمانی که وقت باقی است می‌توانید بازگردید و ادامه دهید.
+        </div>
+      </div>
+
+      <div
+        class="delay-alert-box anim-item"
+        *ngIf="hasDelay && testStatus === 'upcoming'"
+      >
+        <div class="delay-alert-icon">
+          <mat-icon>timer</mat-icon>
+        </div>
+        <div class="delay-alert-body">
+          <strong>شروع آزمون با {{ delayMinutes }} دقیقه تاخیر</strong>
+          <p *ngIf="formattedActualStartTime">
+            آزمون در ساعت <strong>{{ formattedActualStartTime }}</strong> شروع
+            خواهد شد.
+          </p>
+        </div>
+      </div>
+
+      <!-- Status Hints -->
+      <div class="status-hint anim-item" *ngIf="testStatus === 'upcoming'">
+        <mat-icon>hourglass_empty</mat-icon>
+        <span>آزمون هنوز شروع نشده است — لطفاً صبر کنید</span>
+      </div>
+
+      <div
+        class="status-hint warning anim-item"
+        *ngIf="
+          hasSelectableDatasets &&
+          !selectedDatasetId &&
+          testStatus === 'ongoing'
+        "
+      >
+        <mat-icon>touch_app</mat-icon>
+        <span>لطفاً ابتدا یک دیتاست انتخاب کنید</span>
+      </div>
+
+      <!-- Actions -->
+      <div class="actions-section anim-item">
+        <button
+          class="start-btn"
+          (click)="startTest()"
+          [class.launching]="isStarting"
+          [class.disabled]="!canStartTest"
+          [disabled]="isStarting || !canStartTest"
+        >
+          <div class="start-btn-bg"></div>
+          <div class="start-btn-shimmer"></div>
+          <div class="start-btn-content">
+            <div class="start-btn-icon">
+              <mat-icon *ngIf="!isStarting">play_arrow</mat-icon>
+              <mat-spinner
+                *ngIf="isStarting"
+                diameter="26"
+                color="accent"
+              ></mat-spinner>
+            </div>
+            <span class="start-btn-text">
+              {{ isStarting ? "در حال آماده‌سازی..." : "شروع آزمون" }}
+            </span>
+            <mat-icon class="start-btn-arrow" *ngIf="!isStarting">
+              arrow_back
+            </mat-icon>
+          </div>
+        </button>
+
+        <button class="cancel-btn" (click)="goBack()" [disabled]="isStarting">
+          <mat-icon>arrow_forward</mat-icon>
+          <span>انصراف و بازگشت</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

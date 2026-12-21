@@ -1,0 +1,733 @@
+<div class="question-dialog" dir="rtl">
+  <div class="dialog-shell animate-fade-in-up">
+    <!-- ═══ Header ═══ -->
+    <div class="dialog-header">
+      <div class="dialog-header__left">
+        <div class="dialog-icon" [class.edit-mode]="isEditMode">
+          <svg
+            *ngIf="!isEditMode"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <path
+              d="M12 5v14M5 12h14"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+            />
+          </svg>
+          <svg
+            *ngIf="isEditMode"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <path
+              d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+        <h3 class="dialog-title">
+          {{ isEditMode ? "ویرایش سوال" : "سوال جدید" }}
+        </h3>
+      </div>
+
+      <button
+        type="button"
+        class="close-btn"
+        (click)="onCancel()"
+        aria-label="بستن"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path
+            d="M18 6L6 18M6 6l12 12"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+    </div>
+
+    <!-- ═══ Form ═══ -->
+    <form [formGroup]="questionForm" (ngSubmit)="onSubmit()" class="dialog-form">
+      <div class="dialog-body">
+        <!-- ── Question Text with Editor ── -->
+        <div class="field-group">
+          <label class="field-label">
+            متن سوال <span class="req">*</span>
+          </label>
+
+          <div
+            class="rte-wrap"
+            [class.input-error]="questionTextCtrl.invalid && questionTextCtrl.touched"
+          >
+            <!-- Toolbar -->
+            <div class="rte-toolbar">
+              <button
+                type="button"
+                class="rte-btn"
+                [class.active]="editorState.bold"
+                (mousedown)="saveSelection()"
+                (click)="toggleBold()"
+                title="توپر"
+              >
+                <strong>B</strong>
+              </button>
+
+              <button
+                type="button"
+                class="rte-btn"
+                [class.active]="editorState.italic"
+                (mousedown)="saveSelection()"
+                (click)="toggleItalic()"
+                title="مورب"
+              >
+                <em>I</em>
+              </button>
+
+              <button
+                type="button"
+                class="rte-btn"
+                [class.active]="editorState.underline"
+                (mousedown)="saveSelection()"
+                (click)="toggleUnderline()"
+                title="زیرخط"
+              >
+                <span style="text-decoration: underline">U</span>
+              </button>
+
+              <div class="rte-sep"></div>
+
+              <div class="rte-size-wrap">
+                <select
+                  class="rte-size-select"
+                  [value]="editorState.fontSize"
+                  (mousedown)="saveSelection()"
+                  (change)="changeFontSize($any($event.target).value)"
+                  title="اندازه فونت"
+                >
+                  <option *ngFor="let s of fontSizeOptions" [value]="s.value">
+                    {{ s.label }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="rte-sep"></div>
+
+              <div class="rte-color-wrap">
+                <button
+                  type="button"
+                  class="rte-btn rte-color-btn"
+                  (mousedown)="saveSelection()"
+                  (click)="toggleColorPicker($event)"
+                  title="رنگ متن"
+                >
+                  <span class="rte-color-icon">
+                    <span
+                      class="rte-color-letter"
+                      [style.color]="editorState.color"
+                      >A</span
+                    >
+                    <span
+                      class="rte-color-bar"
+                      [style.background]="editorState.color"
+                    ></span>
+                  </span>
+                </button>
+
+                <div
+                  class="rte-color-palette"
+                  *ngIf="showColorPicker"
+                  (click)="$event.stopPropagation()"
+                >
+                  <div class="rcp-grid">
+                    <button
+                      *ngFor="let c of colorOptions"
+                      type="button"
+                      class="rcp-swatch"
+                      [style.background]="c"
+                      [class.rcp-swatch-active]="editorState.color === c"
+                      (click)="changeColor(c)"
+                      [title]="c"
+                    ></button>
+                  </div>
+
+                  <div class="rcp-custom">
+                    <label class="rcp-custom-label">رنگ دلخواه:</label>
+                    <input
+                      type="color"
+                      class="rcp-custom-input"
+                      [value]="editorState.color"
+                      (change)="changeColor($any($event.target).value)"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="rte-sep"></div>
+
+              <button
+                type="button"
+                class="rte-btn rte-clear-btn"
+                (mousedown)="saveSelection()"
+                (click)="removeFormat()"
+                title="حذف قالب‌بندی"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M6 18 18 6M6 6l12 12"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span>پاک‌سازی</span>
+              </button>
+            </div>
+
+            <!-- Editor -->
+            <div
+              #questionEditor
+              class="rte-editor"
+              contenteditable="true"
+              dir="rtl"
+              data-placeholder="متن سوال را اینجا بنویسید..."
+              (focus)="onEditorFocus()"
+              (blur)="syncEditorToForm()"
+              (input)="onEditorInput($event)"
+              (keyup)="onEditorSelectionChange()"
+              (mouseup)="onEditorSelectionChange()"
+              (click)="onEditorSelectionChange()"
+              (paste)="onEditorPaste($event)"
+            ></div>
+
+            <div class="textarea-footer">
+              <span
+                class="char-count"
+                [class.warn]="questionTextPlainLength > 450"
+              >
+                {{ questionTextPlainLength }} / 500
+              </span>
+            </div>
+          </div>
+
+          <div
+            class="field-error"
+            *ngIf="
+              questionTextCtrl.touched &&
+              questionTextCtrl.hasError('required')
+            "
+          >
+            متن سوال الزامی است
+          </div>
+
+          <div
+            class="field-error"
+            *ngIf="
+              questionTextCtrl.touched &&
+              questionTextCtrl.hasError('minlength')
+            "
+          >
+            حداقل ۵ کاراکتر وارد کنید
+          </div>
+
+          <div
+            class="field-error"
+            *ngIf="
+              questionTextCtrl.touched &&
+              questionTextCtrl.hasError('maxlength')
+            "
+          >
+            حداکثر ۵۰۰ کاراکتر مجاز است
+          </div>
+        </div>
+
+        <!-- ── Type Selector ── -->
+        <div class="field-group">
+          <label class="field-label">نوع سوال</label>
+          <div class="type-chips">
+            <button
+              type="button"
+              class="type-chip"
+              [class.selected]="isTestType"
+              (click)="switchType('test')"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M9 11l3 3L22 4"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <span>تستی</span>
+            </button>
+
+            <button
+              type="button"
+              class="type-chip chip-desc"
+              [class.selected]="isDescriptive"
+              (click)="switchType('descriptive')"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span>تشریحی</span>
+            </button>
+
+            <button
+              type="button"
+              class="type-chip chip-num"
+              [class.selected]="isNumerical"
+              (click)="switchType('numerical')"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M17 14v7M14 17.5h6"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <span>عددی</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ── Weight & Order ── -->
+        <div class="field-row">
+          <div class="field-group field-half">
+            <label class="field-label"> وزن (بارم) <span class="req">*</span> </label>
+            <input
+              type="number"
+              formControlName="weight"
+              class="input-field"
+              [class.input-error]="weightCtrl.invalid && weightCtrl.touched"
+              min="0"
+              step="0.5"
+              placeholder="مثلاً 2"
+            />
+            <div
+              class="field-error"
+              *ngIf="weightCtrl.touched && weightCtrl.hasError('required')"
+            >
+              وزن الزامی است
+            </div>
+            <div
+              class="field-error"
+              *ngIf="weightCtrl.touched && weightCtrl.hasError('min')"
+            >
+              وزن نمی‌تواند منفی باشد
+            </div>
+          </div>
+
+          <div class="field-group field-half">
+            <label class="field-label">
+              ترتیب <span class="optional-tag">اختیاری</span>
+            </label>
+            <input
+              type="number"
+              formControlName="order"
+              class="input-field"
+              min="0"
+              placeholder="مثلاً 1"
+            />
+          </div>
+        </div>
+
+        <!-- TEST -->
+        <ng-container *ngIf="isTestType">
+          <div @sectionAnim>
+            <div class="section-bar">
+              <span class="section-bar__title">گزینه‌ها</span>
+              <button
+                type="button"
+                class="add-option-btn"
+                (click)="addOption()"
+                [disabled]="optionsArray.length >= 8"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M12 5v14M5 12h14"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                افزودن
+              </button>
+            </div>
+
+            <div class="info-chip">
+              برای انتخاب <strong>پاسخ صحیح</strong>، روی دایره کنار گزینه کلیک
+              کنید
+            </div>
+
+            <div
+              class="warn-chip"
+              *ngIf="submitAttempted && isTestType && !isAnyOptionCorrect()"
+            >
+              لطفاً یک گزینه را به عنوان پاسخ صحیح مشخص کنید
+            </div>
+
+            <div class="options-list" formArrayName="options">
+              <div
+                class="option-row"
+                *ngFor="let opt of optionsArray.controls; let i = index"
+                [formGroupName]="i"
+                [class.correct]="isOptionCorrect(i)"
+                [@optionAnim]
+              >
+                <button
+                  type="button"
+                  class="option-radio"
+                  [class.is-correct]="isOptionCorrect(i)"
+                  (click)="setCorrectOption(i)"
+                >
+                  <svg
+                    *ngIf="isOptionCorrect(i)"
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <path
+                      d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 14.5l-4-4 1.4-1.4 2.6 2.6 5.6-5.6L18 9.5l-7 7z"
+                    />
+                  </svg>
+                  <svg
+                    *ngIf="!isOptionCorrect(i)"
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                  >
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="9"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    />
+                  </svg>
+                </button>
+
+                <div class="option-letter" [class.correct]="isOptionCorrect(i)">
+                  {{ getOptionLabel(i) }}
+                </div>
+
+                <input
+                  class="input-field option-input"
+                  formControlName="text"
+                  [placeholder]="'متن گزینه ' + getOptionLabel(i)"
+                />
+
+                <span class="correct-badge" *ngIf="isOptionCorrect(i)">
+                  ✓ صحیح
+                </span>
+
+                <button
+                  type="button"
+                  class="remove-option-btn"
+                  (click)="removeOption(i)"
+                  *ngIf="optionsArray.length > 2"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="options-counter">
+              <span>{{ optionsArray.length }} گزینه</span>
+              <span>حداکثر ۸</span>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- DESCRIPTIVE -->
+        <ng-container *ngIf="isDescriptive">
+          <div @sectionAnim>
+            <div class="desc-visual">
+              <div class="section-emoji">📝</div>
+              <div class="section-desc">
+                <h4>پاسخ تشریحی</h4>
+                <p>شرکت‌کنندگان پاسخ خود را به صورت متنی وارد خواهند کرد</p>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">
+                راهنمای تصحیح <span class="optional-tag">اختیاری</span>
+              </label>
+              <textarea
+                formControlName="answerGuide"
+                class="textarea-field"
+                rows="3"
+                placeholder="نکات کلیدی برای ارزیابی پاسخ‌ها..."
+              ></textarea>
+              <div class="field-hint">
+                این راهنما فقط برای ارزیاب قابل مشاهده است
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- NUMERICAL -->
+        <ng-container *ngIf="isNumerical">
+          <div @sectionAnim>
+            <div class="num-visual">
+              <div class="section-emoji">🔢</div>
+              <div class="section-desc">
+                <h4>پاسخ عددی</h4>
+                <p>شرکت‌کنندگان یک عدد به عنوان پاسخ وارد می‌کنند</p>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">
+                واحد اندازه‌گیری <span class="optional-tag">اختیاری</span>
+              </label>
+              <input
+                type="text"
+                formControlName="unit"
+                class="input-field"
+                placeholder="مثلاً: کیلوگرم، متر، ثانیه"
+                maxlength="30"
+              />
+              <div class="field-hint">
+                واحد در کنار فیلد پاسخ شرکت‌کننده نمایش داده می‌شود
+              </div>
+            </div>
+
+            <div class="answer-section">
+              <div class="answer-section__header">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M9 11l3 3L22 4"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span>پاسخ صحیح</span>
+                <span class="optional-tag">اختیاری</span>
+              </div>
+
+              <div class="answer-section__body">
+                <div class="field-group">
+                  <label class="field-label-sm">مقدار پاسخ صحیح</label>
+                  <div
+                    class="num-answer-input-wrap"
+                    [class.has-value]="hasNumericalAnswer"
+                  >
+                    <input
+                      type="number"
+                      formControlName="correctAnswer"
+                      class="num-answer-input"
+                      step="any"
+                      placeholder="عدد پاسخ صحیح"
+                    />
+                    <div class="num-answer-unit" *ngIf="unitCtrl.value">
+                      {{ unitCtrl.value }}
+                    </div>
+                    <div class="num-answer-check" *ngIf="hasNumericalAnswer">
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                      >
+                        <path
+                          d="M20 6L9 17l-5-5"
+                          stroke="currentColor"
+                          stroke-width="2.5"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label-sm"> بازه تلرانس (±) </label>
+                  <div class="tolerance-wrap">
+                    <input
+                      type="number"
+                      formControlName="numericalTolerance"
+                      class="input-field tolerance-input"
+                      min="0"
+                      step="any"
+                      placeholder="مثلاً: 0.5"
+                    />
+                    <div class="tolerance-preview" *ngIf="hasNumericalAnswer">
+                      <span>بازه قبولی:</span>
+                      <strong>
+                        {{
+                          (correctAnswerCtrl.value -
+                            numericalToleranceCtrl.value | number: "1.0-2")
+                        }}
+                        تا
+                        {{
+                          (+correctAnswerCtrl.value +
+                            +numericalToleranceCtrl.value | number: "1.0-2")
+                        }}
+                      </strong>
+                      <span *ngIf="unitCtrl.value">{{ unitCtrl.value }}</span>
+                    </div>
+                  </div>
+                  <div class="field-hint">
+                    پاسخ شرکت‌کننده در این بازه صحیح تلقی می‌شود
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  class="clear-answer-btn"
+                  *ngIf="hasNumericalAnswer"
+                  (click)="clearNumericalAnswer()"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M18 6L6 18M6 6l12 12"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                  پاک کردن پاسخ
+                </button>
+              </div>
+
+              <div class="answer-section__info">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  />
+                  <path
+                    d="M12 16v-4M12 8h.01"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                <span>
+                  می‌توانید پاسخ صحیح را اینجا وارد کنید یا بعداً از طریق دیتاست
+                  تعیین کنید
+                </span>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+
+      <!-- ═══ Footer ═══ -->
+      <div class="dialog-footer">
+        <button type="button" class="btn-ghost" (click)="onCancel()">
+          انصراف
+        </button>
+
+        <button
+          type="submit"
+          class="btn-primary"
+          [class.edit-mode]="isEditMode"
+        >
+          <svg
+            *ngIf="!isEditMode"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <path
+              d="M12 5v14M5 12h14"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+            />
+          </svg>
+
+          <svg
+            *ngIf="isEditMode"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <path
+              d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <polyline
+              points="17 21 17 13 7 13 7 21"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <polyline
+              points="7 3 7 8 15 8"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+
+          <span>{{ isEditMode ? "ذخیره تغییرات" : "افزودن سوال" }}</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

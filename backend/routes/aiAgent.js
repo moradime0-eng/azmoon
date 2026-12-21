@@ -1,0 +1,72 @@
+"use strict";
+
+const express = require("express");
+const router = express.Router();
+const multer = require("multer");
+
+const authMiddleware = require("../middleware/auth");
+const adminOnly = require("../middleware/adminOnly");
+const aiAgentController = require("../controllers/aiAgentController");
+
+// ─── Multer ───────────────────────────────────────────────
+const ALLOWED = /\.(txt|md|csv|json|xlsx|xls|pdf|docx|doc|zip)$/i;
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 50 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => {
+    if (!ALLOWED.test(file.originalname)) {
+      return cb(
+        new Error(
+          "فرمت فایل پشتیبانی نمی‌شود. مجاز: PDF, Word, Excel, CSV, TXT, JSON, ZIP",
+        ),
+      );
+    }
+    cb(null, true);
+  },
+});
+
+function handleUpload(req, res, next) {
+  upload.single("file")(req, res, (err) => {
+    if (err) {
+      const msg =
+        err.code === "LIMIT_FILE_SIZE"
+          ? "حجم فایل نباید بیشتر از ۵۰ مگابایت باشد"
+          : err.message;
+      return res.status(400).json({ success: false, message: msg });
+    }
+    next();
+  });
+}
+
+router.use(authMiddleware);
+router.use(adminOnly);
+
+// ─── گفتگو ────────────────────────────────────────────────
+router.post("/message", aiAgentController.processMessage);
+
+// ─── آپلود فایل ──────────────────────────────────────────
+router.post("/upload", handleUpload, aiAgentController.uploadFile);
+
+router.get("/upload-status/:jobKey", aiAgentController.getUploadStatus);
+
+// ─── سشن ──────────────────────────────────────────────────
+router.get("/session/:sessionId", aiAgentController.getSession);
+router.post("/reset", aiAgentController.resetSession);
+
+// ─── Schema ───────────────────────────────────────────────
+router.get("/schema", aiAgentController.getSchema);
+
+// ─── Export ───────────────────────────────────────────────
+router.post("/export", aiAgentController.exportResource);
+router.post("/export-generated", aiAgentController.exportGenerated);
+
+// ─── Knowledge ────────────────────────────────────────────
+router.get("/knowledge/documents", aiAgentController.listKnowledgeDocuments);
+router.post("/knowledge/search", aiAgentController.searchKnowledge);
+router.delete(
+  "/knowledge/documents/:documentId",
+  aiAgentController.deleteKnowledgeDocument,
+);
+
+module.exports = router;

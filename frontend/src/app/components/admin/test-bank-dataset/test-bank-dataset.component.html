@@ -1,0 +1,1803 @@
+<!-- ══ Loading ══════════════════════════════════════════════ -->
+<div class="loading-screen" *ngIf="isLoading">
+  <div class="loading-box">
+    <div class="spin-ring"></div>
+    <p>در حال بارگذاری...</p>
+  </div>
+</div>
+
+<div class="ds-wrapper" *ngIf="!isLoading" @fadeIn>
+  <!-- ══ Toast ════════════════════════════════════════════ -->
+  <div class="toast-wrap" *ngIf="showToast" @fadeIn>
+    <div
+      class="toast-pill"
+      [class.t-success]="toastKind === 'success'"
+      [class.t-error]="toastKind === 'error'"
+      [class.t-warning]="toastKind === 'warning'"
+      [class.t-info]="toastKind === 'info'"
+    >
+      <span>{{ getToastEmoji(toastKind) }}</span>
+      <span class="toast-text">{{ toastMsg }}</span>
+      <button class="toast-x" (click)="dismissToast()">✕</button>
+    </div>
+  </div>
+
+  <!-- ══ Delete Confirm Modal ═════════════════════════════ -->
+  <div
+    class="modal-overlay"
+    *ngIf="showDeleteConfirm"
+    @fadeIn
+    (click)="cancelDelete()"
+  >
+    <div class="modal-box" (click)="$event.stopPropagation()" @fadeInUp>
+      <div class="modal-icon">🗑️</div>
+      <h3>حذف دیتاست</h3>
+      <p>آیا از حذف «{{ deleteTargetTitle }}» اطمینان دارید؟</p>
+      <div class="modal-actions">
+        <button class="btn-modal-cancel" (click)="cancelDelete()">
+          انصراف
+        </button>
+        <button class="btn-modal-delete" (click)="doDelete()">حذف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ Import Preview Modal ══════════════════════════════ -->
+  <div
+    class="modal-overlay"
+    *ngIf="showImportModal"
+    @fadeIn
+    (click)="!isSavingImport && cancelImport()"
+  >
+    <div class="import-modal" (click)="$event.stopPropagation()" @fadeInUp>
+      <div class="import-modal__header">
+        <h3 class="import-modal__title">📤 پیش‌نمایش ایمپورت دیتاست</h3>
+        <button
+          type="button"
+          class="modal-close-btn"
+          (click)="cancelImport()"
+          [disabled]="isSavingImport"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="import-warnings" *ngIf="importWarnings.length > 0">
+        <strong>⚠️ هشدارها ({{ importWarnings.length }})</strong>
+        <ul>
+          <li *ngFor="let w of importWarnings">{{ w }}</li>
+        </ul>
+      </div>
+
+      <div class="import-errors" *ngIf="importErrors.length > 0">
+        <strong>❌ خطاها ({{ importErrors.length }})</strong>
+        <ul>
+          <li *ngFor="let e of importErrors">{{ e }}</li>
+        </ul>
+      </div>
+
+      <div class="import-stats">
+        <span
+          >کل: <strong>{{ importPreview.length }}</strong></span
+        >
+        <span
+          >انتخاب‌شده: <strong>{{ selectedImportCount }}</strong></span
+        >
+        <div class="import-stats__actions">
+          <button
+            type="button"
+            class="btn-link"
+            (click)="selectAllImport(true)"
+            [disabled]="isSavingImport"
+          >
+            انتخاب همه
+          </button>
+          <span class="import-divider">|</span>
+          <button
+            type="button"
+            class="btn-link"
+            (click)="selectAllImport(false)"
+            [disabled]="isSavingImport"
+          >
+            لغو انتخاب
+          </button>
+        </div>
+      </div>
+
+      <div class="import-list">
+        <div
+          class="import-item"
+          *ngFor="let ds of importPreview; let i = index"
+          [class.import-item--selected]="ds.selected"
+          [class.import-item--disabled]="isSavingImport"
+          (click)="!isSavingImport && toggleImportSelect(i)"
+        >
+          <div class="import-item__check">
+            <div class="check-box" [class.check-box--checked]="ds.selected">
+              <span *ngIf="ds.selected">✓</span>
+            </div>
+          </div>
+          <div class="import-item__info">
+            <div class="import-item__title">{{ ds.title }}</div>
+            <div class="import-item__desc" *ngIf="ds.description">
+              {{ ds.description }}
+            </div>
+            <div class="import-item__answers" *ngIf="ds.answers.length > 0">
+              <span
+                class="answer-chip"
+                *ngFor="let ans of ds.answers.slice(0, 6)"
+                [title]="getQuestionShortText(ans.questionId)"
+              >
+                {{ getAnswerPreviewText(ans) }}
+              </span>
+              <span
+                class="answer-chip answer-chip--more"
+                *ngIf="ds.answers.length > 6"
+              >
+                +{{ ds.answers.length - 6 }} بیشتر
+              </span>
+            </div>
+            <div class="import-item__empty" *ngIf="ds.answers.length === 0">
+              ⚠️ بدون پاسخ
+            </div>
+          </div>
+          <div class="import-item__badge">
+            <span class="badge-num">{{ ds.answers.length }}</span>
+            <span class="badge-sep">/</span>
+            <span class="badge-total">{{ answerableQuestions.length }}</span>
+            <small>پاسخ</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="import-modal__footer">
+        <button
+          type="button"
+          class="btn-ghost"
+          (click)="cancelImport()"
+          [disabled]="isSavingImport"
+        >
+          انصراف
+        </button>
+        <button
+          type="button"
+          class="btn-confirm-import"
+          (click)="confirmImport()"
+          [disabled]="isSavingImport || selectedImportCount === 0"
+        >
+          <span class="save-spin" *ngIf="isSavingImport"></span>
+          <span *ngIf="!isSavingImport"
+            >✅ ذخیره {{ selectedImportCount }} دیتاست</span
+          >
+          <span *ngIf="isSavingImport">⏳ در حال ذخیره...</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ Top Bar ══════════════════════════════════════════ -->
+  <header class="top-bar">
+    <div class="tb-left">
+      <button class="icon-btn" (click)="goBack()" title="بازگشت">
+        <svg
+          width="20"
+          height="20"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+          />
+        </svg>
+      </button>
+      <div class="tb-brand">
+        <span class="tb-emoji">📋</span>
+        <div>
+          <h1>دیتاست‌های بانک سوال</h1>
+          <p>
+            <span class="breadcrumb-link" (click)="goBack()">بانک سوالات</span>
+            <span class="breadcrumb-sep">›</span>
+            <span>{{ testBankTitle }}</span>
+            <span class="breadcrumb-sep">›</span>
+            <span *ngIf="viewMode === 'list'">دیتاست‌ها</span>
+            <span *ngIf="viewMode === 'detail' && selectedDataset">{{
+              selectedDataset.title
+            }}</span>
+            <span *ngIf="viewMode === 'form'">دیتاست جدید</span>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tb-actions">
+      <button class="btn-ghost" (click)="goBack()">
+        <svg
+          width="16"
+          height="16"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M6 18 18 6M6 6l12 12"
+          />
+        </svg>
+        بازگشت
+      </button>
+
+      <ng-container *ngIf="viewMode === 'list'">
+        <button
+          type="button"
+          class="btn-export"
+          (click)="exportDatasets()"
+          [disabled]="isExporting || totalItems === 0"
+          title="خروجی اکسل دیتاست‌ها"
+        >
+          <span class="save-spin" *ngIf="isExporting"></span>
+          <span *ngIf="!isExporting">📥 خروجی اکسل</span>
+          <span *ngIf="isExporting">در حال تولید...</span>
+        </button>
+
+        <label
+          class="btn-import"
+          [class.btn-import--disabled]="isImporting || !questionsFullyLoaded"
+          title="ایمپورت دیتاست از اکسل"
+        >
+          <span class="save-spin save-spin--purple" *ngIf="isImporting"></span>
+          <span *ngIf="!isImporting">📤 ایمپورت اکسل</span>
+          <span *ngIf="isImporting">در حال پردازش...</span>
+          <input
+            type="file"
+            accept=".xlsx,.xls"
+            style="display: none"
+            (change)="onImportFileSelected($event)"
+            [disabled]="isImporting || !questionsFullyLoaded"
+          />
+        </label>
+
+        <button class="btn-primary" (click)="openNewDatasetForm()">
+          <svg
+            width="18"
+            height="18"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 4.5v15m7.5-7.5h-15"
+            />
+          </svg>
+          دیتاست جدید
+        </button>
+      </ng-container>
+    </div>
+  </header>
+
+  <div class="ds-content">
+    <!-- ══ Info Header ════════════════════════════════════ -->
+    <div class="info-header" @fadeInUp>
+      <div class="ih-main">
+        <div class="ih-icon">📚</div>
+        <div>
+          <h2>{{ testBankTitle }}</h2>
+          <div class="ih-badges">
+            <span class="ih-badge ib-type">{{ testBankType }}</span>
+            <span class="ih-badge ib-total">{{ questions.length }} سوال</span>
+            <span class="ih-badge ib-answerable"
+              >{{ answerableQuestions.length }} سوال پاسخ‌دار</span
+            >
+            <span class="ih-badge ib-desc"
+              >{{ questions.length - answerableQuestions.length }} تشریحی</span
+            >
+            <span class="ih-badge ib-datasets">{{ totalItems }} دیتاست</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════ -->
+    <!-- VIEW: DATASET DETAIL (with bulk answer mode)        -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div
+      class="dataset-detail-panel"
+      *ngIf="viewMode === 'detail' && selectedDataset"
+      @fadeInUp
+    >
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-icon pi-blue">📊</div>
+          <div>
+            <h2>{{ selectedDataset.title }}</h2>
+            <p *ngIf="selectedDataset.description">
+              {{ selectedDataset.description }}
+            </p>
+          </div>
+
+          <div class="panel-head-actions">
+            <!-- Bulk Answer Toggle Button -->
+            <button
+              class="btn-bulk-answer"
+              *ngIf="!isBulkAnswerMode && !isEditingDetail"
+              (click)="startBulkAnswerMode(); $event.stopPropagation()"
+            >
+              📝 شروع پاسخ‌دهی
+            </button>
+
+            <button
+              class="btn-ghost btn-sm"
+              *ngIf="!isEditingDetail && !isBulkAnswerMode"
+              (click)="startEditDetail(); $event.stopPropagation()"
+            >
+              ✏️ ویرایش تنظیمات
+            </button>
+            <button
+              class="btn-ghost btn-sm btn-danger"
+              *ngIf="!isEditingDetail && !isBulkAnswerMode"
+              (click)="confirmDelete(selectedDataset); $event.stopPropagation()"
+            >
+              🗑️ حذف
+            </button>
+            <button class="btn-ghost btn-sm" (click)="closeDatasetDetail()">
+              ✕ بستن
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <!-- ══════════════════════════════════════════════ -->
+          <!-- INLINE EDIT FORM (shows when isEditingDetail) -->
+          <!-- ══════════════════════════════════════════════ -->
+          <div class="detail-edit-section" *ngIf="isEditingDetail" @slideDown>
+            <div class="detail-edit-header">
+              <span class="detail-edit-icon">✏️</span>
+              <h3>ویرایش تنظیمات دیتاست</h3>
+            </div>
+
+            <div [formGroup]="detailEditForm" class="detail-edit-body">
+              <!-- Title & Description -->
+              <div class="ds-meta-row">
+                <div class="fgroup">
+                  <label class="flabel"
+                    >عنوان دیتاست <span class="req-dot"></span
+                  ></label>
+                  <div class="finput-wrap">
+                    <input
+                      type="text"
+                      formControlName="title"
+                      placeholder="عنوان دیتاست"
+                    />
+                  </div>
+                </div>
+                <div class="fgroup">
+                  <label class="flabel"
+                    >توضیحات <span class="opt-badge">اختیاری</span></label
+                  >
+                  <div class="finput-wrap">
+                    <input
+                      type="text"
+                      formControlName="description"
+                      placeholder="توضیحات..."
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Version Selection -->
+              <div class="ds-version-section">
+                <label class="flabel">نسخه Dataset</label>
+                <div class="version-grid">
+                  <div
+                    *ngFor="let v of versionOptions"
+                    class="version-card"
+                    [class.version-card--selected]="
+                      detailEditForm.get('version')?.value === v.value
+                    "
+                    (click)="detailEditForm.get('version')?.setValue(v.value)"
+                  >
+                    <span class="version-label">{{ v.label }}</span>
+                    <span class="version-desc">{{ v.desc }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Precision / Tolerance / Format -->
+              <div class="ds-meta-row ds-meta-row--3col">
+                <div class="fgroup">
+                  <label class="flabel">دقت پیش‌فرض</label>
+                  <div class="finput-wrap">
+                    <input
+                      type="number"
+                      formControlName="defaultPrecision"
+                      min="0"
+                      max="15"
+                    />
+                  </div>
+                </div>
+                <div class="fgroup">
+                  <label class="flabel">تلرانس (±)</label>
+                  <div class="finput-wrap">
+                    <input
+                      type="number"
+                      formControlName="defaultTolerance"
+                      min="0"
+                      step="any"
+                    />
+                  </div>
+                </div>
+                <div class="fgroup">
+                  <label class="flabel">فرمت پاسخ</label>
+                  <select class="finput" formControlName="defaultAnswerFormat">
+                    <option *ngFor="let f of formatOptions" [value]="f.value">
+                      {{ f.label }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Numeral System -->
+              <div class="ds-meta-row">
+                <div class="fgroup">
+                  <label class="flabel">سیستم ارقام</label>
+                  <select class="finput" formControlName="defaultNumeralSystem">
+                    <option
+                      *ngFor="let n of numeralSystemOptions"
+                      [value]="n.value"
+                    >
+                      {{ n.label }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- File Upload -->
+              <div class="ds-files-section">
+                <div class="ds-files-header">
+                  <div class="ds-files-title">
+                    <span class="ds-files-icon">📎</span>
+                    <span>فایل‌های پیوست</span>
+                    <span
+                      class="ds-files-count"
+                      *ngIf="detailTotalFilesCount > 0"
+                      >{{ detailTotalFilesCount }} فایل</span
+                    >
+                  </div>
+                  <label class="ds-upload-btn">
+                    <input
+                      type="file"
+                      multiple
+                      (change)="onDetailFilesSelected($event)"
+                      style="display: none"
+                    />
+                    <svg
+                      width="16"
+                      height="16"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"
+                      />
+                    </svg>
+                    افزودن فایل
+                  </label>
+                </div>
+
+                <div
+                  class="ds-files-list"
+                  *ngIf="detailExistingFiles.length > 0"
+                >
+                  <div
+                    class="ds-file-item"
+                    *ngFor="let file of detailExistingFiles"
+                  >
+                    <div class="ds-file-info">
+                      <span class="ds-file-icon">{{
+                        getFileIcon(file.mimeType)
+                      }}</span>
+                      <div class="ds-file-details">
+                        <span class="ds-file-name">{{
+                          file.originalName
+                        }}</span>
+                        <span class="ds-file-size">{{
+                          formatFileSize(file.size)
+                        }}</span>
+                      </div>
+                    </div>
+                    <button
+                      class="ds-file-remove"
+                      (click)="removeDetailExistingFile(file._id!)"
+                      title="حذف فایل"
+                      type="button"
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M6 18 18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  class="ds-files-list"
+                  *ngIf="detailPendingFiles.length > 0"
+                >
+                  <div
+                    class="ds-file-item ds-file-pending"
+                    *ngFor="let file of detailPendingFiles; let fi = index"
+                  >
+                    <div class="ds-file-info">
+                      <span class="ds-file-icon">{{
+                        getFileIcon(file.type)
+                      }}</span>
+                      <div class="ds-file-details">
+                        <span class="ds-file-name">{{ file.name }}</span>
+                        <span class="ds-file-size">{{
+                          formatFileSize(file.size)
+                        }}</span>
+                        <span class="ds-file-new-badge">جدید</span>
+                      </div>
+                    </div>
+                    <button
+                      class="ds-file-remove"
+                      (click)="removeDetailPendingFile(fi)"
+                      title="حذف"
+                      type="button"
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M6 18 18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ds-files-empty" *ngIf="detailTotalFilesCount === 0">
+                  <span>📂</span>
+                  <p>فایلی اضافه نشده</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Edit Actions -->
+            <div class="detail-edit-actions">
+              <button
+                type="button"
+                class="btn-ghost"
+                (click)="cancelEditDetail()"
+              >
+                انصراف
+              </button>
+              <button
+                type="button"
+                class="btn-save"
+                (click)="saveEditDetail()"
+                [disabled]="isSavingDetail || detailEditForm.invalid"
+              >
+                <span class="save-spin" *ngIf="isSavingDetail"></span>
+                <svg
+                  *ngIf="!isSavingDetail"
+                  width="17"
+                  height="17"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                  />
+                </svg>
+                {{ isSavingDetail ? "در حال ذخیره..." : "ذخیره تغییرات" }}
+              </button>
+            </div>
+          </div>
+
+          <!-- ══════════════════════════════════════════════ -->
+          <!-- READ-ONLY sections (hidden when editing)      -->
+          <!-- ══════════════════════════════════════════════ -->
+          <ng-container *ngIf="!isEditingDetail">
+            <!-- Bulk Answer Mode Banner -->
+            <div class="bulk-answer-banner" *ngIf="isBulkAnswerMode" @slideDown>
+              <div class="bulk-banner-content">
+                <div class="bulk-banner-icon">📝</div>
+                <div class="bulk-banner-info">
+                  <h3>حالت پاسخ‌دهی فعال است</h3>
+                  <p>
+                    به سوالات پاسخ دهید و سپس دکمه «ذخیره همه پاسخ‌ها» را بزنید
+                  </p>
+                </div>
+                <div class="bulk-banner-stats">
+                  <div class="bulk-stat">
+                    <span class="bulk-stat-value">{{ bulkAnsweredCount }}</span>
+                    <span class="bulk-stat-label">پاسخ‌داده</span>
+                  </div>
+                  <span class="bulk-stat-sep">/</span>
+                  <div class="bulk-stat">
+                    <span class="bulk-stat-value">{{
+                      bulkTotalAnswerable
+                    }}</span>
+                    <span class="bulk-stat-label">کل</span>
+                  </div>
+                </div>
+              </div>
+              <div class="bulk-banner-progress">
+                <div class="bulk-progress-bar">
+                  <div
+                    class="bulk-progress-fill"
+                    [style.width.%]="bulkCompletionPercent"
+                  ></div>
+                </div>
+                <span class="bulk-progress-text"
+                  >{{ bulkCompletionPercent }}%</span
+                >
+              </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div
+              class="ds-stats-grid"
+              *ngIf="$any(selectedDataset).stats && !isBulkAnswerMode"
+            >
+              <div class="stat-card">
+                <span class="stat-icon">📝</span>
+                <div class="stat-info">
+                  <span class="stat-value">{{
+                    $any(selectedDataset).stats.totalQuestions
+                  }}</span>
+                  <span class="stat-label">کل سوالات</span>
+                </div>
+              </div>
+              <div class="stat-card stat-card--success">
+                <span class="stat-icon">✅</span>
+                <div class="stat-info">
+                  <span class="stat-value">{{
+                    $any(selectedDataset).stats.answeredQuestions
+                  }}</span>
+                  <span class="stat-label">پاسخ‌داده‌شده</span>
+                </div>
+              </div>
+              <div class="stat-card stat-card--info">
+                <span class="stat-icon">🔒</span>
+                <div class="stat-info">
+                  <span class="stat-value">{{
+                    $any(selectedDataset).stats.verifiedQuestions
+                  }}</span>
+                  <span class="stat-label">تأیید‌شده</span>
+                </div>
+              </div>
+              <div class="stat-card">
+                <span class="stat-icon">📈</span>
+                <div class="stat-info">
+                  <span class="stat-value"
+                    >{{ getCompletionPercent(selectedDataset) }}%</span
+                  >
+                  <span class="stat-label">تکمیل</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div
+              class="ds-progress-row"
+              *ngIf="$any(selectedDataset).stats && !isBulkAnswerMode"
+            >
+              <div class="ds-prog-info">
+                <span class="ds-prog-label">پیشرفت</span>
+                <span class="ds-prog-count">
+                  <strong>{{
+                    $any(selectedDataset).stats.answeredQuestions
+                  }}</strong>
+                  از
+                  <strong>{{
+                    $any(selectedDataset).stats.totalQuestions
+                  }}</strong>
+                </span>
+              </div>
+              <div class="ds-progress-bar">
+                <div
+                  class="ds-progress-fill"
+                  [style.width.%]="getCompletionPercent(selectedDataset)"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Config Info -->
+            <div
+              class="ds-config-section"
+              *ngIf="$any(selectedDataset).config && !isBulkAnswerMode"
+            >
+              <h3 class="section-title">⚙️ تنظیمات</h3>
+              <div class="config-grid">
+                <div class="config-item">
+                  <span class="config-label">نسخه</span>
+                  <span class="config-value config-badge">{{
+                    getVersionLabel($any(selectedDataset).config.version)
+                  }}</span>
+                </div>
+                <div class="config-item">
+                  <span class="config-label">دقت پیش‌فرض</span>
+                  <span class="config-value">{{
+                    $any(selectedDataset).config.defaultPrecision ?? "خودکار"
+                  }}</span>
+                </div>
+                <div class="config-item">
+                  <span class="config-label">تلرانس</span>
+                  <span class="config-value">{{
+                    $any(selectedDataset).config.defaultTolerance
+                  }}</span>
+                </div>
+                <div class="config-item">
+                  <span class="config-label">فرمت پاسخ</span>
+                  <span class="config-value config-badge">{{
+                    getFormatLabel(
+                      $any(selectedDataset).config.defaultAnswerFormat
+                    )
+                  }}</span>
+                </div>
+                <div class="config-item">
+                  <span class="config-label">سیستم ارقام</span>
+                  <span class="config-value config-badge">{{
+                    $any(selectedDataset).config.defaultNumeralSystem ===
+                    "persian"
+                      ? "فارسی"
+                      : "لاتین"
+                  }}</span>
+                </div>
+              </div>
+              <div
+                class="config-instructions"
+                *ngIf="$any(selectedDataset).config.generationInstructions"
+              >
+                <span class="config-label">دستورالعمل تولید:</span>
+                <p>{{ $any(selectedDataset).config.generationInstructions }}</p>
+              </div>
+            </div>
+
+            <!-- Source Breakdown -->
+            <div
+              class="ds-source-section"
+              *ngIf="datasetStats?.bySource?.length && !isBulkAnswerMode"
+            >
+              <h3 class="section-title">📊 منابع تولید</h3>
+              <div class="source-list">
+                <div
+                  class="source-item"
+                  *ngFor="let src of datasetStats!.bySource"
+                >
+                  <span class="source-icon">{{ getSourceIcon(src._id) }}</span>
+                  <span class="source-name">{{ getSourceLabel(src._id) }}</span>
+                  <div class="source-stats">
+                    <span class="source-count">{{ src.count }} سوال</span>
+                    <span class="source-answered" *ngIf="src.answered"
+                      >{{ src.answered }} پاسخ</span
+                    >
+                    <span class="source-verified" *ngIf="src.verified"
+                      >{{ src.verified }} تأیید</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CTA: Start Answering (if not bulk mode and has unanswered) -->
+            <div
+              class="bulk-cta"
+              *ngIf="
+                !isBulkAnswerMode &&
+                !isLoadingDatasetQuestions &&
+                datasetQuestions.length > 0 &&
+                getCompletionPercent(selectedDataset) < 100
+              "
+              @fadeInUp
+            >
+              <div class="bulk-cta-content">
+                <div class="bulk-cta-icon">🎯</div>
+                <div class="bulk-cta-info">
+                  <h3>پاسخ‌دهی به سوالات</h3>
+                  <p>
+                    {{
+                      bulkTotalAnswerable -
+                        ($any(selectedDataset).stats?.answeredQuestions || 0)
+                    }}
+                    سوال بدون پاسخ باقی مانده. برای شروع پاسخ‌دهی کلیک کنید.
+                  </p>
+                </div>
+                <button
+                  class="btn-bulk-answer btn-bulk-answer--lg"
+                  (click)="startBulkAnswerMode()"
+                >
+                  📝 شروع پاسخ‌دهی
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- DatasetQuestion List -->
+          <div class="ds-questions-section">
+            <h3 class="section-title">📋 سوالات و پاسخ‌ها</h3>
+
+            <div class="datasets-loading" *ngIf="isLoadingDatasetQuestions">
+              <div class="spin-ring spin-ring--sm"></div>
+              <span>در حال بارگذاری سوالات...</span>
+            </div>
+
+            <div
+              class="dq-list"
+              *ngIf="!isLoadingDatasetQuestions"
+              [@listAnim]="datasetQuestions.length"
+            >
+              <div
+                *ngFor="let dq of datasetQuestions; let qi = index"
+                class="dq-card"
+                [class.dq-card--answered]="
+                  isBulkAnswerMode
+                    ? isBulkQuestionAnswered(dq._id)
+                    : dq.isAnswered
+                "
+                [class.dq-card--verified]="dq.isVerified"
+                [class.dq-card--editing]="isEditingQuestion(dq)"
+                [class.dq-card--bulk-active]="
+                  isBulkAnswerMode && currentBulkQuestionIndex === qi
+                "
+                [attr.data-question-index]="qi"
+              >
+                <div class="dq-header">
+                  <div
+                    class="dq-num"
+                    [class.dq-num--done]="
+                      isBulkAnswerMode
+                        ? isBulkQuestionAnswered(dq._id)
+                        : dq.isAnswered
+                    "
+                  >
+                    <span>{{ qi + 1 }}</span>
+                    <svg
+                      *ngIf="dq.isVerified"
+                      class="dq-verified-icon"
+                      width="12"
+                      height="12"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="#10b981"
+                      stroke-width="3"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="m4.5 12.75 6 6 9-13.5"
+                      />
+                    </svg>
+                  </div>
+
+                  <div class="dq-info">
+                    <div
+                      class="dq-text"
+                      [innerHTML]="renderQuestionHtml(dq.questionText)"
+                    ></div>
+                    <div class="dq-badges">
+                      <span
+                        class="dq-badge"
+                        [class.dqb-test]="dq.questionType === 'test'"
+                        [class.dqb-num]="dq.questionType === 'numerical'"
+                        [class.dqb-desc]="dq.questionType === 'descriptive'"
+                      >
+                        {{
+                          dq.questionType === "test"
+                            ? "🔘 تستی"
+                            : dq.questionType === "numerical"
+                              ? "🔢 عددی"
+                              : "📝 تشریحی"
+                        }}
+                      </span>
+                      <span class="dq-badge dqb-weight"
+                        >⚖️ {{ dq.weight }}</span
+                      >
+                      <span class="dq-badge" *ngIf="dq.unit"
+                        >📏 {{ dq.unit }}</span
+                      >
+                      <span
+                        class="dq-badge"
+                        [class]="
+                          getSourceBadgeClass(dq.generationMetadata.source)
+                        "
+                      >
+                        {{ getSourceIcon(dq.generationMetadata.source) }}
+                        {{ getSourceLabel(dq.generationMetadata.source) }}
+                      </span>
+                      <span class="dq-badge dqb-verified" *ngIf="dq.isVerified"
+                        >✅ تأیید‌شده</span
+                      >
+                    </div>
+                  </div>
+
+                  <!-- Single edit button (non-bulk mode) -->
+                  <button
+                    class="dq-edit-btn"
+                    *ngIf="
+                      !isBulkAnswerMode &&
+                      dq.questionType !== 'descriptive' &&
+                      !isEditingQuestion(dq)
+                    "
+                    (click)="startEditQuestion(dq); $event.stopPropagation()"
+                    title="ویرایش پاسخ"
+                  >
+                    ✏️
+                  </button>
+                </div>
+
+                <!-- ══════════════════════════════════════ -->
+                <!-- BULK ANSWER INLINE (shows in bulk mode) -->
+                <!-- ══════════════════════════════════════ -->
+                <div
+                  class="dq-bulk-answer"
+                  *ngIf="isBulkAnswerMode && dq.questionType !== 'descriptive'"
+                  @slideDown
+                >
+                  <!-- Test-type: Show options as clickable cards -->
+                  <ng-container *ngIf="dq.questionType === 'test'">
+                    <div class="bulk-options-grid">
+                      <button
+                        *ngFor="
+                          let opt of getQuestionOptions(dq);
+                          let oi = index
+                        "
+                        class="bulk-option-btn"
+                        [class.bulk-option-btn--selected]="
+                          getBulkAnswer(dq._id)?.selectedOption === oi
+                        "
+                        (click)="setBulkSelectedOption(dq._id, oi)"
+                        type="button"
+                      >
+                        <span class="bulk-option-letter">{{
+                          getOptionLabel(oi)
+                        }}</span>
+                        <span
+                          class="bulk-option-text"
+                          [innerHTML]="renderQuestionHtml(opt.text)"
+                        ></span>
+                        <span
+                          class="bulk-option-check"
+                          *ngIf="getBulkAnswer(dq._id)?.selectedOption === oi"
+                          >✓</span
+                        >
+                      </button>
+                    </div>
+                  </ng-container>
+
+                  <!-- Numerical-type: Show input fields -->
+                  <ng-container *ngIf="dq.questionType === 'numerical'">
+                    <div class="bulk-numerical-grid">
+                      <div class="fgroup bulk-num-main">
+                        <label class="flabel flabel-sm"
+                          >پاسخ عددی <span class="req-dot"></span
+                        ></label>
+                        <input
+                          type="number"
+                          class="finput finput-lg"
+                          [value]="getBulkAnswer(dq._id)?.numericalAnswer"
+                          (input)="
+                            setBulkNumericalAnswer(
+                              dq._id,
+                              $any($event.target).value
+                            )
+                          "
+                          step="any"
+                          placeholder="مثال: 3.14"
+                        />
+                      </div>
+                      <div class="fgroup">
+                        <label class="flabel flabel-sm">تلرانس (±)</label>
+                        <input
+                          type="number"
+                          class="finput"
+                          [value]="getBulkAnswer(dq._id)?.tolerance"
+                          (input)="
+                            setBulkTolerance(dq._id, $any($event.target).value)
+                          "
+                          min="0"
+                          step="any"
+                        />
+                      </div>
+                      <div class="fgroup">
+                        <label class="flabel flabel-sm">دقت</label>
+                        <input
+                          type="number"
+                          class="finput"
+                          [value]="getBulkAnswer(dq._id)?.precision"
+                          (input)="
+                            setBulkPrecision(dq._id, $any($event.target).value)
+                          "
+                          min="0"
+                          max="15"
+                        />
+                      </div>
+                      <div class="fgroup">
+                        <label class="flabel flabel-sm">فرمت</label>
+                        <select
+                          class="finput"
+                          [value]="getBulkAnswer(dq._id)?.answerFormat"
+                          (change)="
+                            setBulkFormat(dq._id, $any($event.target).value)
+                          "
+                        >
+                          <option
+                            *ngFor="let f of formatOptions"
+                            [value]="f.value"
+                          >
+                            {{ f.label }}
+                          </option>
+                        </select>
+                      </div>
+                    </div>
+                  </ng-container>
+                </div>
+
+                <!-- Answer Display (non-bulk, already answered) -->
+                <div
+                  class="dq-answer"
+                  *ngIf="
+                    !isBulkAnswerMode && !isEditingQuestion(dq) && dq.isAnswered
+                  "
+                >
+                  <ng-container *ngIf="dq.questionType === 'test'">
+                    <span class="dq-answer-label">پاسخ:</span>
+                    <span class="dq-answer-value"
+                      >گزینه {{ getOptionLabel(dq.selectedOption ?? 0) }}</span
+                    >
+                  </ng-container>
+                  <ng-container *ngIf="dq.questionType === 'numerical'">
+                    <span class="dq-answer-label">پاسخ:</span>
+                    <span class="dq-answer-value">
+                      {{ getDatasetQuestionDisplayAnswer(dq) }}
+                      <span *ngIf="dq.unit" class="dq-unit">{{ dq.unit }}</span>
+                    </span>
+                    <span class="dq-tolerance" *ngIf="dq.tolerance > 0">{{
+                      getToleranceRange(dq)
+                    }}</span>
+                    <span class="dq-precision" *ngIf="dq.precision !== null"
+                      >دقت: {{ dq.precision }}</span
+                    >
+                    <span class="dq-format">{{
+                      getFormatLabel(dq.answerFormat)
+                    }}</span>
+                  </ng-container>
+                </div>
+
+                <div
+                  class="dq-no-answer"
+                  *ngIf="
+                    !isBulkAnswerMode &&
+                    !isEditingQuestion(dq) &&
+                    !dq.isAnswered
+                  "
+                >
+                  <span>❌ بدون پاسخ</span>
+                </div>
+
+                <!-- Inline Edit Form (single question, non-bulk) -->
+                <div
+                  class="dq-edit-form"
+                  *ngIf="!isBulkAnswerMode && isEditingQuestion(dq)"
+                  @slideDown
+                >
+                  <ng-container *ngIf="editingQuestion">
+                    <div
+                      class="dq-edit-grid"
+                      *ngIf="editingQuestion.questionType === 'numerical'"
+                    >
+                      <div class="fgroup">
+                        <label class="flabel flabel-sm"
+                          >پاسخ عددی <span class="req-dot"></span
+                        ></label>
+                        <input
+                          type="number"
+                          class="finput"
+                          [(ngModel)]="editingQuestion.numericalAnswer"
+                          step="any"
+                          placeholder="مثال: 3.14"
+                        />
+                      </div>
+                      <div class="fgroup">
+                        <label class="flabel flabel-sm">تلرانس (±)</label>
+                        <input
+                          type="number"
+                          class="finput"
+                          [(ngModel)]="editingQuestion.tolerance"
+                          min="0"
+                          step="any"
+                        />
+                      </div>
+                      <div class="fgroup">
+                        <label class="flabel flabel-sm"
+                          >دقت (ارقام اعشار)</label
+                        >
+                        <input
+                          type="number"
+                          class="finput"
+                          [(ngModel)]="editingQuestion.precision"
+                          min="0"
+                          max="15"
+                        />
+                      </div>
+                      <div class="fgroup">
+                        <label class="flabel flabel-sm">فرمت پاسخ</label>
+                        <select
+                          class="finput"
+                          [(ngModel)]="editingQuestion.answerFormat"
+                        >
+                          <option
+                            *ngFor="let f of formatOptions"
+                            [value]="f.value"
+                          >
+                            {{ f.label }}
+                          </option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div
+                      class="dq-edit-grid"
+                      *ngIf="editingQuestion.questionType === 'test'"
+                    >
+                      <div class="fgroup">
+                        <label class="flabel flabel-sm"
+                          >شماره گزینه صحیح (از ۰)</label
+                        >
+                        <input
+                          type="number"
+                          class="finput"
+                          [(ngModel)]="editingQuestion.selectedOption"
+                          min="0"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="dq-edit-actions">
+                      <button
+                        class="btn-save btn-sm"
+                        (click)="saveEditQuestion()"
+                        [disabled]="isSavingQuestion"
+                      >
+                        <span class="save-spin" *ngIf="isSavingQuestion"></span>
+                        {{ isSavingQuestion ? "ذخیره..." : "💾 ذخیره" }}
+                      </button>
+                      <button
+                        class="btn-ghost btn-sm"
+                        (click)="cancelEditQuestion()"
+                      >
+                        لغو
+                      </button>
+                    </div>
+                  </ng-container>
+                </div>
+
+                <div class="dq-guide" *ngIf="dq.answerGuide">
+                  <span class="dq-guide-label">💡 راهنما:</span>
+                  <span>{{ dq.answerGuide }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="dq-empty"
+              *ngIf="
+                !isLoadingDatasetQuestions && datasetQuestions.length === 0
+              "
+            >
+              <span>📝</span>
+              <p>هنوز سوالی برای این دیتاست ایجاد نشده است.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════ -->
+      <!-- FLOATING ACTION BAR (bulk mode)                    -->
+      <!-- ══════════════════════════════════════════════════ -->
+      <div class="bulk-action-bar" *ngIf="isBulkAnswerMode" @slideUp>
+        <div class="bulk-bar-content">
+          <!-- Progress info -->
+          <div class="bulk-bar-progress">
+            <div class="bulk-bar-progress-ring">
+              <svg viewBox="0 0 36 36" class="bulk-ring-svg">
+                <path
+                  class="bulk-ring-bg"
+                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                />
+                <path
+                  class="bulk-ring-fill"
+                  [attr.stroke-dasharray]="bulkCompletionPercent + ', 100'"
+                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                />
+              </svg>
+              <span class="bulk-ring-text">{{ bulkCompletionPercent }}%</span>
+            </div>
+            <div class="bulk-bar-info">
+              <span class="bulk-bar-count"
+                >{{ bulkAnsweredCount }} از {{ bulkTotalAnswerable }}</span
+              >
+              <span class="bulk-bar-label">پاسخ داده شده</span>
+            </div>
+          </div>
+
+          <!-- Save progress bar -->
+          <div class="bulk-save-progress" *ngIf="isSavingBulkAnswers">
+            <div class="bulk-save-progress-bar">
+              <div
+                class="bulk-save-progress-fill"
+                [style.width.%]="(bulkSaveProgress / bulkSaveTotal) * 100"
+              ></div>
+            </div>
+            <span class="bulk-save-text"
+              >ذخیره {{ bulkSaveProgress }} از {{ bulkSaveTotal }}...</span
+            >
+          </div>
+
+          <!-- Actions -->
+          <div class="bulk-bar-actions">
+            <button
+              class="btn-ghost"
+              (click)="cancelBulkAnswerMode()"
+              [disabled]="isSavingBulkAnswers"
+            >
+              انصراف
+            </button>
+            <button
+              class="btn-bulk-save"
+              (click)="saveBulkAnswers()"
+              [disabled]="isSavingBulkAnswers || bulkDirtyCount === 0"
+            >
+              <span class="save-spin" *ngIf="isSavingBulkAnswers"></span>
+              <ng-container *ngIf="!isSavingBulkAnswers">
+                💾 ذخیره همه پاسخ‌ها
+                <span class="bulk-save-badge" *ngIf="bulkDirtyCount > 0"
+                  >({{ bulkDirtyCount }})</span
+                >
+              </ng-container>
+              <span *ngIf="isSavingBulkAnswers">در حال ذخیره...</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════ -->
+    <!-- VIEW: DATASET FORM (Create only)                     -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div class="dataset-form-panel" *ngIf="viewMode === 'form'" @fadeInUp>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-icon pi-orange">➕</div>
+          <div>
+            <h2>دیتاست جدید</h2>
+            <p>
+              تنظیمات دیتاست را مشخص کنید — پس از ایجاد، می‌توانید پاسخ‌ها را
+              وارد کنید
+            </p>
+          </div>
+        </div>
+
+        <div class="panel-body" [formGroup]="datasetForm">
+          <div class="ds-meta-row">
+            <div class="fgroup">
+              <label class="flabel"
+                >عنوان دیتاست <span class="req-dot"></span
+              ></label>
+              <div class="finput-wrap">
+                <input
+                  type="text"
+                  formControlName="title"
+                  placeholder="مثال: سری اول — پاسخ‌نامه اصلی"
+                />
+              </div>
+            </div>
+            <div class="fgroup">
+              <label class="flabel"
+                >توضیحات <span class="opt-badge">اختیاری</span></label
+              >
+              <div class="finput-wrap">
+                <input
+                  type="text"
+                  formControlName="description"
+                  placeholder="توضیحات مختصر..."
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="ds-version-section">
+            <label class="flabel">نسخه Dataset</label>
+            <p class="flabel-desc">
+              تعیین می‌کند پاسخ‌ها با چه دقت و چه سبک نمایشی ساخته شوند
+            </p>
+            <div class="version-grid">
+              <div
+                *ngFor="let v of versionOptions"
+                class="version-card"
+                [class.version-card--selected]="
+                  datasetForm.get('version')?.value === v.value
+                "
+                (click)="datasetForm.get('version')?.setValue(v.value)"
+              >
+                <span class="version-label">{{ v.label }}</span>
+                <span class="version-desc">{{ v.desc }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ds-meta-row ds-meta-row--3col">
+            <div class="fgroup">
+              <label class="flabel"
+                >دقت پیش‌فرض (رقم اعشار)
+                <span class="opt-badge">اختیاری</span></label
+              >
+              <div class="finput-wrap">
+                <input
+                  type="number"
+                  formControlName="defaultPrecision"
+                  min="0"
+                  max="15"
+                  placeholder="مثال: 2"
+                />
+              </div>
+            </div>
+            <div class="fgroup">
+              <label class="flabel">تلرانس پیش‌فرض (±)</label>
+              <div class="finput-wrap">
+                <input
+                  type="number"
+                  formControlName="defaultTolerance"
+                  min="0"
+                  step="any"
+                  placeholder="مثال: 0.01"
+                />
+              </div>
+            </div>
+            <div class="fgroup">
+              <label class="flabel">فرمت پیش‌فرض پاسخ</label>
+              <select class="finput" formControlName="defaultAnswerFormat">
+                <option *ngFor="let f of formatOptions" [value]="f.value">
+                  {{ f.label }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ds-meta-row">
+            <div class="fgroup">
+              <label class="flabel">سیستم ارقام</label>
+              <select class="finput" formControlName="defaultNumeralSystem">
+                <option
+                  *ngFor="let n of numeralSystemOptions"
+                  [value]="n.value"
+                >
+                  {{ n.label }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <!-- File Upload -->
+          <div class="ds-files-section">
+            <div class="ds-files-header">
+              <div class="ds-files-title">
+                <span class="ds-files-icon">📎</span>
+                <span>فایل‌های پیوست</span>
+                <span class="ds-files-count" *ngIf="totalFilesCount > 0"
+                  >{{ totalFilesCount }} فایل</span
+                >
+              </div>
+              <label class="ds-upload-btn">
+                <input
+                  type="file"
+                  multiple
+                  (change)="onFilesSelected($event)"
+                  style="display: none"
+                />
+                <svg
+                  width="16"
+                  height="16"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"
+                  />
+                </svg>
+                افزودن فایل
+              </label>
+            </div>
+
+            <div class="ds-files-list" *ngIf="existingFiles.length > 0">
+              <div class="ds-file-item" *ngFor="let file of existingFiles">
+                <div class="ds-file-info">
+                  <span class="ds-file-icon">{{
+                    getFileIcon(file.mimeType)
+                  }}</span>
+                  <div class="ds-file-details">
+                    <span class="ds-file-name">{{ file.originalName }}</span>
+                    <span class="ds-file-size">{{
+                      formatFileSize(file.size)
+                    }}</span>
+                  </div>
+                </div>
+                <button
+                  class="ds-file-remove"
+                  (click)="removeExistingFile(file._id!)"
+                  title="حذف فایل"
+                  type="button"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M6 18 18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="ds-files-list" *ngIf="pendingFiles.length > 0">
+              <div
+                class="ds-file-item ds-file-pending"
+                *ngFor="let file of pendingFiles; let fi = index"
+              >
+                <div class="ds-file-info">
+                  <span class="ds-file-icon">{{ getFileIcon(file.type) }}</span>
+                  <div class="ds-file-details">
+                    <span class="ds-file-name">{{ file.name }}</span>
+                    <span class="ds-file-size">{{
+                      formatFileSize(file.size)
+                    }}</span>
+                    <span class="ds-file-new-badge">جدید</span>
+                  </div>
+                </div>
+                <button
+                  class="ds-file-remove"
+                  (click)="removePendingFile(fi)"
+                  title="حذف"
+                  type="button"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M6 18 18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="ds-files-empty" *ngIf="totalFilesCount === 0">
+              <span>📂</span>
+              <p>هنوز فایلی اضافه نشده — فایل‌ها اختیاری هستند</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-foot">
+          <button type="button" class="btn-ghost" (click)="cancelForm()">
+            انصراف
+          </button>
+          <button
+            type="button"
+            class="btn-save"
+            (click)="saveDatasetForm()"
+            [disabled]="isSaving || datasetForm.invalid"
+          >
+            <span class="save-spin" *ngIf="isSaving"></span>
+            <svg
+              *ngIf="!isSaving"
+              width="17"
+              height="17"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+              />
+            </svg>
+            {{ isSaving ? "در حال ایجاد..." : "ایجاد و شروع پاسخ‌دهی" }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════ -->
+    <!-- VIEW: DATASETS LIST                                  -->
+    <!-- ════════════════════════════════════════════════════ -->
+    <div class="datasets-section" *ngIf="viewMode === 'list'" @fadeInUp>
+      <div class="datasets-loading" *ngIf="isDatasetsLoading">
+        <div class="spin-ring spin-ring--sm"></div>
+      </div>
+
+      <div
+        *ngIf="datasets.length > 0"
+        class="ds-list"
+        [@listAnim]="datasets.length"
+      >
+        <div
+          *ngFor="let ds of datasets; let di = index"
+          class="ds-card"
+          (click)="openDatasetDetail(ds)"
+        >
+          <div class="ds-card-head">
+            <div class="ds-card-icon">📄</div>
+            <div class="ds-card-info">
+              <h3>{{ ds.title }}</h3>
+              <p *ngIf="ds.description">{{ ds.description }}</p>
+              <div class="ds-card-meta">
+                <ng-container *ngIf="isNewArchitecture(ds)">
+                  <span class="ds-meta-badge ds-meta-badge--version">{{
+                    getVersionLabel($any(ds).config?.version)
+                  }}</span>
+                  <span class="ds-meta-badge"
+                    >{{ $any(ds).stats?.answeredQuestions }}/{{
+                      $any(ds).stats?.totalQuestions
+                    }}
+                    پاسخ</span
+                  >
+                  <span
+                    class="ds-meta-badge ds-meta-badge--verified"
+                    *ngIf="$any(ds).stats?.verifiedQuestions > 0"
+                    >✅ {{ $any(ds).stats?.verifiedQuestions }} تأیید</span
+                  >
+                  <span class="ds-meta-badge" *ngIf="$any(ds).isComplete"
+                    >✅ کامل</span
+                  >
+                  <span
+                    class="ds-meta-badge ds-meta-badge--incomplete"
+                    *ngIf="!$any(ds).isComplete"
+                    >⏳ ناقص</span
+                  >
+                </ng-container>
+                <ng-container *ngIf="isLegacyArchitecture(ds)">
+                  <span class="ds-meta-badge"
+                    >{{ $any(ds).answers?.length || 0 }} پاسخ</span
+                  >
+                  <span class="ds-meta-badge ds-meta-badge--legacy"
+                    >📦 قدیمی</span
+                  >
+                </ng-container>
+                <span
+                  class="ds-meta-badge"
+                  *ngIf="ds.files && ds.files.length > 0"
+                  >📎 {{ ds.files.length }} فایل</span
+                >
+                <span class="ds-meta-date" *ngIf="ds.createdAt">{{
+                  formatShamsiDateTime(ds.createdAt)
+                }}</span>
+              </div>
+            </div>
+
+            <div
+              class="ds-card-progress"
+              *ngIf="isNewArchitecture(ds)"
+              (click)="$event.stopPropagation()"
+            >
+              <div class="ds-card-progress-bar">
+                <div
+                  class="ds-card-progress-fill"
+                  [style.width.%]="getCompletionPercent(ds)"
+                ></div>
+              </div>
+              <span class="ds-card-progress-text"
+                >{{ getCompletionPercent(ds) }}%</span
+              >
+            </div>
+
+            <div class="ds-card-actions" (click)="$event.stopPropagation()">
+              <button
+                class="ds-act-btn ds-act-view"
+                (click)="openDatasetDetail(ds)"
+                title="مشاهده"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"
+                  />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+                  />
+                </svg>
+              </button>
+              <button
+                class="ds-act-btn ds-act-edit"
+                (click)="openDatasetDetail(ds)"
+                title="ویرایش"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Z"
+                  />
+                </svg>
+              </button>
+              <button
+                class="ds-act-btn ds-act-del"
+                (click)="confirmDelete(ds)"
+                title="حذف"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pg" *ngIf="totalPages > 1">
+        <span class="pg-info">صفحه {{ currentPage }} از {{ totalPages }}</span>
+        <div class="pg-buttons">
+          <button
+            class="pg-btn"
+            (click)="goToDatasetPage(currentPage - 1)"
+            [disabled]="!hasPrevPage"
+          >
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <ng-container *ngFor="let p of datasetPageNumbers">
+            <span class="pg-dots" *ngIf="p === -1">…</span>
+            <button
+              class="pg-btn pg-num"
+              *ngIf="p !== -1"
+              [class.pg-active]="p === currentPage"
+              (click)="goToDatasetPage(p)"
+            >
+              {{ p }}
+            </button>
+          </ng-container>
+          <button
+            class="pg-btn"
+            (click)="goToDatasetPage(currentPage + 1)"
+            [disabled]="!hasNextPage"
+          >
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div
+        class="ds-empty"
+        *ngIf="datasets.length === 0 && !isDatasetsLoading"
+        @fadeInUp
+      >
+        <div class="ds-empty-circle">📋</div>
+        <h3>هنوز دیتاستی ایجاد نشده</h3>
+        <p>برای هر بانک سوال می‌توانید چندین سری پاسخ (دیتاست) بسازید</p>
+        <button
+          type="button"
+          class="btn-primary"
+          (click)="openNewDatasetForm()"
+        >
+          <svg
+            width="18"
+            height="18"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 4.5v15m7.5-7.5h-15"
+            />
+          </svg>
+          اولین دیتاست را بسازید
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,190 @@
+<div class="mtm" dir="rtl">
+  <!-- ══ Sticky Header ══════════════════════════════════════ -->
+  <header class="mtm-header">
+    <div class="mtm-header__inner">
+      <!-- Row 1: Brand + Counter + Steps -->
+      <div class="mtm-header__top">
+        <div class="mtm-brand">
+          <span class="mtm-brand__icon">{{
+            template.mtmConfig.introIcon || "💡"
+          }}</span>
+          <span class="mtm-brand__text">{{
+            template.mtmConfig.introTitle || "لحظات مهم"
+          }}</span>
+        </div>
+
+        <div class="mtm-counter">
+          <span class="mtm-counter__current">{{ currentIndex + 1 }}</span>
+          <span class="mtm-counter__sep">/</span>
+          <span class="mtm-counter__total">{{ questions.length }}</span>
+        </div>
+
+        <div class="mtm-step-dots">
+          <span
+            class="step-dot"
+            [class.step-dot--active]="step === 'moment'"
+            [class.step-dot--done]="step === 'impact'"
+          >
+            <span *ngIf="step === 'impact'">✓</span>
+            <span *ngIf="step === 'moment'">1</span>
+          </span>
+          <span
+            class="step-line"
+            [class.step-line--active]="step === 'impact'"
+          ></span>
+          <span class="step-dot" [class.step-dot--active]="step === 'impact'"
+            >2</span
+          >
+        </div>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="mtm-progress">
+        <div
+          class="mtm-progress__fill"
+          [style.width.%]="progressCompleted"
+        ></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══ Main Content ═══════════════════════════════════════ -->
+  <main class="mtm-main">
+    <!-- ═════════════════════════════════════════════════════ -->
+    <!-- STEP 1: Moment Selection                             -->
+    <!-- ═════════════════════════════════════════════════════ -->
+    <div class="mtm-content" *ngIf="step === 'moment'">
+      <!-- Question Card (Compact) -->
+      <div class="q-card">
+        <div class="q-card__bar"></div>
+        <div class="q-card__body">
+          <div class="q-card__tags">
+            <span class="q-tag q-tag--stage" *ngIf="currentQuestion.stage"
+              >📍 {{ currentQuestion.stage }}</span
+            >
+            <span class="q-tag q-tag--topic" *ngIf="currentQuestion.topic">{{
+              currentQuestion.topic
+            }}</span>
+            <span class="q-tag q-tag--step">انتخاب لحظه</span>
+          </div>
+          <h2 class="q-card__text">{{ currentQuestion.questionText }}</h2>
+        </div>
+      </div>
+
+      <!-- Options Grid (Compact when many) -->
+      <div class="opts" [class.opts--compact]="isCompactMode">
+        <button
+          *ngFor="let o of momentOptions; let i = index; trackBy: trackByOption"
+          class="opt"
+          [class.opt--selected]="selectedMoment === o.value"
+          [class.opt--compact]="isCompactMode"
+          (click)="selectMoment(o)"
+        >
+          <span class="opt__key">{{ i + 1 }}</span>
+          <span class="opt__label">{{ o.label }}</span>
+          <span class="opt__check" *ngIf="selectedMoment === o.value">
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="3"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4.5 12.75l6 6 9-13.5"
+              />
+            </svg>
+          </span>
+        </button>
+      </div>
+
+      <!-- Not Experienced (Separate) -->
+      <button
+        *ngIf="hasNotExperienced"
+        class="not-exp-btn"
+        [class.not-exp-btn--selected]="selectedMoment === notExpValue"
+        (click)="
+          selectMoment({ value: notExpValue, label: notExpLabel, order: 999 })
+        "
+      >
+        <span class="not-exp-btn__icon">🚫</span>
+        <span>{{ notExpLabel }}</span>
+        <span class="not-exp-btn__key">0</span>
+      </button>
+
+      <!-- Keyboard hint -->
+      <div class="kbd-hint">
+        <span
+          >💡 با فشردن عدد <kbd>1</kbd> تا
+          <kbd>{{ momentOptions.length }}</kbd> انتخاب کنید</span
+        >
+        <span *ngIf="hasNotExperienced">
+          · <kbd>0</kbd> = {{ notExpLabel }}</span
+        >
+      </div>
+    </div>
+
+    <!-- ═════════════════════════════════════════════════════ -->
+    <!-- STEP 2: Impact Rating                                -->
+    <!-- ═════════════════════════════════════════════════════ -->
+    <div class="mtm-content" *ngIf="step === 'impact'">
+      <!-- Selected Moment Confirmation -->
+      <div class="confirmed-badge">
+        <svg
+          width="16"
+          height="16"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+          />
+        </svg>
+        <span>{{ selectedMomentLabel }}</span>
+      </div>
+
+      <!-- Impact Question -->
+      <div class="q-card q-card--impact">
+        <div class="q-card__bar q-card__bar--impact"></div>
+        <div class="q-card__body">
+          <div class="q-card__tags">
+            <span class="q-tag q-tag--impact">سنجش تأثیر</span>
+          </div>
+          <h2 class="q-card__text">{{ currentQuestion.impactQuestion }}</h2>
+        </div>
+      </div>
+
+      <!-- Impact Scale -->
+      <div class="impact-scale">
+        <div class="impact-labels">
+          <span>← بسیار کم</span>
+          <span>بسیار زیاد →</span>
+        </div>
+        <div class="impact-grid">
+          <button
+            *ngFor="let s of currentQuestion.impactScale; trackBy: trackByScale"
+            class="impact-btn"
+            [class.impact-btn--selected]="selectedImpact === s.value"
+            [style.--accent]="getImpactColor(s.value)"
+            (click)="selectImpact(s.value)"
+          >
+            <span class="impact-btn__num">{{ s.value }}</span>
+            <span class="impact-btn__label">{{ s.label }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Keyboard hint -->
+      <div class="kbd-hint">
+        <span>💡 عدد <kbd>1</kbd> تا <kbd>5</kbd> را فشار دهید</span>
+      </div>
+    </div>
+  </main>
+</div>

@@ -1,0 +1,20 @@
+.layout-content {
+  width: 100%;
+  min-height: 100vh;
+  padding-top: 64px; 
+  background: linear-gradient(135deg, #f0f4ff 0%, #fafbff 50%, #f8f0ff 100%);
+
+  @media (max-width: 768px) {
+    padding-top: 56px; 
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  @media (max-width: 380px) {
+    padding-bottom: calc(58px + env(safe-area-inset-bottom));
+  }
+
+  // landscape
+  @media (max-height: 500px) and (max-width: 768px) {
+    padding-bottom: calc(48px + env(safe-area-inset-bottom));
+  }
+}

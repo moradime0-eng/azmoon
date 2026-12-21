@@ -1,0 +1,439 @@
+
+@use '@angular/material' as mat;
+
+// Typography
+$custom-typography: mat.define-typography-config(
+  $font-family: 'Vazirmatn, sans-serif'
+);
+
+@include mat.core();
+
+// Palettes
+$primary-palette: mat.define-palette(mat.$indigo-palette);
+$accent-palette:  mat.define-palette(mat.$pink-palette, A200, A100, A400);
+$warn-palette:    mat.define-palette(mat.$red-palette);
+
+// Theme
+$theme: mat.define-light-theme((
+  color: (
+    primary : $primary-palette,
+    accent  : $accent-palette,
+    warn    : $warn-palette,
+  ),
+  typography : $custom-typography,
+  density    : 0,
+));
+
+@include mat.all-component-themes($theme);
+
+// ============================================================
+//  Design Tokens
+// ============================================================
+:root {
+  // Brand
+  --color-primary      : #3f51b5;
+  --color-accent       : #ff4081;
+  --color-success      : #4caf50;
+  --color-warning      : #ff9800;
+  --color-danger       : #f44336;
+
+  // Neutrals
+  --color-bg           : #f5f5f5;
+  --color-surface      : #ffffff;
+  --color-border       : #e0e0e0;
+  --color-text-primary : #111827;
+  --color-text-muted   : #6b7280;
+
+  // Elevation
+  --shadow-sm          : 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-md          : 0 4px 20px rgba(0, 0, 0, 0.08);
+  --shadow-lg          : 0 20px 60px rgba(0, 0, 0, 0.10);
+
+  // Radius
+  --radius-sm          : 8px;
+  --radius-md          : 12px;
+  --radius-lg          : 16px;
+  --radius-xl          : 24px;
+
+  // Transitions
+  --transition-fast    : 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal  : 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+// ============================================================
+//  Box-Sizing Reset
+// ============================================================
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+// ============================================================
+//  Base
+// ============================================================
+html {
+  height    : 100%;
+  font-size : 16px;
+}
+
+body {
+  height      : 100%;
+  margin      : 0;
+  font-family : 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  background  : var(--color-bg);
+  color       : var(--color-text-primary);
+  direction   : rtl;
+}
+
+// ============================================================
+//  Layout Utilities
+// ============================================================
+.container {
+  max-width : 1200px;
+  margin    : 0 auto;
+  padding   : 20px;
+
+  @media (max-width: 768px) {
+    padding: 10px;
+  }
+}
+
+.card {
+  background    : var(--color-surface);
+  border-radius : var(--radius-lg);
+  box-shadow    : var(--shadow-md);
+  padding       : 24px;
+  margin-bottom : 20px;
+
+  @media (max-width: 768px) {
+    padding: 16px;
+  }
+}
+
+// Spacing helpers
+.text-center { text-align: center; }
+.mt-20       { margin-top: 20px; }
+.mb-20       { margin-bottom: 20px; }
+
+// ============================================================
+//  Auth Page Background
+// ============================================================
+.auth-page-bg {
+  min-height : 100vh;
+  background : linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+// Page header used inside auth/landing
+.page-header {
+  text-align    : center;
+  margin-bottom : 40px;
+  color         : white;
+
+  h1 {
+    font-size    : 2.5rem;
+    font-weight  : 700;
+    margin-bottom: 10px;
+
+    @media (max-width: 768px) {
+      font-size: 1.8rem;
+    }
+  }
+
+  p {
+    font-size : 1.1rem;
+    opacity   : 0.9;
+  }
+}
+
+// ============================================================
+//  Buttons
+// ============================================================
+%btn-base {
+  display       : inline-flex;
+  align-items   : center;
+  justify-content: center;
+  gap           : 8px;
+  border        : none;
+  border-radius : var(--radius-sm);
+  padding       : 12px 24px;
+  font-size     : 1rem;
+  font-weight   : 500;
+  font-family   : inherit;
+  cursor        : pointer;
+  transition    : all var(--transition-normal);
+  line-height   : 1;
+}
+
+.btn-primary {
+  @extend %btn-base;
+  background : linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color      : white;
+
+  &:hover:not([disabled]) {
+    transform  : translateY(-2px);
+    box-shadow : 0 6px 20px rgba(102, 126, 234, 0.4);
+  }
+
+  &:active:not([disabled]) {
+    transform: translateY(0);
+  }
+
+  &[disabled] {
+    opacity: 0.5;
+    cursor : not-allowed;
+  }
+}
+
+.btn-secondary {
+  @extend %btn-base;
+  background : #f5f5f5;
+  color      : #333;
+
+  &:hover:not([disabled]) {
+    background: #e0e0e0;
+  }
+}
+
+// ============================================================
+//  Forms
+// ============================================================
+.form-group { margin-bottom: 20px; }
+
+.form-control {
+  width         : 100%;
+  padding       : 12px 16px;
+  border        : 2px solid var(--color-border);
+  border-radius : var(--radius-sm);
+  font-size     : 1rem;
+  font-family   : 'Vazirmatn', sans-serif;
+  transition    : border-color var(--transition-fast);
+  background    : var(--color-surface);
+  color         : var(--color-text-primary);
+
+  &:focus {
+    outline      : none;
+    border-color : var(--color-primary);
+  }
+}
+
+// ============================================================
+//  Feedback States
+// ============================================================
+.loading-spinner {
+  display         : flex;
+  justify-content : center;
+  align-items     : center;
+  min-height      : 200px;
+}
+
+.error-message {
+  background    : #ffebee;
+  color         : #c62828;
+  padding       : 12px 16px;
+  border-radius : var(--radius-sm);
+  margin-bottom : 16px;
+  font-size     : 0.9rem;
+  font-weight   : 500;
+}
+
+.success-message {
+  background    : #e8f5e9;
+  color         : #2e7d32;
+  padding       : 12px 16px;
+  border-radius : var(--radius-sm);
+  margin-bottom : 16px;
+  font-size     : 0.9rem;
+  font-weight   : 500;
+}
+
+/* src/styles.scss */
+
+.cdk-overlay-container {
+  z-index: 10100 !important;
+}
+
+.cdk-overlay-pane {
+  z-index: 10101 !important;
+}
+
+.mat-mdc-select-panel,
+.mat-mdc-autocomplete-panel,
+.mat-mdc-menu-panel,
+.mat-datepicker-popup,
+.mat-mdc-tooltip {
+  z-index: 10102 !important;
+}
+
+// ============================================================
+//  Animations
+// ============================================================
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1);    opacity: 0.6; }
+  50%       { transform: scale(1.08); opacity: 0; }
+}
+
+.fade-in      { animation: fadeIn      0.5s ease-out both; }
+.slide-in-right { animation: slideInRight 0.4s ease-out both; }
+
+// Respect user preference
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration   : 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration  : 0.01ms !important;
+  }
+}
+
+// ============================================================
+//  Snackbars
+// ============================================================
+.success-snackbar {
+  .mdc-snackbar__surface { background: #059669 !important; }
+  .mdc-snackbar__label   { color: #fff !important; font-weight: 500; }
+  .mat-mdc-button        { color: #d1fae5 !important; }
+}
+
+.error-snackbar {
+  .mdc-snackbar__surface { background: #dc2626 !important; }
+  .mdc-snackbar__label   { color: #fff !important; font-weight: 500; }
+  .mat-mdc-button        { color: #fecaca !important; }
+}
+
+// ============================================================
+//  Dialog — Shared Base
+//  Single source of truth for all dialog panels
+// ============================================================
+%dialog-surface-reset {
+  padding       : 0 !important;
+  overflow      : hidden !important;
+  background    : transparent !important;
+  box-shadow    : none !important;
+}
+
+%dialog-container-reset {
+  padding    : 0 !important;
+  overflow   : hidden !important;
+  box-shadow : none !important;
+}
+
+// ── Result Detail Dialog ─────────────────────────────────────
+.result-detail-dialog {
+  .mat-mdc-dialog-container {
+    @extend %dialog-container-reset;
+  }
+
+  .mdc-dialog__surface,
+  .mat-mdc-dialog-surface {
+    @extend %dialog-surface-reset;
+    border-radius : var(--radius-lg) !important;
+    box-shadow    : var(--shadow-lg) !important;
+  }
+}
+
+// ── Participant Dialog ───────────────────────────────────────
+.participant-dialog-panel {
+  .mat-mdc-dialog-container {
+    @extend %dialog-container-reset;
+  }
+
+  .mdc-dialog__surface,
+  .mat-mdc-dialog-surface {
+    @extend %dialog-surface-reset;
+    border-radius : var(--radius-xl) !important;
+
+    @media (max-width: 600px) {
+      border-radius: var(--radius-lg) !important;
+    }
+  }
+}
+
+
+// ── Modern Dialog (Question Dialog) ─────────────────────────
+.cdk-overlay-pane.modern-dialog {
+  max-height : 90vh !important;
+  display    : flex !important;
+
+  @media (max-width: 720px) {
+    max-height: 95vh !important;
+  }
+}
+
+.modern-dialog {
+  // Container
+  .mat-mdc-dialog-container {
+    @extend %dialog-container-reset;
+    --mdc-dialog-container-color : transparent;
+    max-height     : 90vh !important;
+    height         : auto !important;
+    display        : flex !important;
+    flex-direction : column !important;
+    flex           : 1 1 auto !important;
+
+    @media (max-width: 720px) {
+      max-height: 95vh !important;
+    }
+  }
+
+  // MDC container
+  .mdc-dialog__container {
+    height         : 100% !important;
+    max-height     : inherit !important;
+    display        : flex !important;
+    flex-direction : column !important;
+    flex           : 1 1 auto !important;
+  }
+
+  // Surface
+  .mdc-dialog__surface,
+  .mat-mdc-dialog-surface {
+    @extend %dialog-surface-reset;
+    border-radius  : var(--radius-xl) !important;
+    box-shadow     : 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
+    max-height     : inherit !important;
+    height         : auto !important;
+    display        : flex !important;
+    flex-direction : column !important;
+    flex           : 1 1 auto !important;
+
+    @media (max-width: 640px) {
+      border-radius: var(--radius-lg) !important;
+    }
+  }
+
+  // Content area
+  .mat-mdc-dialog-content,
+  .mdc-dialog__content {
+    padding        : 0 !important;
+    margin         : 0 !important;
+    max-height     : none !important;
+    overflow       : hidden !important;
+    display        : flex !important;
+    flex-direction : column !important;
+    flex           : 1 1 auto !important;
+    min-height     : 0 !important;
+  }
+
+  // Host component
+  app-question-dialog {
+    display        : flex !important;
+    flex-direction : column !important;
+    flex           : 1 1 auto !important;
+    min-height     : 0 !important;
+    overflow       : hidden !important;
+    max-height     : inherit !important;
+    width          : 100% !important;
+  }
+}

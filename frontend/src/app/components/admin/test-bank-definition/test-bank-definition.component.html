@@ -1,0 +1,1813 @@
+<!-- ══ Loading ══════════════════════════════════════════════ -->
+<div class="loading-screen" *ngIf="isLoading">
+  <div class="loading-box">
+    <div class="spin-ring"></div>
+    <p>در حال بارگذاری...</p>
+  </div>
+</div>
+
+<div class="def-wrapper" *ngIf="!isLoading" @fadeIn>
+  <!-- ══ Toast ════════════════════════════════════════════ -->
+  <div class="toast-wrap" *ngIf="showToast" @fadeIn>
+    <div
+      class="toast-pill"
+      [class.t-success]="toastKind === 'success'"
+      [class.t-error]="toastKind === 'error'"
+      [class.t-warning]="toastKind === 'warning'"
+      [class.t-info]="toastKind === 'info'"
+    >
+      <span>{{ getToastEmoji(toastKind) }}</span>
+      <span class="toast-text">{{ toastMsg }}</span>
+      <button class="toast-x" (click)="dismissToast()">✕</button>
+    </div>
+  </div>
+
+  <!-- ══ Top Bar ══════════════════════════════════════════ -->
+  <header class="top-bar">
+    <div class="tb-left">
+      <button class="icon-btn" (click)="goBack()" title="بازگشت">
+        <svg
+          width="20"
+          height="20"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+          />
+        </svg>
+      </button>
+      <div class="tb-brand">
+        <span class="tb-emoji">📚</span>
+        <div>
+          <h1>{{ isEditMode ? "ویرایش بانک سوال" : "بانک سوال جدید" }}</h1>
+          <p>
+            <span class="breadcrumb-link" (click)="goBack()">بانک سوالات</span>
+            <span class="breadcrumb-sep">›</span>
+            <span>{{ isEditMode ? "ویرایش" : "ایجاد" }}</span>
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="tb-actions">
+      <button class="btn-ghost" (click)="goBack()">
+        <svg
+          width="16"
+          height="16"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M6 18 18 6M6 6l12 12"
+          />
+        </svg>
+        انصراف
+      </button>
+      <button class="btn-save" (click)="onSubmit()" [disabled]="isSaving">
+        <span class="save-spin" *ngIf="isSaving"></span>
+        <svg
+          *ngIf="!isSaving"
+          width="17"
+          height="17"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+          />
+        </svg>
+        {{
+          isSaving
+            ? "در حال ذخیره..."
+            : isEditMode
+              ? "ذخیره تغییرات"
+              : "ایجاد بانک سوال"
+        }}
+      </button>
+    </div>
+  </header>
+
+  <!-- ══ Progress Steps ═══════════════════════════════════ -->
+  <div class="steps-bar" @fadeInUp>
+    <div
+      *ngFor="let s of steps; let i = index; let last = last"
+      class="step-item-wrap"
+    >
+      <div
+        class="step-item"
+        [class.step-active]="activeStep === i"
+        [class.step-done]="activeStep > i"
+        (click)="activeStep = i"
+      >
+        <div class="step-bubble">
+          <span *ngIf="activeStep <= i">{{ s.emoji }}</span>
+          <svg
+            *ngIf="activeStep > i"
+            width="18"
+            height="18"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="m4.5 12.75 6 6 9-13.5"
+            />
+          </svg>
+        </div>
+        <div class="step-labels">
+          <span class="step-name">{{ s.label }}</span>
+          <span class="step-sub">{{
+            i === 1 ? questions.length + " سوال" : s.sub
+          }}</span>
+        </div>
+      </div>
+      <div
+        *ngIf="!last"
+        class="step-line"
+        [class.step-line-done]="activeStep > i"
+      ></div>
+    </div>
+  </div>
+
+  <form [formGroup]="testBankForm" class="def-form">
+    <!-- ══════════════════════════════════════════════════
+         STEP 0 — Basic Info
+    ══════════════════════════════════════════════════ -->
+    <div *ngIf="activeStep === 0" @fadeInUp>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-icon pi-blue">📝</div>
+          <div>
+            <h2>اطلاعات پایه</h2>
+            <p>عنوان، نوع آزمون و ساختار سوالات را مشخص کنید</p>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <!-- Title -->
+          <div class="fgroup">
+            <label class="flabel"
+              >عنوان بانک سوال <span class="req-dot"></span
+            ></label>
+            <div
+              class="finput-wrap"
+              [class.fi-focused]="titleFocused"
+              [class.fi-error]="
+                testBankForm.get('title')?.invalid &&
+                testBankForm.get('title')?.touched
+              "
+            >
+              <svg
+                class="fi-icon"
+                width="16"
+                height="16"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M16.862 4.487 18.55 2.8a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Z"
+                />
+              </svg>
+              <input
+                type="text"
+                formControlName="title"
+                placeholder="مثال: بانک سوالات تحلیل داده پیشرفته"
+                (focus)="titleFocused = true"
+                (blur)="titleFocused = false"
+              />
+            </div>
+            <div
+              class="ferr"
+              *ngIf="
+                testBankForm.get('title')?.hasError('required') &&
+                testBankForm.get('title')?.touched
+              "
+            >
+              عنوان بانک سوال الزامی است
+            </div>
+            <div
+              class="ferr"
+              *ngIf="
+                testBankForm.get('title')?.hasError('minlength') &&
+                testBankForm.get('title')?.touched
+              "
+            >
+              عنوان باید حداقل ۳ کاراکتر باشد
+            </div>
+          </div>
+
+          <!-- Test Type -->
+          <div class="fgroup">
+            <label class="flabel"
+              >نوع آزمون <span class="req-dot"></span
+            ></label>
+            <div class="type-grid">
+              <button
+                *ngFor="let t of testTypeOptions"
+                type="button"
+                class="type-tile"
+                [class.type-tile-sel]="
+                  testBankForm.get('testType')?.value === t.value
+                "
+                [style.--tc]="t.color"
+                [style.--tbg]="t.bg"
+                (click)="selectType(t.value)"
+              >
+                <span class="tt-emoji">{{ t.emoji }}</span>
+                <span class="tt-name">{{ t.value }}</span>
+                <span
+                  *ngIf="testBankForm.get('testType')?.value === t.value"
+                  class="tt-check"
+                >
+                  <svg
+                    width="12"
+                    height="12"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="3"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="m4.5 12.75 6 6 9-13.5"
+                    />
+                  </svg>
+                </span>
+              </button>
+            </div>
+            <div
+              class="ferr"
+              *ngIf="
+                testBankForm.get('testType')?.hasError('required') &&
+                testBankForm.get('testType')?.touched
+              "
+            >
+              لطفاً نوع آزمون را انتخاب کنید
+            </div>
+          </div>
+
+          <!-- Question Mode -->
+          <div class="fgroup">
+            <label class="flabel"
+              >ساختار سوالات <span class="req-dot"></span
+            ></label>
+            <p class="field-description">
+              مشخص کنید آزمون شما شامل چه نوع سوالاتی خواهد بود
+            </p>
+            <div class="qmode-grid">
+              <button
+                *ngFor="let m of questionModeOptions"
+                type="button"
+                class="qmode-tile"
+                [class.qmode-tile-sel]="selectedQuestionMode === m.value"
+                [style.--mc]="m.color"
+                [style.--mbg]="m.bg"
+                [style.--mborder]="m.border"
+                (click)="selectQuestionMode(m.value)"
+              >
+                <div class="qm-header">
+                  <span class="qm-emoji">{{ m.emoji }}</span>
+                </div>
+                <div class="qm-body">
+                  <span class="qm-label">{{ m.label }}</span>
+                  <span class="qm-desc">{{ m.description }}</span>
+                  <div class="qm-types-preview">
+                    <span
+                      *ngFor="let t of m.types"
+                      class="qm-type-chip"
+                      [class.qm-chip-test]="t === 'test'"
+                      [class.qm-chip-desc]="t === 'descriptive'"
+                      [class.qm-chip-num]="t === 'numerical'"
+                    >
+                      {{
+                        t === "test" ? "🔘" : t === "descriptive" ? "📝" : "🔢"
+                      }}
+                    </span>
+                  </div>
+                </div>
+                <span *ngIf="selectedQuestionMode === m.value" class="qm-check">
+                  <svg
+                    width="12"
+                    height="12"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="3"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="m4.5 12.75 6 6 9-13.5"
+                    />
+                  </svg>
+                </span>
+              </button>
+            </div>
+
+            <div class="qmode-info" *ngIf="selectedQuestionMode" @slideDown>
+              <div
+                class="qmode-info-inner"
+                [style.background]="getSelectedModeOption()?.bg"
+                [style.border-color]="getSelectedModeOption()?.border"
+              >
+                <span class="qmi-emoji">{{
+                  getSelectedModeOption()?.emoji
+                }}</span>
+                <div class="qmi-content">
+                  <p
+                    class="qmi-title"
+                    [style.color]="getSelectedModeOption()?.color"
+                  >
+                    حالت «{{ getSelectedModeOption()?.label }}» انتخاب شد
+                  </p>
+                  <p class="qmi-desc">
+                    <ng-container *ngIf="selectedQuestionMode === 'test'">
+                      فقط سوالات <strong>تستی (چند گزینه‌ای)</strong> قابل تعریف
+                      خواهند بود.
+                    </ng-container>
+                    <ng-container
+                      *ngIf="selectedQuestionMode === 'descriptive'"
+                    >
+                      فقط سوالات <strong>تشریحی</strong> قابل تعریف خواهند بود.
+                    </ng-container>
+                    <ng-container *ngIf="selectedQuestionMode === 'numerical'">
+                      فقط سوالات <strong>عددی</strong> قابل تعریف خواهند بود.
+                    </ng-container>
+                    <ng-container *ngIf="selectedQuestionMode === 'mixed'">
+                      هر سه نوع سوال (<strong>تستی، تشریحی و عددی</strong>) قابل
+                      تعریف هستند.
+                    </ng-container>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div class="fgroup" style="margin-bottom: 0">
+            <label class="flabel"
+              >توضیحات <span class="opt-badge">اختیاری</span></label
+            >
+            <div
+              class="finput-wrap fi-textarea"
+              [class.fi-focused]="descFocused"
+            >
+              <textarea
+                formControlName="description"
+                rows="3"
+                placeholder="توضیحات مختصری درباره بانک سوال بنویسید..."
+                (focus)="descFocused = true"
+                (blur)="descFocused = false"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-foot">
+          <div></div>
+          <button
+            type="button"
+            class="btn-next"
+            (click)="nextStep()"
+            [disabled]="!basicInfoValid"
+          >
+            مرحله بعد
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M15.75 19.5 8.25 12l7.5-7.5"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════
+         STEP 1 — Questions
+    ══════════════════════════════════════════════════ -->
+    <div *ngIf="activeStep === 1" @fadeInUp>
+      <!-- Toolbar -->
+      <div class="q-toolbar-card">
+        <div class="qtb-left">
+          <div class="panel-icon pi-purple">❓</div>
+          <div>
+            <h2>مدیریت سوالات</h2>
+            <p>
+              <strong>{{ questions.length }}</strong> سوال ·
+              <strong>{{ completedCount }}</strong> تکمیل شده
+              <span
+                class="qtb-mode-badge"
+                *ngIf="selectedQuestionMode"
+                [style.background]="getSelectedModeOption()?.bg"
+                [style.color]="getSelectedModeOption()?.color"
+              >
+                {{ getSelectedModeOption()?.emoji }}
+                {{ getSelectedModeOption()?.label }}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div class="qtb-actions">
+          <button
+            type="button"
+            class="btn-tool"
+            (click)="downloadQuestionsTemplate()"
+          >
+            <svg
+              width="15"
+              height="15"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12M12 16.5V3"
+              />
+            </svg>
+            <span class="btn-tool-text">قالب</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn-tool btn-tool-export"
+            (click)="exportTestBank()"
+            [disabled]="questions.length === 0"
+            title="خروجی اکسل بانک سوال"
+          >
+            <svg
+              width="15"
+              height="15"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12M12 16.5V3"
+              />
+            </svg>
+            <span class="btn-tool-text">خروجی</span>
+          </button>
+
+          <button type="button" class="btn-tool" (click)="qFileInput.click()">
+            <svg
+              width="15"
+              height="15"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"
+              />
+            </svg>
+            <span class="btn-tool-text">اکسل</span>
+          </button>
+          <input
+            #qFileInput
+            type="file"
+            accept=".xlsx,.xls"
+            (change)="importQuestions($event)"
+            hidden
+          />
+
+          <!-- Per-page -->
+          <div class="per-page-select" *ngIf="needsPagination">
+            <label>نمایش:</label>
+            <select
+              [value]="questionDisplayLimit"
+              (change)="onDisplayLimitChange(+$any($event.target).value)"
+            >
+              <option *ngFor="let opt of questionLimitOptions" [value]="opt">
+                {{ opt }} سوال
+              </option>
+            </select>
+          </div>
+
+          <!-- Single mode -->
+          <button
+            *ngIf="isSingleMode"
+            type="button"
+            class="btn-add-q"
+            (click)="addQuestion()"
+          >
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 4.5v15m7.5-7.5h-15"
+              />
+            </svg>
+            افزودن سوال
+          </button>
+
+          <!-- Mixed mode -->
+          <div class="add-dropdown-wrap" *ngIf="isMixedMode">
+            <button
+              type="button"
+              class="btn-add-q btn-add-split"
+              (click)="toggleAddMenu()"
+            >
+              <svg
+                width="16"
+                height="16"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"
+                />
+              </svg>
+              افزودن سوال
+              <svg
+                class="add-chevron"
+                [class.add-chevron-open]="showAddMenu"
+                width="14"
+                height="14"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="m19.5 8.25-7.5 7.5-7.5-7.5"
+                />
+              </svg>
+            </button>
+            <div class="add-dropdown-anchor" *ngIf="showAddMenu">
+              <div class="add-dropdown" @slideDown>
+                <button
+                  type="button"
+                  class="add-menu-item ami-item-test"
+                  (click)="addFromMenu('test')"
+                >
+                  <span class="ami-icon ami-icon-test">🔘</span>
+                  <div class="ami-content">
+                    <span class="ami-label">سوال تستی</span>
+                    <span class="ami-subdesc">چند گزینه‌ای</span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  class="add-menu-item ami-item-desc"
+                  (click)="addFromMenu('descriptive')"
+                >
+                  <span class="ami-icon ami-icon-desc">📝</span>
+                  <div class="ami-content">
+                    <span class="ami-label">سوال تشریحی</span>
+                    <span class="ami-subdesc">پاسخ نوشتاری</span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  class="add-menu-item ami-item-num"
+                  (click)="addFromMenu('numerical')"
+                >
+                  <span class="ami-icon ami-icon-num">🔢</span>
+                  <div class="ami-content">
+                    <span class="ami-label">سوال عددی</span>
+                    <span class="ami-subdesc">پاسخ عدد دقیق</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+            <div
+              class="add-backdrop"
+              *ngIf="showAddMenu"
+              (click)="closeAddMenu()"
+            ></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode summary -->
+      <div
+        class="mode-summary-bar"
+        *ngIf="isMixedMode && questions.length > 0"
+        @slideDown
+      >
+        <div class="msb-item" *ngIf="getQuestionCountByType('test') > 0">
+          <span class="msb-dot msb-dot-test"></span>
+          <span>{{ getQuestionCountByType("test") }} تستی</span>
+        </div>
+        <div class="msb-item" *ngIf="getQuestionCountByType('descriptive') > 0">
+          <span class="msb-dot msb-dot-desc"></span>
+          <span>{{ getQuestionCountByType("descriptive") }} تشریحی</span>
+        </div>
+        <div class="msb-item" *ngIf="getQuestionCountByType('numerical') > 0">
+          <span class="msb-dot msb-dot-num"></span>
+          <span>{{ getQuestionCountByType("numerical") }} عددی</span>
+        </div>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="q-progress-bar" *ngIf="questions.length > 0">
+        <div
+          class="q-progress-fill"
+          [style.width.%]="
+            questions.length ? (completedCount / questions.length) * 100 : 0
+          "
+        ></div>
+      </div>
+
+      <!-- Pagination info top -->
+      <div class="q-pagination-info" *ngIf="needsPagination">
+        <span class="qpi-text">
+          نمایش سوال {{ displayRangeStart }} تا {{ displayRangeEnd }} از
+          {{ questions.length }} سوال
+        </span>
+      </div>
+
+      <!-- ═══ Question list ═══ -->
+      <div
+        class="q-list"
+        *ngIf="questions.length > 0"
+        cdkDropList
+        (cdkDropListDropped)="onDrop($event)"
+        [@listAnim]="displayedQuestions.length"
+      >
+        <div
+          *ngFor="
+            let item of displayedQuestions;
+            let idx = index;
+            trackBy: trackByDisplayedQuestion
+          "
+          class="q-card"
+          cdkDrag
+          [class.q-card-open]="expandedIdx === item.globalIndex"
+          [class.q-card-done]="isQuestionComplete(item.globalIndex)"
+        >
+          <!-- Drag handle -->
+          <div class="drag-knob" cdkDragHandle title="جابجایی">
+            <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z"
+              />
+            </svg>
+          </div>
+
+          <!-- Card Header -->
+          <div class="q-card-head" (click)="toggleQ(item.globalIndex)">
+            <div
+              class="q-num-badge"
+              [class.q-num-done]="isQuestionComplete(item.globalIndex)"
+              [class.q-num-inc]="!isQuestionComplete(item.globalIndex)"
+            >
+              <svg
+                *ngIf="isQuestionComplete(item.globalIndex)"
+                width="14"
+                height="14"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="m4.5 12.75 6 6 9-13.5"
+                />
+              </svg>
+              <span *ngIf="!isQuestionComplete(item.globalIndex)">{{
+                item.globalIndex + 1
+              }}</span>
+            </div>
+
+            <!-- ✅ Plain-text preview (strips HTML tags) -->
+            <div class="q-head-info">
+              <span
+                class="q-preview"
+                [class.q-preview-empty]="!hasQuestionText(item.globalIndex)"
+              >
+                {{ getQuestionPreview(item.globalIndex) }}
+              </span>
+              <div class="q-badges">
+                <span
+                  class="qbadge"
+                  [ngClass]="getTypeBadgeClass(item.globalIndex)"
+                >
+                  {{ getTypeLabel(item.globalIndex) }}
+                </span>
+                <span class="qbadge qb-weight"
+                  >⚖️ {{ item.control.get("weight")?.value }}</span
+                >
+                <span class="qbadge qb-opts" *ngIf="isTest(item.globalIndex)">
+                  {{ getOptions(item.globalIndex).length }} گزینه
+                </span>
+                <span
+                  class="qbadge qb-unit"
+                  *ngIf="
+                    isNumerical(item.globalIndex) &&
+                    item.control.get('unit')?.value
+                  "
+                >
+                  📏 {{ item.control.get("unit")?.value }}
+                </span>
+              </div>
+            </div>
+
+            <div class="q-head-right">
+              <div
+                class="ring-wrap"
+                [title]="getCompleteness(item.globalIndex) + '% تکمیل'"
+              >
+                <svg viewBox="0 0 36 36" width="38" height="38">
+                  <path
+                    class="ring-bg"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                  />
+                  <path
+                    class="ring-fg"
+                    [class.ring-done]="isQuestionComplete(item.globalIndex)"
+                    [attr.stroke-dasharray]="
+                      getCompleteness(item.globalIndex) + ',100'
+                    "
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                  />
+                </svg>
+                <span class="ring-pct">{{
+                  getCompleteness(item.globalIndex)
+                }}</span>
+              </div>
+              <div
+                class="chevron"
+                [class.chevron-up]="expandedIdx === item.globalIndex"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m19.5 8.25-7.5 7.5-7.5-7.5"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ Card Body ══ -->
+          <div
+            class="q-card-body"
+            *ngIf="expandedIdx === item.globalIndex"
+            @slideDown
+          >
+            <!-- ── Rich Text Editor ── -->
+            <div class="fgroup">
+              <label class="flabel flabel-sm">
+                متن سوال <span class="req-dot"></span>
+              </label>
+
+              <!-- Toolbar -->
+              <div
+                class="rte-toolbar"
+                [class.rte-toolbar-active]="
+                  activeEditorIdx === item.globalIndex
+                "
+              >
+                <!-- Bold -->
+                <button
+                  type="button"
+                  class="rte-btn"
+                  [class.rte-btn-active]="getEditorState(item.globalIndex).bold"
+                  (mousedown)="saveSelection()"
+                  (click)="toggleBold(item.globalIndex)"
+                  title="توپر (Bold)"
+                >
+                  <strong>B</strong>
+                </button>
+
+                <!-- Italic -->
+                <button
+                  type="button"
+                  class="rte-btn"
+                  [class.rte-btn-active]="
+                    getEditorState(item.globalIndex).italic
+                  "
+                  (mousedown)="saveSelection()"
+                  (click)="toggleItalic(item.globalIndex)"
+                  title="مورب (Italic)"
+                >
+                  <em>I</em>
+                </button>
+
+                <!-- Underline -->
+                <button
+                  type="button"
+                  class="rte-btn"
+                  [class.rte-btn-active]="
+                    getEditorState(item.globalIndex).underline
+                  "
+                  (mousedown)="saveSelection()"
+                  (click)="toggleUnderline(item.globalIndex)"
+                  title="زیرخط (Underline)"
+                >
+                  <span style="text-decoration: underline">U</span>
+                </button>
+
+                <div class="rte-sep"></div>
+
+                <!-- Font size -->
+                <div class="rte-size-wrap">
+                  <select
+                    class="rte-size-select"
+                    [value]="getEditorState(item.globalIndex).fontSize"
+                    (mousedown)="saveSelection()"
+                    (change)="
+                      changeFontSize(
+                        item.globalIndex,
+                        $any($event.target).value
+                      )
+                    "
+                    title="اندازه فونت"
+                  >
+                    <option *ngFor="let s of fontSizeOptions" [value]="s.value">
+                      {{ s.label }}
+                    </option>
+                  </select>
+                </div>
+
+                <div class="rte-sep"></div>
+
+                <!-- Color -->
+                <div class="rte-color-wrap">
+                  <button
+                    type="button"
+                    class="rte-btn rte-color-btn"
+                    (mousedown)="saveSelection()"
+                    (click)="toggleColorPicker(item.globalIndex, $event)"
+                    title="رنگ متن"
+                  >
+                    <span class="rte-color-icon">
+                      <span
+                        class="rte-color-letter"
+                        [style.color]="getEditorState(item.globalIndex).color"
+                        >A</span
+                      >
+                      <span
+                        class="rte-color-bar"
+                        [style.background]="
+                          getEditorState(item.globalIndex).color
+                        "
+                      ></span>
+                    </span>
+                  </button>
+
+                  <!-- Color palette -->
+                  <div
+                    class="rte-color-palette"
+                    *ngIf="showColorPicker === item.globalIndex"
+                    @slideDown
+                  >
+                    <div class="rcp-grid">
+                      <button
+                        *ngFor="let c of colorOptions"
+                        type="button"
+                        class="rcp-swatch"
+                        [style.background]="c"
+                        [title]="c"
+                        [class.rcp-swatch-active]="
+                          getEditorState(item.globalIndex).color === c
+                        "
+                        (click)="changeColor(item.globalIndex, c)"
+                      ></button>
+                    </div>
+                    <div class="rcp-custom">
+                      <label class="rcp-custom-label">رنگ دلخواه:</label>
+                      <input
+                        type="color"
+                        class="rcp-custom-input"
+                        [value]="getEditorState(item.globalIndex).color"
+                        (change)="
+                          changeColor(
+                            item.globalIndex,
+                            $any($event.target).value
+                          )
+                        "
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="rte-sep"></div>
+
+                <!-- Remove format -->
+                <button
+                  type="button"
+                  class="rte-btn rte-clear-btn"
+                  (mousedown)="saveSelection()"
+                  (click)="removeFormat(item.globalIndex)"
+                  title="حذف قالب‌بندی"
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M6 18 18 6M6 6l12 12"
+                    />
+                  </svg>
+                  <span>پاک‌سازی</span>
+                </button>
+              </div>
+
+              <!-- ✅ ContentEditable — NO [innerHTML] binding, initialized via toggleQ→setTimeout -->
+              <div
+                class="rte-editor"
+                contenteditable="true"
+                [attr.data-editor-idx]="item.globalIndex"
+                data-placeholder="متن سوال را اینجا بنویسید..."
+                dir="rtl"
+                [class.rte-editor-error]="
+                  item.control.get('questionText')?.invalid &&
+                  item.control.get('questionText')?.touched
+                "
+                (focus)="onEditorFocus(item.globalIndex)"
+                (blur)="syncEditorToForm(item.globalIndex)"
+                (input)="onEditorInput($event, item.globalIndex)"
+                (keyup)="onEditorSelectionChange(item.globalIndex)"
+                (mouseup)="onEditorSelectionChange(item.globalIndex)"
+                (click)="onEditorSelectionChange(item.globalIndex)"
+              ></div>
+
+              <div
+                class="ferr"
+                *ngIf="
+                  item.control.get('questionText')?.hasError('required') &&
+                  item.control.get('questionText')?.touched
+                "
+              >
+                متن سوال الزامی است
+              </div>
+            </div>
+
+            <!-- Type + Weight -->
+            <div class="row-2col row-3col-type">
+              <div class="fgroup" style="margin-bottom: 0" *ngIf="isMixedMode">
+                <label class="flabel flabel-sm">نوع سوال</label>
+                <div class="seg-ctrl seg-ctrl-3">
+                  <button
+                    type="button"
+                    class="seg-btn"
+                    [class.seg-active]="isTest(item.globalIndex)"
+                    (click)="switchType(item.globalIndex, 'test')"
+                  >
+                    🔘 تستی
+                  </button>
+                  <button
+                    type="button"
+                    class="seg-btn"
+                    [class.seg-active]="isDescriptive(item.globalIndex)"
+                    (click)="switchType(item.globalIndex, 'descriptive')"
+                  >
+                    📝 تشریحی
+                  </button>
+                  <button
+                    type="button"
+                    class="seg-btn"
+                    [class.seg-active]="isNumerical(item.globalIndex)"
+                    (click)="switchType(item.globalIndex, 'numerical')"
+                  >
+                    🔢 عددی
+                  </button>
+                </div>
+              </div>
+
+              <div class="fgroup" style="margin-bottom: 0" *ngIf="isSingleMode">
+                <label class="flabel flabel-sm">نوع سوال</label>
+                <div class="fixed-type-label">
+                  <span
+                    class="ftl-badge"
+                    [class.ftl-test]="isTest(item.globalIndex)"
+                    [class.ftl-desc]="isDescriptive(item.globalIndex)"
+                    [class.ftl-num]="isNumerical(item.globalIndex)"
+                  >
+                    {{ getTypeLabel(item.globalIndex) }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="fgroup" style="margin-bottom: 0">
+                <label class="flabel flabel-sm">وزن سوال (ضریب)</label>
+                <div class="finput-wrap finput-sm">
+                  <input
+                    type="number"
+                    [formControl]="getQCtrl(item.globalIndex, 'weight')"
+                    min="0"
+                    step="0.5"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Options (test) -->
+            <div class="opts-section" *ngIf="isTest(item.globalIndex)">
+              <div class="opts-head">
+                <label class="flabel flabel-sm">
+                  گزینه‌ها <span class="hint-txt">— فقط متن گزینه‌ها</span>
+                </label>
+                <button
+                  type="button"
+                  class="btn-add-opt"
+                  (click)="addOption(item.globalIndex)"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M12 4.5v15m7.5-7.5h-15"
+                    />
+                  </svg>
+                  گزینه جدید
+                </button>
+              </div>
+              <div class="opts-list">
+                <div
+                  *ngFor="
+                    let opt of getOptions(item.globalIndex).controls;
+                    let j = index
+                  "
+                  class="opt-row"
+                >
+                  <div class="opt-letter">{{ getOptionLabel(j) }}</div>
+                  <div class="finput-wrap opt-input">
+                    <input
+                      type="text"
+                      [formControl]="getOptCtrl(item.globalIndex, j, 'text')"
+                      [placeholder]="'متن گزینه ' + getOptionLabel(j)"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    class="remove-opt"
+                    *ngIf="getOptions(item.globalIndex).length > 2"
+                    (click)="removeOption(item.globalIndex, j)"
+                    title="حذف گزینه"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M6 18 18 6M6 6l12 12"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="info-hint">
+                <span class="info-hint-icon">💡</span>
+                <p>پاسخ صحیح هر سوال در بخش «دیتاست» مشخص خواهد شد.</p>
+              </div>
+            </div>
+
+            <!-- Unit (numerical) -->
+            <div
+              class="numerical-section-simple"
+              *ngIf="isNumerical(item.globalIndex)"
+              @slideDown
+            >
+              <div class="fgroup">
+                <label class="flabel flabel-sm">
+                  واحد اندازه‌گیری <span class="opt-badge">اختیاری</span>
+                </label>
+                <div class="finput-wrap">
+                  <input
+                    type="text"
+                    [formControl]="getQCtrl(item.globalIndex, 'unit')"
+                    placeholder="مثال: متر، کیلوگرم، ثانیه"
+                  />
+                </div>
+              </div>
+              <div class="info-hint">
+                <span class="info-hint-icon">🔢</span>
+                <p>پاسخ عددی و حد خطای مجاز در بخش «دیتاست» تعیین خواهد شد.</p>
+              </div>
+            </div>
+
+            <!-- Notice (descriptive) -->
+            <div class="desc-section" *ngIf="isDescriptive(item.globalIndex)">
+              <div class="info-hint info-hint-purple">
+                <span class="info-hint-icon">✏️</span>
+                <p>سوال تشریحی — تصحیح توسط ارزیاب انجام خواهد شد.</p>
+              </div>
+            </div>
+
+            <!-- Card actions -->
+            <div class="q-card-acts">
+              <button
+                type="button"
+                class="qa-btn qa-dup"
+                (click)="duplicateQuestion(item.globalIndex)"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"
+                  />
+                </svg>
+                کپی
+              </button>
+              <button
+                type="button"
+                class="qa-btn qa-del"
+                (click)="deleteQuestion(item.globalIndex)"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                  />
+                </svg>
+                حذف
+              </button>
+            </div>
+          </div>
+          <!-- /q-card-body -->
+        </div>
+        <!-- /q-card -->
+      </div>
+      <!-- /q-list -->
+
+      <!-- Pagination controls -->
+      <div class="q-pagination-section" *ngIf="needsPagination">
+        <div class="pagination-info">
+          نمایش {{ displayRangeStart }} تا {{ displayRangeEnd }} از
+          {{ questions.length }} سوال
+        </div>
+        <div class="pagination-controls">
+          <button
+            class="page-btn"
+            [disabled]="questionDisplayPage === 1"
+            (click)="goToDisplayPage(1)"
+            title="صفحه اول"
+          >
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5"
+              />
+            </svg>
+          </button>
+          <button
+            class="page-btn"
+            [disabled]="questionDisplayPage === 1"
+            (click)="goToDisplayPage(questionDisplayPage - 1)"
+            title="صفحه قبل"
+          >
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m8.25 4.5 7.5 7.5-7.5 7.5"
+              />
+            </svg>
+          </button>
+          <button
+            *ngFor="let p of displayPageNumbers"
+            class="page-btn page-number"
+            [class.active]="p === questionDisplayPage"
+            (click)="goToDisplayPage(p)"
+          >
+            {{ p }}
+          </button>
+          <button
+            class="page-btn"
+            [disabled]="questionDisplayPage === totalDisplayPages"
+            (click)="goToDisplayPage(questionDisplayPage + 1)"
+            title="صفحه بعد"
+          >
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M15.75 19.5 8.25 12l7.5-7.5"
+              />
+            </svg>
+          </button>
+          <button
+            class="page-btn"
+            [disabled]="questionDisplayPage === totalDisplayPages"
+            (click)="goToDisplayPage(totalDisplayPages)"
+            title="صفحه آخر"
+          >
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7.5"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div class="q-empty" *ngIf="questions.length === 0" @fadeInUp>
+        <div class="qe-circle">
+          {{ getSelectedModeOption()?.emoji || "❓" }}
+        </div>
+        <h3>هنوز سوالی اضافه نشده</h3>
+        <p>
+          حالت «{{ getSelectedModeOption()?.label }}» انتخاب شده — اولین سوال
+          خود را اضافه کنید
+        </p>
+        <div class="qe-actions">
+          <button
+            *ngIf="isSingleMode"
+            type="button"
+            class="btn-add-q"
+            (click)="addQuestion()"
+          >
+            <svg
+              width="18"
+              height="18"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 4.5v15m7.5-7.5h-15"
+              />
+            </svg>
+            اولین سوال را اضافه کنید
+          </button>
+          <ng-container *ngIf="isMixedMode">
+            <button
+              type="button"
+              class="btn-add-empty btn-add-empty-test"
+              (click)="addQuestion('test')"
+            >
+              🔘 سوال تستی
+            </button>
+            <button
+              type="button"
+              class="btn-add-empty btn-add-empty-desc"
+              (click)="addQuestion('descriptive')"
+            >
+              📝 سوال تشریحی
+            </button>
+            <button
+              type="button"
+              class="btn-add-empty btn-add-empty-num"
+              (click)="addQuestion('numerical')"
+            >
+              🔢 سوال عددی
+            </button>
+          </ng-container>
+        </div>
+      </div>
+
+      <!-- Step nav -->
+      <div class="step-nav">
+        <button type="button" class="btn-prev" (click)="prevStep()">
+          <svg
+            width="16"
+            height="16"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+            />
+          </svg>
+          مرحله قبل
+        </button>
+        <button
+          type="button"
+          class="btn-next"
+          (click)="nextStep()"
+          [disabled]="questions.length === 0"
+        >
+          بازبینی نهایی
+          <svg
+            width="16"
+            height="16"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2.2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M15.75 19.5 8.25 12l7.5-7.5"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════
+         STEP 2 — Review
+    ══════════════════════════════════════════════════ -->
+    <div *ngIf="activeStep === 2" @fadeInUp>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-icon pi-green">✅</div>
+          <div>
+            <h2>بازبینی نهایی</h2>
+            <p>قبل از ذخیره، اطلاعات را بررسی کنید</p>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="summary-row">
+            <div class="sum-card">
+              <span class="sum-emoji">📝</span>
+              <div>
+                <p class="sum-lbl">عنوان</p>
+                <p class="sum-val">
+                  {{ testBankForm.get("title")?.value || "—" }}
+                </p>
+              </div>
+            </div>
+            <div class="sum-card">
+              <span class="sum-emoji">{{
+                getSelectedType()?.emoji || "📋"
+              }}</span>
+              <div>
+                <p class="sum-lbl">نوع آزمون</p>
+                <p class="sum-val">
+                  {{ testBankForm.get("testType")?.value || "—" }}
+                </p>
+              </div>
+            </div>
+            <div class="sum-card">
+              <span class="sum-emoji">{{
+                getSelectedModeOption()?.emoji || "🎯"
+              }}</span>
+              <div>
+                <p class="sum-lbl">ساختار</p>
+                <p class="sum-val">
+                  {{ getSelectedModeOption()?.label || "—" }}
+                </p>
+              </div>
+            </div>
+            <div class="sum-card">
+              <span class="sum-emoji">❓</span>
+              <div>
+                <p class="sum-lbl">سوالات</p>
+                <p class="sum-val">{{ questions.length }} سوال</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Type breakdown -->
+          <div
+            class="type-breakdown"
+            *ngIf="isMixedMode && questions.length > 0"
+            @slideDown
+          >
+            <div class="tb-item" *ngIf="getQuestionCountByType('test') > 0">
+              <span class="tb-dot tb-dot-test"></span><span>تستی</span>
+              <span class="tb-count">{{ getQuestionCountByType("test") }}</span>
+            </div>
+            <div
+              class="tb-item"
+              *ngIf="getQuestionCountByType('descriptive') > 0"
+            >
+              <span class="tb-dot tb-dot-desc"></span><span>تشریحی</span>
+              <span class="tb-count">{{
+                getQuestionCountByType("descriptive")
+              }}</span>
+            </div>
+            <div
+              class="tb-item"
+              *ngIf="getQuestionCountByType('numerical') > 0"
+            >
+              <span class="tb-dot tb-dot-num"></span><span>عددی</span>
+              <span class="tb-count">{{
+                getQuestionCountByType("numerical")
+              }}</span>
+            </div>
+          </div>
+
+          <!-- Completion -->
+          <div class="completion-row">
+            <div
+              class="sum-card"
+              [class.sum-warn]="completedCount < questions.length"
+            >
+              <span class="sum-emoji">{{
+                completedCount === questions.length ? "✅" : "⚠️"
+              }}</span>
+              <div>
+                <p class="sum-lbl">تکمیل شده</p>
+                <p class="sum-val">
+                  {{ completedCount }} از {{ questions.length }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dataset info -->
+          <div class="dataset-info-banner">
+            <span class="dib-icon">📋</span>
+            <div>
+              <p class="dib-title">پاسخ‌ها در دیتاست تعیین می‌شوند</p>
+              <p class="dib-desc">
+                پس از ذخیره بانک سوال، از بخش «دیتاست‌ها» پاسخ‌های صحیح را تعیین
+                کنید.
+              </p>
+            </div>
+          </div>
+
+          <div
+            class="desc-preview"
+            *ngIf="testBankForm.get('description')?.value"
+          >
+            <p class="dp-lbl">توضیحات</p>
+            <p class="dp-txt">{{ testBankForm.get("description")?.value }}</p>
+          </div>
+
+          <!-- ✅ Review list — renders formatted HTML with [innerHTML] -->
+          <div class="rev-q-list" *ngIf="questions.length > 0">
+            <p class="rev-q-title">خلاصه سوالات</p>
+            <div
+              *ngFor="let q of questions.controls; let i = index"
+              class="rev-q-row"
+              [class.rqr-ok]="isQuestionComplete(i)"
+              [class.rqr-warn]="!isQuestionComplete(i)"
+            >
+              <span class="rqr-num">{{ i + 1 }}</span>
+              <span
+                class="rqr-type"
+                [class.rqt-test]="isTest(i)"
+                [class.rqt-desc]="isDescriptive(i)"
+                [class.rqt-num]="isNumerical(i)"
+              >
+                {{
+                  isDescriptive(i)
+                    ? "تشریحی"
+                    : isNumerical(i)
+                      ? "عددی"
+                      : "تستی"
+                }}
+              </span>
+              <!-- Renders bold/color/size formatting -->
+              <span
+                class="rqr-txt rqr-rich"
+                [innerHTML]="
+                  q.get('questionText')?.value
+                    ? stripHtml(q.get('questionText')?.value).length > 70
+                      ? q.get('questionText')?.value
+                      : q.get('questionText')?.value
+                    : 'بدون متن'
+                "
+              >
+              </span>
+              <span class="rqr-icon">
+                <svg
+                  *ngIf="isQuestionComplete(i)"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="#10b981"
+                  stroke-width="2.5"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m4.5 12.75 6 6 9-13.5"
+                  />
+                </svg>
+                <svg
+                  *ngIf="!isQuestionComplete(i)"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="#f59e0b"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
+                  />
+                </svg>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-foot rev-foot">
+          <button type="button" class="btn-prev" (click)="prevStep()">
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+              />
+            </svg>
+            بازگشت
+          </button>
+          <button
+            type="button"
+            class="btn-save btn-save-lg"
+            (click)="onSubmit()"
+            [disabled]="isSaving || testBankForm.invalid"
+          >
+            <span class="save-spin" *ngIf="isSaving"></span>
+            <svg
+              *ngIf="!isSaving"
+              width="18"
+              height="18"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+              />
+            </svg>
+            {{
+              isSaving
+                ? "در حال ذخیره..."
+                : isEditMode
+                  ? "ذخیره تغییرات"
+                  : "ایجاد بانک سوال"
+            }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <!-- FAB Single -->
+  <div
+    class="fab-container"
+    *ngIf="showFab && activeStep === 1 && isSingleMode"
+    @fabSlideUp
+  >
+    <button
+      type="button"
+      class="fab-btn"
+      (click)="fabAddQuestion()"
+      title="افزودن سوال جدید"
+    >
+      <svg
+        width="22"
+        height="22"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="2.5"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M12 4.5v15m7.5-7.5h-15"
+        />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="fab-scroll-top"
+      (click)="scrollToToolbar()"
+      title="رفتن به بالا"
+    >
+      <svg
+        width="16"
+        height="16"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="2.5"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M4.5 10.5 12 3m0 0 7.5 7.5M12 3v18"
+        />
+      </svg>
+    </button>
+  </div>
+
+  <!-- FAB Mixed -->
+  <div
+    class="fab-container"
+    *ngIf="showFab && activeStep === 1 && isMixedMode"
+    @fabSlideUp
+  >
+    <div class="fab-dropdown-anchor" *ngIf="showFabMenu">
+      <div class="fab-dropdown" @slideDown>
+        <button
+          type="button"
+          class="fab-menu-item fmi-test"
+          (click)="fabAddQuestion('test')"
+        >
+          <span class="fmi-icon">🔘</span
+          ><span class="fmi-label">سوال تستی</span>
+        </button>
+        <button
+          type="button"
+          class="fab-menu-item fmi-desc"
+          (click)="fabAddQuestion('descriptive')"
+        >
+          <span class="fmi-icon">📝</span
+          ><span class="fmi-label">سوال تشریحی</span>
+        </button>
+        <button
+          type="button"
+          class="fab-menu-item fmi-num"
+          (click)="fabAddQuestion('numerical')"
+        >
+          <span class="fmi-icon">🔢</span
+          ><span class="fmi-label">سوال عددی</span>
+        </button>
+      </div>
+    </div>
+    <div class="fab-btn-group">
+      <button
+        type="button"
+        class="fab-btn"
+        [class.fab-btn-open]="showFabMenu"
+        (click)="toggleFabMenu()"
+        title="افزودن سوال جدید"
+      >
+        <svg
+          class="fab-icon"
+          [class.fab-icon-rotated]="showFabMenu"
+          width="22"
+          height="22"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M12 4.5v15m7.5-7.5h-15"
+          />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="fab-scroll-top"
+        (click)="scrollToToolbar()"
+        title="رفتن به بالا"
+      >
+        <svg
+          width="16"
+          height="16"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M4.5 10.5 12 3m0 0 7.5 7.5M12 3v18"
+          />
+        </svg>
+      </button>
+    </div>
+    <div
+      class="fab-backdrop"
+      *ngIf="showFabMenu"
+      (click)="closeFabMenu()"
+    ></div>
+  </div>
+</div>

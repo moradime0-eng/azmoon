@@ -1,0 +1,1995 @@
+<input
+  #fileInput
+  type="file"
+  class="sr-only"
+  accept=".txt,.pdf,.docx,.doc,.xlsx,.xls,.csv,.json,.md"
+  (change)="onFileSelected($event)"
+  aria-hidden="true"
+/>
+
+<!-- ── Toast ── -->
+<div
+  class="toast-container"
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+>
+  <div class="toast" *ngIf="showToast" @slideDown [attr.data-kind]="toastKind">
+    <div class="toast-icon-wrap">
+      <span class="toast-icon">{{ getToastEmoji(toastKind) }}</span>
+    </div>
+    <span class="toast-message">{{ toastMsg }}</span>
+    <button class="toast-dismiss" (click)="dismissToast()" aria-label="بستن">
+      <svg
+        width="12"
+        height="12"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M6 18L18 6M6 6l12 12"
+        />
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- ── Root ── -->
+<div class="app-shell" [attr.data-theme]="theme">
+  <!-- Mobile backdrop -->
+  <div
+    class="sidebar-backdrop"
+    *ngIf="sidebarOpen && isMobile"
+    (click)="toggleSidebar()"
+    aria-hidden="true"
+  ></div>
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside
+    class="sidebar"
+    [class.sidebar--open]="sidebarOpen"
+    [class.sidebar--closed]="!sidebarOpen"
+    role="navigation"
+    aria-label="ناوبری اصلی"
+  >
+    <div class="sidebar-inner">
+      <!-- Brand -->
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path
+              d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"
+              stroke="url(#sg)"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <defs>
+              <linearGradient id="sg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#6366f1" />
+                <stop offset="100%" stop-color="#8b5cf6" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">دستیار هوشمند</span>
+          <span class="brand-tag">AI Assistant</span>
+        </div>
+        <button
+          class="sidebar-close-btn"
+          (click)="toggleSidebar()"
+          aria-label="بستن نوار کناری"
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <!-- New Chat -->
+      <div class="sidebar-new-chat">
+        <button class="btn-new-chat" (click)="newConversation()">
+          <div class="btn-new-chat-icon">
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 4.5v15m7.5-7.5h-15"
+              />
+            </svg>
+          </div>
+          <span>گفتگوی جدید</span>
+        </button>
+      </div>
+
+      <!-- Conversation list -->
+      <div class="conv-section">
+        <div class="conv-section-header">
+          <span class="conv-section-label">تاریخچه گفتگوها</span>
+          <span class="conv-section-count" *ngIf="conversations.length > 0">
+            {{ conversations.length }}
+          </span>
+        </div>
+
+<div class="conv-list" role="list">
+  <ng-container
+    *ngFor="let group of conversationGroups; trackBy: trackByConversationGroup"
+  >
+    <section class="conv-group" *ngIf="group.items.length > 0">
+      <div class="conv-group-header">
+        <span class="conv-group-title">{{ group.label }}</span>
+      </div>
+
+      <div class="conv-group-items">
+        <div
+          *ngFor="let conv of group.items; trackBy: trackByConversationId"
+          class="conv-item"
+          [class.conv-item--active]="activeConversationId === conv.id"
+          (click)="loadConversation(conv)"
+          tabindex="0"
+          (keydown.enter)="loadConversation(conv)"
+          role="listitem"
+        >
+          <div class="conv-item-icon">
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"
+              />
+            </svg>
+          </div>
+
+          <div class="conv-item-content">
+            <span class="conv-item-title">{{ conv.title }}</span>
+            <span class="conv-item-time">{{
+              getTimeString(conv.updatedAt)
+            }}</span>
+          </div>
+
+          <button
+            class="conv-item-delete"
+            (click)="deleteConversation(conv.id, $event)"
+            [attr.aria-label]="'حذف: ' + conv.title"
+          >
+            <svg
+              width="11"
+              height="11"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+  </ng-container>
+
+  <!-- Empty State -->
+  <div
+    class="conv-empty"
+    *ngIf="conversations.length === 0"
+    role="status"
+  >
+    <div class="conv-empty-icon">
+      <svg
+        width="28"
+        height="28"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.2"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 01-.825-.242m9.345-8.334a2.126 2.126 0 00-.476-.095 48.64 48.64 0 00-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0011.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155"
+        />
+      </svg>
+    </div>
+    <p class="conv-empty-title">هنوز گفتگویی ندارید</p>
+    <p class="conv-empty-sub">با کلیک روی «گفتگوی جدید» شروع کنید</p>
+  </div>
+</div>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="sidebar-footer">
+        <button class="back-btn" (click)="goBack()">
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"
+            />
+          </svg>
+          <span>بازگشت به داشبورد</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main
+    class="main-content"
+    [class.main-content--sidebar-open]="sidebarOpen"
+    [class.main-content--sidebar-closed]="!sidebarOpen"
+  >
+    <!-- TOPBAR -->
+    <header class="topbar" role="banner">
+      <div class="topbar-start">
+        <button
+          class="topbar-menu-btn"
+          (click)="toggleSidebar()"
+          [attr.aria-label]="sidebarOpen ? 'بستن منو' : 'باز کردن منو'"
+          [attr.aria-expanded]="sidebarOpen"
+        >
+          <span class="hamburger" [class.hamburger--open]="sidebarOpen">
+            <span></span><span></span><span></span>
+          </span>
+        </button>
+
+        <div class="topbar-brand">
+          <div class="topbar-avatar">🤖</div>
+          <div class="topbar-info">
+            <h1 class="topbar-title">دستیار هوش مصنوعی</h1>
+            <div class="topbar-status">
+              <span class="status-indicator"></span>
+              <span class="status-text">آنلاین</span>
+              <span class="status-sep">·</span>
+              <span class="status-msgs">
+                {{
+                  messages.length > 1
+                    ? messages.length - 1 + " پیام"
+                    : "آماده برای گفتگو"
+                }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-end">
+        <!-- Model Selector -->
+        <button
+          class="model-selector-btn"
+          (click)="toggleModelSelector()"
+          [class.model-selector-btn--active]="showModelSelector"
+          [attr.aria-expanded]="showModelSelector"
+          title="انتخاب مدل هوش مصنوعی"
+        >
+          <span
+            class="model-dot"
+            [class.model-dot--free]="getSelectedModelInfo()?.isFree"
+            [class.model-dot--paid]="
+              !getSelectedModelInfo()?.isFree && !!selectedModel
+            "
+          >
+          </span>
+          <span class="model-name">
+            {{ getSelectedModelInfo()?.name?.slice(0, 16) || "انتخاب مدل" }}
+          </span>
+          <svg
+            class="model-chevron"
+            width="10"
+            height="10"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            [class.model-chevron--up]="showModelSelector"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="m19.5 8.25-7.5 7.5-7.5-7.5"
+            />
+          </svg>
+        </button>
+
+        <div class="topbar-divider"></div>
+
+        <!-- Theme Toggle -->
+        <button
+          class="topbar-icon-btn"
+          (click)="toggleTheme()"
+          [attr.aria-label]="isDark ? 'حالت روشن' : 'حالت تاریک'"
+          [title]="isDark ? 'حالت روشن' : 'حالت تاریک'"
+        >
+          <svg
+            *ngIf="isDark"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"
+            />
+          </svg>
+          <svg
+            *ngIf="!isDark"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"
+            />
+          </svg>
+        </button>
+
+        <!-- Settings -->
+        <button
+          class="topbar-icon-btn"
+          [class.topbar-icon-btn--active]="showConfigPanel"
+          (click)="toggleConfigPanel()"
+          [attr.aria-expanded]="showConfigPanel"
+          title="تنظیمات تولید سوال"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"
+            />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+            />
+          </svg>
+          <span class="settings-badge" *ngIf="showConfigPanel"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ── Model Dropdown ── -->
+    <div class="model-dropdown-overlay" *ngIf="showModelSelector" @slideDown>
+      <div class="model-dropdown" role="dialog" aria-label="انتخاب مدل">
+        <div class="md-header">
+          <div class="md-header-info">
+            <h4>انتخاب مدل هوش مصنوعی</h4>
+            <p>{{ filteredModels.length }} مدل موجود</p>
+          </div>
+          <button
+            class="md-close"
+            (click)="showModelSelector = false"
+            aria-label="بستن"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <div class="md-toolbar">
+          <div class="md-search">
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+              />
+            </svg>
+            <input
+              type="search"
+              placeholder="جستجوی مدل..."
+              [(ngModel)]="modelSearchQuery"
+              (ngModelChange)="filterModels()"
+              [ngModelOptions]="{ standalone: true }"
+              aria-label="جستجوی مدل"
+            />
+          </div>
+
+          <label
+            class="md-filter-toggle"
+            [class.md-filter-toggle--on]="showOnlyFree"
+          >
+            <input
+              type="checkbox"
+              [(ngModel)]="showOnlyFree"
+              (ngModelChange)="filterModels()"
+              [ngModelOptions]="{ standalone: true }"
+            />
+            <span class="md-toggle-track">
+              <span class="md-toggle-thumb"></span>
+            </span>
+            <span>فقط رایگان</span>
+            <span class="md-free-count" *ngIf="freeModelsCount > 0">{{
+              freeModelsCount
+            }}</span>
+          </label>
+
+          <button
+            class="md-refresh-btn"
+            (click)="loadModels()"
+            [disabled]="isLoadingModels"
+            [class.md-refresh-btn--loading]="isLoadingModels"
+            title="بارگذاری مجدد"
+          >
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Status -->
+        <div class="md-status" *ngIf="isLoadingModels || modelsError">
+          <div class="md-loading" *ngIf="isLoadingModels">
+            <div class="spinner-sm"></div>
+            <span>در حال بارگذاری مدل‌ها...</span>
+          </div>
+          <div class="md-error" *ngIf="modelsError && !isLoadingModels">
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"
+              />
+            </svg>
+            {{ modelsError }}
+          </div>
+        </div>
+
+        <div class="md-list" role="listbox" aria-label="لیست مدل‌ها">
+          <button
+            class="md-option md-option--default"
+            [class.md-option--selected]="!selectedModel"
+            (click)="clearModelSelection()"
+            role="option"
+            [attr.aria-selected]="!selectedModel"
+          >
+            <span class="md-option-dot md-option-dot--default"></span>
+            <div class="md-option-info">
+              <span class="md-option-name">پیش‌فرض سیستم</span>
+              <span class="md-option-id">بهترین مدل موجود</span>
+            </div>
+            <svg
+              *ngIf="!selectedModel"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#10b981"
+              stroke-width="2.5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4.5 12.75l6 6 9-13.5"
+              />
+            </svg>
+          </button>
+
+          <div class="md-separator"></div>
+
+          <button
+            *ngFor="let model of filteredModels; trackBy: trackByModelId"
+            class="md-option"
+            [class.md-option--selected]="selectedModel === model.id"
+            (click)="selectModel(model)"
+            role="option"
+            [attr.aria-selected]="selectedModel === model.id"
+          >
+            <span
+              class="md-option-dot"
+              [class.md-option-dot--free]="model.isFree"
+              [class.md-option-dot--paid]="!model.isFree"
+            >
+            </span>
+            <div class="md-option-info">
+              <span class="md-option-name">{{ model.name }}</span>
+              <span class="md-option-id">{{ model.id }}</span>
+            </div>
+            <div class="md-option-meta">
+              <span
+                class="md-badge"
+                [class.md-badge--free]="model.isFree"
+                [class.md-badge--paid]="!model.isFree"
+              >
+                {{
+                  model.isFree ? "رایگان" : formatPrice(model.pricing.prompt)
+                }}
+              </span>
+              <svg
+                *ngIf="selectedModel === model.id"
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#10b981"
+                stroke-width="2.5"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M4.5 12.75l6 6 9-13.5"
+                />
+              </svg>
+            </div>
+          </button>
+
+          <div
+            class="md-empty"
+            *ngIf="filteredModels.length === 0 && !isLoadingModels"
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+              />
+            </svg>
+            <span>مدلی یافت نشد</span>
+          </div>
+        </div>
+      </div>
+      <div
+        class="model-dropdown-backdrop"
+        (click)="showModelSelector = false"
+      ></div>
+    </div>
+
+    <!-- ══ CHAT AREA ══ -->
+ <div
+  class="chat-area"
+  #chatContainer
+  [class.chat-area--drag-over]="isDraggingOver"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDropFile($event)"
+  role="log"
+  aria-label="تاریخچه گفتگو"
+  aria-live="polite"
+>
+  <!-- Drag & Drop Overlay -->
+  <div class="drag-drop-overlay" *ngIf="isDraggingOver" @fadeIn>
+    <div class="drag-drop-content">
+      <div class="drag-drop-icon">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+        </svg>
+      </div>
+      <p class="drag-drop-title">فایل را اینجا رها کنید</p>
+      <p class="drag-drop-hint">فرمت‌های مجاز: PDF, Word, Excel, TXT, CSV, JSON, ZIP</p>
+    </div>
+  </div>
+
+  <!-- Welcome Screen -->
+      <!-- Welcome Screen -->
+      <div
+        class="welcome-screen"
+        *ngIf="messages.length <= 1 && messages[0]?.type === 'welcome'"
+        @fadeIn
+      >
+        <div class="welcome-content">
+          <div class="welcome-hero">
+            <div class="welcome-orb" aria-hidden="true">
+              <div class="welcome-orb-inner">🤖</div>
+              <div class="welcome-orb-ring welcome-orb-ring--1"></div>
+              <div class="welcome-orb-ring welcome-orb-ring--2"></div>
+              <div class="welcome-orb-ring welcome-orb-ring--3"></div>
+            </div>
+            <h2 class="welcome-title">چه کمکی می‌توانم بکنم؟</h2>
+            <p class="welcome-subtitle">
+              سوال تولید کنید، فایل آپلود کنید، یا آزادانه گفتگو کنید
+            </p>
+          </div>
+
+          <div class="quick-grid" role="list">
+            <button
+              *ngFor="let qa of quickActions"
+              class="quick-card"
+              [style.--card-color]="qa.color"
+              (click)="onQuickAction(qa)"
+              role="listitem"
+            >
+              <div class="quick-card-icon" [style.background]="qa.color + '20'">
+                <span>{{ qa.icon }}</span>
+              </div>
+              <div class="quick-card-body">
+                <strong class="quick-card-title">{{ qa.label }}</strong>
+                <span class="quick-card-desc">{{ qa.description }}</span>
+              </div>
+              <svg
+                class="quick-card-arrow"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M15.75 19.5L8.25 12l7.5-7.5"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Messages Feed -->
+      <div class="messages-feed">
+        <ng-container *ngFor="let msg of messages; trackBy: trackByMessageId">
+          <div
+            *ngIf="msg.type !== 'welcome'"
+            class="msg-row"
+            [class.msg-row--user]="msg.role === 'user'"
+            [class.msg-row--assistant]="msg.role === 'assistant'"
+            @messageAnim
+          >
+            <div class="msg-avatar" aria-hidden="true">
+              <span>{{ msg.role === "user" ? "👤" : "🤖" }}</span>
+            </div>
+
+            <div class="msg-body">
+              <div class="msg-meta">
+                <span class="msg-author">{{
+                  msg.role === "user" ? "شما" : "دستیار"
+                }}</span>
+                <time class="msg-timestamp" [attr.datetime]="msg.timestamp">
+                  {{ getTimeString(msg.timestamp) }}
+                </time>
+              </div>
+
+              <!-- Loading -->
+              <div
+                class="msg-bubble msg-bubble--loading"
+                *ngIf="msg.type === 'loading'"
+                role="status"
+                aria-label="در حال پردازش"
+              >
+                <div class="typing-indicator">
+                  <span></span><span></span><span></span>
+                </div>
+                <span class="typing-text">در حال پردازش...</span>
+              </div>
+
+              <!-- Text / Chat Reply -->
+              <div
+                class="msg-bubble"
+                [class.msg-bubble--user]="msg.role === 'user'"
+                [class.msg-bubble--assistant]="msg.role === 'assistant'"
+                *ngIf="msg.type === 'text' || msg.type === 'chat-reply'"
+              >
+                <p class="msg-text">{{ msg.content }}</p>
+              </div>
+
+              <!-- Confirmation -->
+              <div
+                class="msg-bubble msg-bubble--confirmation"
+                *ngIf="msg.type === 'confirmation'"
+              >
+                <div class="confirm-head">
+                  <span class="confirm-emoji">🎯</span>
+                  <div>
+                    <p class="confirm-title">تأیید عملیات</p>
+                    <p class="confirm-sub">لطفاً جزئیات را بررسی کنید</p>
+                  </div>
+                </div>
+                <p class="msg-text">{{ msg.content }}</p>
+<div class="confirm-btns">
+  <button
+    class="btn-confirm"
+    (click)="confirmPlan()"
+    [disabled]="isProcessing"
+  >
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M4.5 12.75l6 6 9-13.5"
+                      />
+                    </svg>
+                    بله، انجام بده
+                  </button>
+  <button
+    class="btn-reject"
+    (click)="rejectPlan()"
+    [disabled]="isProcessing"
+  >
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M6 18L18 6M6 6l12 12"
+                      />
+                    </svg>
+                    خیر
+                  </button>
+                  <button
+                    class="btn-plain"
+                    (click)="cancelWizard()"
+                    [disabled]="isProcessing"
+                  >
+                    لغو
+                  </button>
+                </div>
+              </div>
+
+              <!-- Executed -->
+              <div
+                class="msg-bubble msg-bubble--success"
+                *ngIf="msg.type === 'executed'"
+                role="status"
+              >
+                <div class="success-row">
+                  <div class="success-check-icon">
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M4.5 12.75l6 6 9-13.5"
+                      />
+                    </svg>
+                  </div>
+                  <p class="msg-text">{{ msg.content }}</p>
+                </div>
+                <div
+                  class="result-tags"
+                  *ngIf="$any(msg.data)?.result?.resourceType"
+                >
+                  <span class="result-tag">
+                    {{ getResourceIcon($any(msg.data).result.resourceType) }}
+                    {{ getResourceLabel($any(msg.data).result.resourceType) }}
+                  </span>
+                  <span
+                    class="result-tag result-tag--title"
+                    *ngIf="$any(msg.data)?.result?.title"
+                  >
+                    {{ $any(msg.data).result.title }}
+                  </span>
+                </div>
+                <button
+                  class="btn-navigate-result"
+                  *ngIf="canNavigateToResource($any(msg.data))"
+                  (click)="navigateToResource($any(msg.data))"
+                >
+                  {{ getResourceButtonLabel($any(msg.data)) }}
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- File Processed -->
+              <div
+                class="msg-bubble msg-bubble--assistant"
+                *ngIf="msg.type === 'file-processed'"
+              >
+                <p class="msg-text">{{ msg.content }}</p>
+              </div>
+
+              <!-- Config Summary -->
+              <ng-container *ngIf="msg.type === 'config-summary'">
+                <div
+                  class="msg-bubble msg-bubble--assistant"
+                  *ngIf="getConfigSummaryData(msg.data) as sd"
+                >
+                  <p class="msg-text">{{ msg.content }}</p>
+                  <div class="config-grid">
+                    <div class="config-cell">
+                      <span class="config-cell-label">موضوع</span>
+                      <span class="config-cell-value">{{ sd.topic }}</span>
+                    </div>
+                    <div class="config-cell">
+                      <span class="config-cell-label">نوع</span>
+                      <span class="config-cell-value">{{
+                        getQuestionTypeOption(sd.questionType)?.label
+                      }}</span>
+                    </div>
+                    <div class="config-cell">
+                      <span class="config-cell-label">تعداد</span>
+                      <span class="config-cell-value">{{ sd.count }}</span>
+                    </div>
+                    <div class="config-cell">
+                      <span class="config-cell-label">سطح</span>
+                      <span class="config-cell-value">{{
+                        getDifficultyOption(sd.difficulty)?.label
+                      }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="msg-bubble msg-bubble--assistant"
+                  *ngIf="!getConfigSummaryData(msg.data)"
+                >
+                  <p class="msg-text">{{ msg.content }}</p>
+                </div>
+              </ng-container>
+
+              <!-- File Upload -->
+              <div
+                class="msg-bubble msg-bubble--user msg-bubble--file"
+                *ngIf="msg.type === 'file-upload'"
+              >
+                <div class="file-card" *ngIf="msg.file">
+                  <div class="file-card-icon">📎</div>
+                  <div class="file-card-info">
+                    <span class="file-card-name">{{ msg.file.name }}</span>
+                    <span class="file-card-size">{{
+                      formatFileSize(msg.file.size)
+                    }}</span>
+                  </div>
+                </div>
+                <p
+                  class="msg-text"
+                  *ngIf="
+                    msg.content &&
+                    msg.file &&
+                    msg.content !== '📎 ' + msg.file.name
+                  "
+                >
+                  {{ msg.content }}
+                </p>
+              </div>
+
+              <!-- Error -->
+              <div
+                class="msg-bubble msg-bubble--error"
+                *ngIf="msg.type === 'error'"
+                role="alert"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
+                  />
+                </svg>
+                <p class="msg-text">{{ msg.content }}</p>
+              </div>
+
+              <!-- Questions -->
+              <div class="questions-wrapper" *ngIf="msg.type === 'questions'">
+                <div class="questions-banner">
+                  <span class="questions-banner-icon">✅</span>
+                  <span>{{ msg.content }}</span>
+                </div>
+
+                <div
+                  class="questions-list"
+                  *ngIf="msg.questions?.length"
+                  role="list"
+                >
+                  <article
+                    *ngFor="let q of msg.questions; let i = index"
+                    class="q-card"
+                    role="listitem"
+                    @fadeInUp
+                  >
+                    <div class="q-card-header">
+                      <div class="q-num">{{ i + 1 }}</div>
+                      <span
+                        class="q-type-badge"
+                        [attr.data-type]="q.questionType"
+                      >
+                        {{ getTypeLabel(q.questionType) }}
+                      </span>
+                      <span class="q-score">{{ q.weight }} امتیاز</span>
+                    </div>
+
+                    <div class="q-card-body">
+                      <p class="q-text">{{ q.questionText }}</p>
+                    </div>
+
+                    <!-- MC Options -->
+                    <div
+                      class="q-options"
+                      *ngIf="
+                        q.questionType === 'test' &&
+                        q.options &&
+                        q.options.length
+                      "
+                      role="list"
+                    >
+                      <div
+                        *ngFor="let opt of q.options; let j = index"
+                        class="q-option"
+                        [class.q-option--correct]="opt.isCorrect"
+                        role="listitem"
+                      >
+                        <span class="q-option-alpha">{{
+                          getOptionLabel(j)
+                        }}</span>
+                        <span class="q-option-text">{{ opt.text }}</span>
+                        <svg
+                          *ngIf="opt.isCorrect"
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.5"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M4.5 12.75l6 6 9-13.5"
+                          />
+                        </svg>
+                      </div>
+                    </div>
+
+                    <!-- Numerical -->
+                    <div
+                      class="q-numerical"
+                      *ngIf="q.questionType === 'numerical'"
+                    >
+                      <span class="q-numerical-label">واحد:</span>
+                      <span class="q-numerical-val">{{ q.unit || "—" }}</span>
+                      <span *ngIf="q.numericalTolerance" class="q-numerical-tol"
+                        >±{{ q.numericalTolerance }}</span
+                      >
+                    </div>
+
+                    <!-- Descriptive -->
+                    <div
+                      class="q-descriptive"
+                      *ngIf="q.questionType === 'descriptive'"
+                    >
+                      <span>📝 پاسخ تشریحی</span>
+                    </div>
+
+                    <!-- Guide -->
+                    <div class="q-guide" *ngIf="q.answerGuide">
+                      <div class="q-guide-title">💡 راهنمای پاسخ</div>
+                      <p>{{ q.answerGuide }}</p>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="q-actions">
+                      <button
+                        class="q-action-btn"
+                        [class.q-action-btn--active]="
+                          isInlineOpActive('improve', msg.id, i)
+                        "
+                        (click)="openInlineOp('improve', q, msg.id, i)"
+                      >
+                        ✨ بهبود
+                      </button>
+                      <button
+                        class="q-action-btn"
+                        [class.q-action-btn--active]="
+                          isInlineOpActive('translate', msg.id, i)
+                        "
+                        (click)="openInlineOp('translate', q, msg.id, i)"
+                      >
+                        🌐 ترجمه
+                      </button>
+                      <button
+                        class="q-action-btn"
+                        [class.q-action-btn--active]="
+                          isInlineOpActive('explain', msg.id, i)
+                        "
+                        (click)="openInlineOp('explain', q, msg.id, i)"
+                      >
+                        📖 توضیح
+                      </button>
+                      <button
+                        class="q-action-btn"
+                        [class.q-action-btn--active]="
+                          isInlineOpActive('adjust', msg.id, i)
+                        "
+                        (click)="openInlineOp('adjust', q, msg.id, i)"
+                      >
+                        ⚙️ سختی
+                      </button>
+                      <button
+                        class="q-action-btn q-action-btn--ghost"
+                        (click)="copyToClipboard(q.questionText)"
+                      >
+                        📋 کپی
+                      </button>
+                    </div>
+
+                    <!-- Inline Op Panel -->
+                    <div
+                      class="inline-panel"
+                      *ngIf="isInlineFormVisible(msg.id, i)"
+                      @inlineFormAnim
+                    >
+                      <div
+                        *ngIf="activeInlineOp?.type === 'improve'"
+                        class="inline-section"
+                      >
+                        <p class="inline-label">موارد بهبود را انتخاب کنید:</p>
+                        <div class="inline-chips">
+                          <button
+                            *ngFor="let imp of improvementOptions"
+                            class="inline-chip"
+                            [class.inline-chip--on]="
+                              isInlineImprovementSelected(imp.value)
+                            "
+                            (click)="toggleInlineImprovement(imp.value)"
+                          >
+                            {{ imp.label }}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div
+                        *ngIf="activeInlineOp?.type === 'translate'"
+                        class="inline-section"
+                      >
+                        <p class="inline-label">زبان مقصد را انتخاب کنید:</p>
+                        <div class="inline-chips">
+                          <button
+                            *ngFor="let l of languageOptions"
+                            class="inline-chip"
+                            [class.inline-chip--on]="
+                              inlineTargetLang === l.value
+                            "
+                            (click)="inlineTargetLang = l.value"
+                          >
+                            {{ l.flag }} {{ l.label }}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div
+                        *ngIf="activeInlineOp?.type === 'adjust'"
+                        class="inline-section"
+                      >
+                        <p class="inline-label">سطح دشواری هدف:</p>
+                        <div class="inline-chips">
+                          <button
+                            *ngFor="let d of difficultyOptions"
+                            class="inline-chip"
+                            [class.inline-chip--on]="
+                              inlineTargetDiff === d.value
+                            "
+                            (click)="inlineTargetDiff = d.value"
+                          >
+                            {{ d.emoji }} {{ d.label }}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div
+                        *ngIf="activeInlineOp?.type === 'explain'"
+                        class="inline-section"
+                      >
+                        <p class="inline-label">
+                          تحلیل کامل سوال ارائه خواهد شد.
+                        </p>
+                      </div>
+
+                      <div class="inline-footer">
+                        <button
+                          class="btn-inline-run"
+                          (click)="runInlineOp()"
+                          [disabled]="isProcessing"
+                        >
+                          <div class="spinner-sm" *ngIf="isProcessing"></div>
+                          {{ isProcessing ? "در حال اجرا..." : "▶ اجرا" }}
+                        </button>
+                        <button
+                          class="btn-inline-cancel"
+                          (click)="closeInlineOp()"
+                        >
+                          لغو
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+
+                <!-- Action Bar -->
+                <div
+                  class="q-action-bar"
+                  *ngIf="previewItems.length > 0"
+                  role="toolbar"
+                >
+                  <select
+                    class="q-bank-select"
+                    [(ngModel)]="selectedTestBankId"
+                    [ngModelOptions]="{ standalone: true }"
+                  >
+                    <option value="">انتخاب بانک سوال...</option>
+                    <option *ngFor="let b of testBanks" [value]="b._id">
+                      {{ b.title }}
+                    </option>
+                  </select>
+                  <button
+                    class="q-btn-save"
+                    (click)="onSaveToTestBank()"
+                    [disabled]="isSavingToBank || !selectedTestBankId"
+                  >
+                    <div class="spinner-sm" *ngIf="isSavingToBank"></div>
+                    {{ isSavingToBank ? "ذخیره..." : "💾 ذخیره در بانک" }}
+                  </button>
+                  <button
+                    class="q-btn-export"
+                    (click)="onExportExcel()"
+                    [disabled]="isExporting"
+                  >
+                    <div class="spinner-sm" *ngIf="isExporting"></div>
+                    📊 اکسل
+                  </button>
+                  <button
+                    class="q-btn-export"
+                    (click)="onExportDatasetExcel()"
+                    [disabled]="isExportingDataset"
+                  >
+                    <div class="spinner-sm" *ngIf="isExportingDataset"></div>
+                    📋 Dataset
+                  </button>
+                </div>
+              </div>
+
+              <!-- Operation Result -->
+              <ng-container *ngIf="msg.type === 'operation-result'">
+                <div
+                  class="msg-bubble msg-bubble--assistant result-bubble"
+                  *ngIf="getOperationResultData(msg.data) as opData"
+                >
+                  <div class="result-head">✅ {{ msg.content }}</div>
+                  <div class="result-body" *ngIf="opData.result">
+                    <p class="result-q-text">
+                      {{ opData.result.questionText }}
+                    </p>
+                    <div
+                      class="q-options"
+                      *ngIf="
+                        opData.result.questionType === 'test' &&
+                        opData.result.options
+                      "
+                    >
+                      <div
+                        *ngFor="let opt of opData.result.options; let j = index"
+                        class="q-option"
+                        [class.q-option--correct]="opt.isCorrect"
+                      >
+                        <span class="q-option-alpha">{{
+                          getOptionLabel(j)
+                        }}</span>
+                        <span class="q-option-text">{{ opt.text }}</span>
+                      </div>
+                    </div>
+                    <div class="q-guide" *ngIf="opData.result.answerGuide">
+                      <div class="q-guide-title">💡 راهنمای پاسخ</div>
+                      <p>{{ opData.result.answerGuide }}</p>
+                    </div>
+                  </div>
+                  <div class="result-changes" *ngIf="opData.changes?.length">
+                    <p class="result-changes-title">تغییرات اعمال‌شده:</p>
+                    <ul>
+                      <li *ngFor="let c of opData.changes">{{ c }}</li>
+                    </ul>
+                  </div>
+                  <div class="result-reasoning" *ngIf="opData.reasoning">
+                    <strong>استدلال:</strong> {{ opData.reasoning }}
+                  </div>
+                  <button
+                    class="btn-add-result"
+                    *ngIf="opData.result"
+                    (click)="addOperationResultToPreview(opData.result)"
+                  >
+                    ➕ افزودن به لیست سوالات
+                  </button>
+                </div>
+                <div
+                  class="msg-bubble msg-bubble--assistant"
+                  *ngIf="!getOperationResultData(msg.data)"
+                >
+                  <p class="msg-text">{{ msg.content }}</p>
+                </div>
+              </ng-container>
+
+              <!-- Explanation -->
+              <ng-container *ngIf="msg.type === 'explanation'">
+                <div
+                  class="msg-bubble msg-bubble--assistant explain-bubble"
+                  *ngIf="getExplanationData(msg.data) as expData"
+                >
+                  <div class="explain-head">📖 {{ msg.content }}</div>
+                  <div class="explain-body">
+                    <div
+                      class="explain-section"
+                      *ngIf="expData.explanation?.summary"
+                    >
+                      <h4>خلاصه</h4>
+                      <p>{{ expData.explanation!.summary }}</p>
+                    </div>
+                    <div
+                      class="explain-section"
+                      *ngIf="expData.explanation?.steps?.length"
+                    >
+                      <h4>مراحل حل</h4>
+                      <ol>
+                        <li *ngFor="let s of expData.explanation!.steps">
+                          {{ s }}
+                        </li>
+                      </ol>
+                    </div>
+                    <div
+                      class="explain-section"
+                      *ngIf="expData.explanation?.commonMistakes?.length"
+                    >
+                      <h4>اشتباهات رایج</h4>
+                      <ul>
+                        <li
+                          *ngFor="let m of expData.explanation!.commonMistakes"
+                        >
+                          {{ m }}
+                        </li>
+                      </ul>
+                    </div>
+                    <div
+                      class="explain-section"
+                      *ngIf="expData.explanation?.relatedConcepts?.length"
+                    >
+                      <h4>مفاهیم مرتبط</h4>
+                      <div class="explain-tags">
+                        <span
+                          *ngFor="let c of expData.explanation!.relatedConcepts"
+                          class="explain-tag"
+                          >{{ c }}</span
+                        >
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </ng-container>
+
+              <!-- Downloads -->
+              <div
+                class="msg-bubble msg-bubble--download"
+                *ngIf="
+                  msg.type === 'excel-download' ||
+                  msg.type === 'dataset-download'
+                "
+                role="status"
+              >
+                <span>📥</span>
+                <p class="msg-text">{{ msg.content }}</p>
+              </div>
+
+              <!-- Task Progress -->
+              <ng-container *ngIf="msg.type === 'task-progress'">
+                <div
+                  class="msg-bubble msg-bubble--assistant"
+                  *ngIf="getTaskProgressData(msg.data) as taskData"
+                  role="status"
+                >
+                  <p class="msg-text">{{ msg.content }}</p>
+                  <div class="task-progress" *ngIf="taskData.task">
+                    <div class="task-progress-bar">
+                      <div
+                        class="task-progress-fill"
+                        [style.width.%]="(taskData.task.progress || 0) * 100"
+                      ></div>
+                    </div>
+                    <span class="task-progress-label">{{
+                      taskData.task.currentStepLabel || ""
+                    }}</span>
+                    <div class="task-steps" *ngIf="taskData.task.steps?.length">
+                      <div
+                        *ngFor="let step of taskData.task.steps"
+                        class="task-step"
+                        [class.task-step--done]="step.status === 'completed'"
+                        [class.task-step--running]="step.status === 'running'"
+                        [class.task-step--failed]="step.status === 'failed'"
+                      >
+                        <ng-container [ngSwitch]="step.status">
+                          <span *ngSwitchCase="'completed'">✅</span>
+                          <span *ngSwitchCase="'running'">⏳</span>
+                          <span *ngSwitchCase="'failed'">❌</span>
+                          <span *ngSwitchDefault>⬜</span>
+                        </ng-container>
+                        <span>{{ step.name }}</span>
+                      </div>
+                    </div>
+                    <div
+                      class="task-actions"
+                      *ngIf="taskData.task.status === 'awaiting_confirmation'"
+                    >
+                      <button
+                        class="btn-inline-run"
+                        (click)="confirmTask(taskData.task._id)"
+                      >
+                        ✅ تأیید
+                      </button>
+                      <button
+                        class="btn-inline-cancel"
+                        (click)="cancelTask(taskData.task._id)"
+                      >
+                        ❌ لغو
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </ng-container>
+
+              <!-- Save Confirm -->
+              <ng-container *ngIf="msg.type === 'save-confirm'">
+                <div
+                  class="msg-bubble msg-bubble--success"
+                  *ngIf="getSaveConfirmData(msg.data) as saveData"
+                  role="status"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M4.5 12.75l6 6 9-13.5"
+                    />
+                  </svg>
+                  <span>{{ msg.content }}</span>
+                  <button
+                    class="btn-view-bank"
+                    *ngIf="saveData.bankId"
+                    (click)="navigateToTestBank(saveData.bankId!)"
+                  >
+                    مشاهده بانک ←
+                  </button>
+                </div>
+                <div
+                  class="msg-bubble msg-bubble--success"
+                  *ngIf="!getSaveConfirmData(msg.data)"
+                  role="status"
+                >
+                  {{ msg.content }}
+                </div>
+              </ng-container>
+
+              <!-- Copy Row -->
+              <div class="msg-copy-row" *ngIf="msg.type !== 'loading'">
+                <button
+                  class="btn-copy"
+                  [class.btn-copy--done]="isCopied(msg.id)"
+                  (click)="copyMessageContent(msg)"
+                  [attr.aria-label]="isCopied(msg.id) ? 'کپی شد' : 'کپی پیام'"
+                >
+                  <svg
+                    *ngIf="!isCopied(msg.id)"
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9.75a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"
+                    />
+                  </svg>
+                  <svg
+                    *ngIf="isCopied(msg.id)"
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#10b981"
+                    stroke-width="2.5"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M4.5 12.75l6 6 9-13.5"
+                    />
+                  </svg>
+                  {{ isCopied(msg.id) ? "کپی شد" : "کپی" }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+
+    <!-- ══ SUGGESTIONS ══ -->
+    <section
+      class="suggestions-bar"
+      *ngIf="currentSuggestions.length > 0"
+      @slideDown
+      aria-label="پیشنهادهای هوشمند"
+    >
+      <div class="suggestions-label">
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"
+          />
+        </svg>
+        پیشنهادها
+      </div>
+      <div class="suggestions-scroll">
+        <button
+          *ngFor="let s of currentSuggestions; trackBy: trackBySuggestion"
+          class="suggestion-pill"
+          [attr.data-category]="s.category"
+          (click)="sendSuggestion(s)"
+          [disabled]="isProcessing"
+        >
+          <span>{{ s.icon || "✨" }}</span>
+          <span>{{ s.text }}</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ══ INPUT AREA ══ -->
+    <div class="input-zone">
+      <!-- File Preview -->
+      <div class="file-preview-bar" *ngIf="uploadedFile" @slideDown>
+        <div class="file-preview-bar-inner">
+          <span class="file-preview-bar-icon">📎</span>
+          <div class="file-preview-bar-info">
+            <span class="file-preview-bar-name">{{ uploadedFile.name }}</span>
+            <span class="file-preview-bar-size">{{
+              formatFileSize(uploadedFile.size)
+            }}</span>
+          </div>
+          <button
+            class="file-preview-bar-remove"
+            (click)="removeFile()"
+            aria-label="حذف فایل"
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Input Box -->
+      <div
+        class="input-composer"
+        [class.input-composer--disabled]="isProcessing"
+      >
+        <div class="input-composer-inner">
+          <button
+            class="input-attach-btn"
+            (click)="triggerFileInput()"
+            [disabled]="isProcessing || isReadingFile"
+            title="آپلود فایل"
+            aria-label="آپلود فایل"
+          >
+            <div class="spinner-sm" *ngIf="isReadingFile"></div>
+            <svg
+              *ngIf="!isReadingFile"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 0119.5 7.372L8.552 18.32m.009-.01l-.01.01m5.699-9.941l-7.81 7.81a1.5 1.5 0 002.112 2.13"
+              />
+            </svg>
+          </button>
+
+          <textarea
+            #messageInput
+            class="input-field"
+            [(ngModel)]="inputMessage"
+            [ngModelOptions]="{ standalone: true }"
+            (keydown)="onInputKeydown($event)"
+            placeholder="پیامتان را اینجا بنویسید..."
+            rows="1"
+            [disabled]="isProcessing"
+            dir="rtl"
+            aria-label="متن پیام"
+          >
+          </textarea>
+
+          <div class="input-send-area">
+            <button
+              *ngIf="isProcessing"
+              class="btn-stop-gen"
+              (click)="stopProcessing()"
+              title="توقف تولید"
+              aria-label="توقف تولید"
+            >
+              <svg
+                width="10"
+                height="10"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <rect x="6" y="6" width="12" height="12" rx="2" />
+              </svg>
+            </button>
+            <button
+              *ngIf="!isProcessing"
+              class="btn-send"
+              (click)="onSend()"
+              [disabled]="!inputMessage.trim() && !uploadedFile"
+              title="ارسال پیام"
+              aria-label="ارسال پیام"
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M6 12L3.269 3.125A59.769 59.769 0 0121.485 12 59.768 59.768 0 013.27 20.875L5.999 12zm0 0h7.5"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="input-footer-hints">
+          <span class="hint-item"> <kbd>Enter</kbd> ارسال </span>
+          <span class="hint-sep">·</span>
+          <span class="hint-item"> <kbd>Shift+Enter</kbd> خط جدید </span>
+          <span class="hint-sep">·</span>
+          <button class="hint-btn" (click)="toggleConfigPanel()">
+            ⚙️ تنظیمات
+          </button>
+          <span class="hint-sep">·</span>
+          <button class="hint-btn" (click)="triggerFileInput()">📎 فایل</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ══ CONFIG PANEL ══ -->
+  <aside
+    class="config-panel"
+    *ngIf="showConfigPanel"
+    @slidePanel
+    role="complementary"
+    aria-label="تنظیمات تولید سوال"
+  >
+    <div class="cp-header">
+      <div class="cp-title-area">
+        <div class="cp-title-icon">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"
+            />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+            />
+          </svg>
+        </div>
+        <h3>تنظیمات سوال</h3>
+      </div>
+      <div class="cp-header-actions">
+        <button
+          class="cp-mode-btn"
+          (click)="toggleTestBankMode()"
+          [class.cp-mode-btn--on]="isTestBankMode"
+          title="حالت بانک سوال"
+        >
+          📚
+        </button>
+        <button
+          class="cp-close-btn"
+          (click)="showConfigPanel = false"
+          aria-label="بستن پنل تنظیمات"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="cp-body" [formGroup]="generateForm">
+      <!-- Topic -->
+      <div class="cp-field">
+        <label class="cp-field-label" for="topicInput">
+          موضوع سوال
+          <span class="cp-required" aria-hidden="true">*</span>
+        </label>
+        <input
+          id="topicInput"
+          type="text"
+          class="cp-field-input"
+          formControlName="topic"
+          dir="rtl"
+          placeholder="مثال: فیزیک کوانتوم، ریاضی پایه ۹"
+        />
+      </div>
+
+      <!-- Question Type -->
+      <div class="cp-field">
+        <span class="cp-field-label">نوع سوال</span>
+        <div class="cp-type-grid">
+          <button
+            *ngFor="let t of questionTypeOptions"
+            type="button"
+            class="cp-type-btn"
+            [class.cp-type-btn--on]="selectedQuestionType === t.value"
+            [style.--type-c]="t.color"
+            (click)="selectQuestionType(t.value)"
+          >
+            <span class="cp-type-emoji">{{ t.emoji }}</span>
+            <span class="cp-type-label">{{ t.label }}</span>
+            <span class="cp-type-hint">{{ t.description }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Count -->
+      <div class="cp-field">
+        <label class="cp-field-label" for="countInput">تعداد سوالات</label>
+        <div class="cp-count-area">
+          <div class="cp-count-presets">
+            <button
+              *ngFor="let n of [1, 3, 5, 10, 20]"
+              type="button"
+              class="cp-preset-btn"
+              [class.cp-preset-btn--on]="selectedCount === n"
+              (click)="selectCount(n)"
+            >
+              {{ n }}
+            </button>
+          </div>
+          <input
+            id="countInput"
+            type="number"
+            class="cp-count-input"
+            formControlName="count"
+            min="1"
+            max="500"
+          />
+        </div>
+      </div>
+
+      <!-- Difficulty -->
+      <div class="cp-field">
+        <span class="cp-field-label">سطح دشواری</span>
+        <div class="cp-diff-row">
+          <button
+            *ngFor="let d of difficultyOptions"
+            type="button"
+            class="cp-diff-btn"
+            [class.cp-diff-btn--on]="selectedDifficulty === d.value"
+            [style.--diff-c]="d.color"
+            (click)="selectDifficulty(d.value)"
+          >
+            {{ d.emoji }} {{ d.label }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Language -->
+      <div class="cp-field">
+        <span class="cp-field-label">زبان خروجی</span>
+        <div class="cp-lang-row">
+          <button
+            *ngFor="let l of languageOptions"
+            type="button"
+            class="cp-lang-btn"
+            [class.cp-lang-btn--on]="selectedLanguage === l.value"
+            (click)="selectLanguage(l.value)"
+          >
+            {{ l.flag }} {{ l.label }}
+          </button>
+        </div>
+      </div>
+      <!-- Output Mode Toggle -->
+<div class="cp-field">
+  <span class="cp-field-label">حالت خروجی</span>
+  <div class="cp-output-mode">
+    <button
+      type="button"
+      class="cp-output-btn"
+      [class.cp-output-btn--on]="outputMode === 'preview'"
+      (click)="setOutputMode('preview')"
+    >
+      <span class="cp-output-icon">👁️</span>
+      <div class="cp-output-info">
+        <strong>پیش‌نمایش سوال</strong>
+        <small>سوالات تولید می‌شوند، ذخیره نمی‌شوند. می‌توانید بعداً در بانک ذخیره کنید.</small>
+      </div>
+    </button>
+    <button
+      type="button"
+      class="cp-output-btn"
+      [class.cp-output-btn--on]="outputMode === 'testbank'"
+      (click)="setOutputMode('testbank')"
+    >
+      <span class="cp-output-icon">📚</span>
+      <div class="cp-output-info">
+        <strong>ساخت بانک سوال</strong>
+        <small>سوالات مستقیم در بانک سوال ذخیره می‌شوند.</small>
+      </div>
+    </button>
+  </div>
+</div>
+      <!-- Context -->
+      <div class="cp-field">
+        <label class="cp-field-label" for="contextInput">
+          متن زمینه
+          <span class="cp-optional">(اختیاری)</span>
+        </label>
+        <textarea
+          id="contextInput"
+          class="cp-field-textarea"
+          formControlName="context"
+          rows="3"
+          dir="rtl"
+          placeholder="متن کتاب یا فصل مورد نظر..."
+        >
+        </textarea>
+      </div>
+
+      <!-- Test Bank Extras -->
+      <ng-container *ngIf="isTestBankMode">
+        <div class="cp-separator">
+          <span>📚 تنظیمات بانک سوال</span>
+        </div>
+        <div class="cp-field">
+          <label class="cp-field-label" for="bankTitleInput">عنوان بانک</label>
+          <input
+            id="bankTitleInput"
+            type="text"
+            class="cp-field-input"
+            formControlName="testBankTitle"
+            dir="rtl"
+            placeholder="اختیاری"
+          />
+        </div>
+        <div class="cp-field">
+          <label class="cp-field-label" for="testTypeInput">نوع آزمون</label>
+          <input
+            id="testTypeInput"
+            type="text"
+            class="cp-field-input"
+            formControlName="testType"
+            dir="rtl"
+            placeholder="اختیاری"
+          />
+        </div>
+      </ng-container>
+    </div>
+
+    <div class="cp-footer">
+      <div class="cp-summary-strip">
+        <span class="cp-summary-item">
+          {{ getQuestionTypeOption(selectedQuestionType)?.emoji }}
+          {{ getQuestionTypeOption(selectedQuestionType)?.label }}
+        </span>
+        <span class="cp-summary-dot">·</span>
+        <span class="cp-summary-item">{{ selectedCount }} سوال</span>
+        <span class="cp-summary-dot">·</span>
+        <span class="cp-summary-item">{{
+          getDifficultyOption(selectedDifficulty)?.label
+        }}</span>
+      </div>
+
+<button
+  class="btn-generate"
+  (click)="generateFromConfig()"
+  [disabled]="isGenerating"
+  [attr.aria-busy]="isGenerating"
+>
+  <div class="btn-gen-spinner" *ngIf="isGenerating"></div>
+  <svg
+    *ngIf="!isGenerating"
+    width="15"
+    height="15"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.5"
+  >
+    <path
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"
+    />
+  </svg>
+  {{ isGenerating
+    ? "در حال تولید..."
+    : outputMode === 'testbank'
+      ? "📚 ساخت بانک سوال"
+      : "✨ تولید سوال"
+  }}
+</button>
+    </div>
+  </aside>
+</div>

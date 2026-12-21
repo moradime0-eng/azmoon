@@ -1,0 +1,3551 @@
+<!-- ══ Loading ══════════════════════════════════════════════ -->
+<div class="loading-overlay" *ngIf="isLoading">
+  <div class="loading-box">
+    <div class="spinner-wrapper">
+      <div class="spinner-ring"></div>
+      <mat-icon class="spinner-icon">poll</mat-icon>
+    </div>
+    <p class="loading-text">در حال بارگذاری...</p>
+  </div>
+</div>
+
+<div class="page-wrapper">
+  <!-- ══ Top Bar ════════════════════════════════════════════ -->
+  <header class="top-bar">
+    <div class="top-bar-right">
+      <button
+        mat-icon-button
+        class="back-btn"
+        type="button"
+        (click)="goBack()"
+        matTooltip="بازگشت"
+      >
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+      <div class="top-bar-info">
+        <h1>{{ pageTitle }}</h1>
+        <nav class="breadcrumb">
+          <span class="crumb" (click)="goBack()"
+            ><mat-icon>grid_view</mat-icon>پرسشنامه‌ها</span
+          >
+          <mat-icon class="sep">chevron_left</mat-icon>
+          <span class="crumb active">{{ pageModeLabel }}</span>
+        </nav>
+      </div>
+    </div>
+    <div class="top-bar-actions">
+      <button class="btn-ghost" type="button" (click)="goBack()">
+        <mat-icon>close</mat-icon>انصراف
+      </button>
+      <button
+        class="btn-primary"
+        type="button"
+        (click)="save()"
+        [disabled]="isSaving"
+      >
+        <mat-spinner *ngIf="isSaving" diameter="16"></mat-spinner>
+        <mat-icon *ngIf="!isSaving">{{ saveButtonIcon }}</mat-icon>
+        {{ saveButtonLabel }}
+      </button>
+    </div>
+  </header>
+
+  <!-- ══ Stepper ═══════════════════════════════════════════ -->
+  <div class="stepper-wrapper">
+    <div class="stepper">
+      <ng-container *ngFor="let tab of stepLabels; let i = index">
+        <button
+          class="step"
+          [class.active]="activeTab === i"
+          [class.done]="isStepDone(i) && activeTab !== i"
+          [class.future]="!isStepDone(i) && activeTab !== i"
+          [disabled]="tab.disabled"
+          (click)="!tab.disabled && onTabChange(i)"
+          type="button"
+        >
+          <div class="step-bubble">
+            <mat-icon *ngIf="isStepDone(i) && activeTab !== i">check</mat-icon>
+            <span *ngIf="!isStepDone(i) || activeTab === i">{{ i + 1 }}</span>
+          </div>
+          <div class="step-label">
+            <span class="step-title">{{ tab.label }}</span>
+            <span class="step-sub">{{ tab.sub() }}</span>
+          </div>
+        </button>
+        <div
+          class="step-line"
+          *ngIf="i < stepLabels.length - 1"
+          [class.filled]="isStepDone(i)"
+        ></div>
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- TAB 0 – تنظیمات اصلی                                    -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section class="tab-panel" *ngIf="activeTab === 0">
+    <div class="help-banner" *ngIf="isHelpVisible(0)">
+      <div class="help-banner-icon">
+        <mat-icon>{{ tabHelp[0].icon }}</mat-icon>
+      </div>
+      <div class="help-banner-content">
+        <h3>{{ tabHelp[0].title }}</h3>
+        <p>{{ tabHelp[0].description }}</p>
+        <div class="help-tips" *ngIf="tabHelp[0].tips?.length">
+          <div
+            class="help-tip"
+            *ngFor="let tip of tabHelp[0].tips; let i = index"
+          >
+            <span class="help-tip-num">{{ i + 1 }}</span
+            ><span>{{ tip }}</span>
+          </div>
+        </div>
+      </div>
+      <button
+        class="help-banner-close"
+        type="button"
+        (click)="dismissHelp(0)"
+        matTooltip="بستن راهنما"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="settings-layout">
+      <aside class="settings-sidebar">
+        <nav class="sidebar-nav">
+          <button
+            *ngFor="let section of visibleTab0Sections; let i = index"
+            class="sidebar-nav-item"
+            [class.active]="activeSubSection === i"
+            (click)="activeSubSection = i; scrollToSection(section.key)"
+            type="button"
+          >
+            <div class="sidebar-nav-icon" [style.--c]="section.color">
+              <mat-icon>{{ section.icon }}</mat-icon>
+            </div>
+            <span class="sidebar-nav-label">{{ section.label }}</span>
+            <span class="sidebar-nav-req" *ngIf="section.required">*</span>
+          </button>
+        </nav>
+      </aside>
+
+      <div class="settings-content">
+        <!-- ── Section: اطلاعات پایه ──────────────────────── -->
+        <div class="settings-section" id="section-basic">
+          <div class="section-header">
+            <div class="section-header-icon" style="--c: #6366f1">
+              <mat-icon>edit_note</mat-icon>
+            </div>
+            <div>
+              <h2>اطلاعات پایه</h2>
+              <p>عنوان، شناسه و توضیحات پرسشنامه</p>
+            </div>
+          </div>
+          <div class="section-body" [formGroup]="form">
+            <div class="field full">
+              <label class="field-label"
+                ><mat-icon>title</mat-icon>عنوان پرسشنامه<span class="req"
+                  >*</span
+                ></label
+              >
+              <mat-form-field appearance="outline" class="w100">
+                <input
+                  matInput
+                  formControlName="title"
+                  placeholder="مثال: سنجش تجربه کارکنان ۱۴۰۴"
+                />
+                <mat-error *ngIf="form.get('title')?.hasError('required')"
+                  >عنوان الزامی است</mat-error
+                >
+              </mat-form-field>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>tag</mat-icon>شناسه یکتا (slug)<span class="req"
+                    >*</span
+                  ></label
+                >
+                <div class="field-with-action">
+                  <mat-form-field appearance="outline" class="flex-grow">
+                    <input
+                      matInput
+                      formControlName="slug"
+                      placeholder="employee-survey-2025"
+                      dir="ltr"
+                    />
+                    <mat-error *ngIf="form.get('slug')?.hasError('required')"
+                      >شناسه الزامی است</mat-error
+                    >
+                  </mat-form-field>
+                  <button
+                    class="add-group-btn"
+                    type="button"
+                    (click)="generateSlug()"
+                    matTooltip="تولید خودکار"
+                  >
+                    <mat-icon>auto_fix_high</mat-icon>
+                  </button>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>business</mat-icon>نام سازمان
+                  <span class="opt-tag">اختیاری</span></label
+                >
+                <mat-form-field appearance="outline" class="w100">
+                  <input
+                    matInput
+                    formControlName="organization"
+                    placeholder="نام شرکت یا سازمان"
+                  />
+                </mat-form-field>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>description</mat-icon>توضیحات
+                  <span class="opt-tag">اختیاری</span></label
+                >
+                <mat-form-field appearance="outline" class="w100">
+                  <textarea
+                    matInput
+                    formControlName="description"
+                    rows="2"
+                    placeholder="هدف پرسشنامه..."
+                  ></textarea>
+                </mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>hourglass_top</mat-icon>مدت تقریبی
+                  <span class="opt-tag">اختیاری</span></label
+                >
+                <mat-form-field appearance="outline" class="w100">
+                  <input
+                    matInput
+                    type="number"
+                    formControlName="estimatedMinutes"
+                  />
+                  <span matSuffix class="suf">دقیقه</span>
+                </mat-form-field>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Section: وضعیت و زمان‌بندی ─────────────────── -->
+        <div class="settings-section" id="section-status">
+          <div class="section-header">
+            <div class="section-header-icon" style="--c: #10b981">
+              <mat-icon>toggle_on</mat-icon>
+            </div>
+            <div>
+              <h2>وضعیت و زمان‌بندی</h2>
+              <p>فعال/غیرفعال بودن و بازه زمانی</p>
+            </div>
+          </div>
+          <div class="section-body" [formGroup]="form">
+            <div class="toggles-row toggles-row--3">
+              <div class="toggle-card">
+                <div class="toggle-icon" style="--c: #6366f1; --bg: #eef2ff">
+                  <mat-icon>power_settings_new</mat-icon>
+                </div>
+                <div class="toggle-text">
+                  <span class="toggle-title">فعال</span
+                  ><span class="toggle-desc">قابل پاسخ‌دهی باشد</span>
+                </div>
+                <mat-slide-toggle
+                  formControlName="isActive"
+                  color="primary"
+                ></mat-slide-toggle>
+              </div>
+              <div class="toggle-card">
+                <div class="toggle-icon" style="--c: #10b981; --bg: #ecfdf5">
+                  <mat-icon>public</mat-icon>
+                </div>
+                <div class="toggle-text">
+                  <span class="toggle-title">عمومی</span
+                  ><span class="toggle-desc">بدون لینک خصوصی</span>
+                </div>
+                <mat-slide-toggle
+                  formControlName="isPublic"
+                  color="primary"
+                ></mat-slide-toggle>
+              </div>
+              <div class="toggle-card">
+                <div class="toggle-icon" style="--c: #f59e0b; --bg: #fffbeb">
+                  <mat-icon>auto_awesome</mat-icon>
+                </div>
+                <div class="toggle-text">
+                  <span class="toggle-title">بخش MTM</span
+                  ><span class="toggle-desc">لحظات مهم اضافه شود</span>
+                </div>
+                <mat-slide-toggle
+                  formControlName="hasMTM"
+                  color="accent"
+                ></mat-slide-toggle>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>event</mat-icon>تاریخ شروع
+                  <span class="opt-tag">اختیاری</span></label
+                >
+                <mat-form-field appearance="outline" class="w100">
+                  <input
+                    matInput
+                    [matDatepicker]="startPicker"
+                    formControlName="startDate"
+                    placeholder="تاریخ شروع"
+                    (click)="startPicker.open()"
+                    readonly
+                  />
+                  <mat-datepicker-toggle matIconSuffix [for]="startPicker"
+                    ><mat-icon matDatepickerToggleIcon
+                      >calendar_today</mat-icon
+                    ></mat-datepicker-toggle
+                  >
+                  <mat-datepicker #startPicker></mat-datepicker>
+                  <button
+                    *ngIf="form.get('startDate')?.value"
+                    mat-icon-button
+                    matSuffix
+                    type="button"
+                    (click)="
+                      form.patchValue({ startDate: null, startTime: '' })
+                    "
+                    matTooltip="پاک‌کردن"
+                    class="date-clear-btn"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>event_busy</mat-icon>تاریخ پایان
+                  <span class="opt-tag">اختیاری</span></label
+                >
+                <mat-form-field appearance="outline" class="w100">
+                  <input
+                    matInput
+                    [matDatepicker]="endPicker"
+                    formControlName="endDate"
+                    placeholder="تاریخ پایان"
+                    (click)="endPicker.open()"
+                    readonly
+                  />
+                  <mat-datepicker-toggle matIconSuffix [for]="endPicker"
+                    ><mat-icon matDatepickerToggleIcon
+                      >calendar_today</mat-icon
+                    ></mat-datepicker-toggle
+                  >
+                  <mat-datepicker #endPicker></mat-datepicker>
+                  <button
+                    *ngIf="form.get('endDate')?.value"
+                    mat-icon-button
+                    matSuffix
+                    type="button"
+                    (click)="form.patchValue({ endDate: null, endTime: '' })"
+                    matTooltip="پاک‌کردن"
+                    class="date-clear-btn"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </mat-form-field>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>access_time</mat-icon>ساعت شروع</label
+                >
+                <mat-form-field appearance="outline" class="w100">
+                  <input
+                    matInput
+                    type="time"
+                    formControlName="startTime"
+                    [disabled]="!form.get('startDate')?.value"
+                  />
+                </mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>access_time</mat-icon>ساعت پایان</label
+                >
+                <mat-form-field appearance="outline" class="w100">
+                  <input
+                    matInput
+                    type="time"
+                    formControlName="endTime"
+                    [disabled]="!form.get('endDate')?.value"
+                  />
+                </mat-form-field>
+              </div>
+            </div>
+            <div
+              class="date-warning"
+              *ngIf="
+                form.get('startDate')?.value &&
+                form.get('endDate')?.value &&
+                form.get('startDate')!.value > form.get('endDate')!.value
+              "
+            >
+              <mat-icon>warning</mat-icon
+              ><span>تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Section: نوع دسترسی ────────────────────────── -->
+        <div class="settings-section" id="section-access">
+          <div class="section-header">
+            <div class="section-header-icon" style="--c: #3b82f6">
+              <mat-icon>lock</mat-icon>
+            </div>
+            <div>
+              <h2>نوع دسترسی</h2>
+              <p>چه کسانی می‌توانند شرکت کنند</p>
+            </div>
+          </div>
+          <div class="section-body" [formGroup]="form">
+            <div class="access-mode-selector">
+              <div
+                class="access-mode-option"
+                [class.selected]="form.get('accessMode')?.value === 'public'"
+                (click)="form.patchValue({ accessMode: 'public' })"
+              >
+                <div
+                  class="access-mode-icon"
+                  style="--c: #10b981; --bg: #ecfdf5"
+                >
+                  <mat-icon>public</mat-icon>
+                </div>
+                <div class="access-mode-content">
+                  <span class="access-mode-title">عمومی (همه)</span>
+                  <span class="access-mode-desc">هر کسی می‌تواند شرکت کند</span>
+                </div>
+                <div class="access-mode-check">
+                  <mat-icon>{{
+                    form.get("accessMode")?.value === "public"
+                      ? "check_circle"
+                      : "radio_button_unchecked"
+                  }}</mat-icon>
+                </div>
+              </div>
+              <div
+                class="access-mode-option"
+                [class.selected]="
+                  form.get('accessMode')?.value === 'restricted'
+                "
+                (click)="form.patchValue({ accessMode: 'restricted' })"
+              >
+                <div
+                  class="access-mode-icon"
+                  style="--c: #6366f1; --bg: #eef2ff"
+                >
+                  <mat-icon>group</mat-icon>
+                </div>
+                <div class="access-mode-content">
+                  <span class="access-mode-title"
+                    >محدود (شرکت‌کنندگان مشخص)</span
+                  >
+                  <span class="access-mode-desc">فقط افراد ثبت‌شده</span>
+                </div>
+                <div class="access-mode-check">
+                  <mat-icon>{{
+                    form.get("accessMode")?.value === "restricted"
+                      ? "check_circle"
+                      : "radio_button_unchecked"
+                  }}</mat-icon>
+                </div>
+              </div>
+            </div>
+            <ng-container
+              *ngIf="form.get('accessMode')?.value === 'restricted'"
+            >
+              <div class="grid-2" style="margin-top: 14px">
+                <div class="field">
+                  <label class="field-label"
+                    ><mat-icon>title</mat-icon>عنوان صفحه ورود</label
+                  ><mat-form-field appearance="outline" class="w100"
+                    ><input matInput formControlName="loginTitle"
+                  /></mat-form-field>
+                </div>
+                <div class="field">
+                  <label class="field-label"
+                    ><mat-icon>subtitles</mat-icon>زیرعنوان</label
+                  ><mat-form-field appearance="outline" class="w100"
+                    ><input matInput formControlName="loginSubtitle"
+                  /></mat-form-field>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label class="field-label"
+                    ><mat-icon>phone</mat-icon>برچسب شماره تلفن</label
+                  ><mat-form-field appearance="outline" class="w100"
+                    ><input matInput formControlName="loginPhoneLabel"
+                  /></mat-form-field>
+                </div>
+                <div class="field">
+                  <label class="field-label"
+                    ><mat-icon>badge</mat-icon>برچسب کد ملی</label
+                  ><mat-form-field appearance="outline" class="w100"
+                    ><input matInput formControlName="loginNationalCodeLabel"
+                  /></mat-form-field>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label class="field-label"
+                    ><mat-icon>smart_button</mat-icon>متن دکمه ورود</label
+                  ><mat-form-field appearance="outline" class="w100"
+                    ><input matInput formControlName="loginButtonText"
+                  /></mat-form-field>
+                </div>
+                <div class="field">
+                  <label class="field-label"
+                    ><mat-icon>error_outline</mat-icon>پیام خطا</label
+                  ><mat-form-field appearance="outline" class="w100"
+                    ><input matInput formControlName="loginErrorMessage"
+                  /></mat-form-field>
+                </div>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- ── Section: صفحه شروع ─────────────────────────── -->
+        <div class="settings-section" id="section-landing">
+          <div class="section-header">
+            <div class="section-header-icon" style="--c: #8b5cf6">
+              <mat-icon>web</mat-icon>
+            </div>
+            <div>
+              <h2>صفحه شروع (Landing)</h2>
+              <p>ظاهر و محتوای صفحه خوش‌آمدگویی</p>
+            </div>
+          </div>
+          <div class="section-body" [formGroup]="form">
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>title</mat-icon>عنوان</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input matInput formControlName="landingTitle"
+                /></mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>subtitles</mat-icon>زیرعنوان</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input matInput formControlName="landingSubtitle"
+                /></mat-form-field>
+              </div>
+            </div>
+            <div class="field full">
+              <label class="field-label"
+                ><mat-icon>article</mat-icon>متن مقدمه</label
+              ><mat-form-field appearance="outline" class="w100">
+                <textarea
+                  matInput
+                  formControlName="landingIntro"
+                  rows="3"
+                  placeholder="متن خوش‌آمدگویی..."
+                ></textarea>
+              </mat-form-field>
+            </div>
+            <div class="grid-3">
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>emoji_emotions</mat-icon>آیکون</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input
+                    matInput
+                    formControlName="landingIcon"
+                    style="text-align: center; font-size: 22px"
+                /></mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>palette</mat-icon>رنگ اصلی</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input matInput formControlName="landingColor" type="color"
+                /></mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>smart_button</mat-icon>متن دکمه</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input matInput formControlName="landingButton"
+                /></mat-form-field>
+              </div>
+            </div>
+            <div class="field full">
+              <label class="field-label"
+                ><mat-icon>privacy_tip</mat-icon>حریم خصوصی
+                <span class="opt-tag">اختیاری</span></label
+              ><mat-form-field appearance="outline" class="w100">
+                <textarea
+                  matInput
+                  formControlName="landingPrivacy"
+                  rows="2"
+                  placeholder="اطلاعات شما محرمانه خواهد بود..."
+                ></textarea>
+              </mat-form-field>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Section: صفحه اطلاعات فردی ─────────────────── -->
+        <div class="settings-section" id="section-demo">
+          <div class="section-header">
+            <div class="section-header-icon" style="--c: #14b8a6">
+              <mat-icon>badge</mat-icon>
+            </div>
+            <div>
+              <h2>صفحه اطلاعات فردی</h2>
+              <p>عنوان و مقدمه بخش دموگرافیک</p>
+            </div>
+          </div>
+          <div class="section-body" [formGroup]="form">
+            <div class="field full">
+              <label class="field-label"><mat-icon>title</mat-icon>عنوان</label
+              ><mat-form-field appearance="outline" class="w100"
+                ><input matInput formControlName="demoTitle"
+              /></mat-form-field>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>article</mat-icon>متن مقدمه</label
+                ><mat-form-field appearance="outline" class="w100">
+                  <textarea
+                    matInput
+                    formControlName="demoIntro"
+                    rows="2"
+                  ></textarea>
+                </mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>smart_button</mat-icon>متن دکمه</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input matInput formControlName="demoButton"
+                /></mat-form-field>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Section: MTM Config ────────────────────────── -->
+        <div
+          class="settings-section"
+          id="section-mtm"
+          *ngIf="form.get('hasMTM')?.value"
+        >
+          <div class="section-header">
+            <div class="section-header-icon" style="--c: #f59e0b">
+              <mat-icon>psychology</mat-icon>
+            </div>
+            <div>
+              <h2>تنظیمات بخش MTM</h2>
+              <p>پیکربندی بخش لحظات مهم</p>
+            </div>
+          </div>
+          <div class="section-body" [formGroup]="form">
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>title</mat-icon>عنوان مقدمه</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input matInput formControlName="mtmIntroTitle"
+                /></mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>smart_button</mat-icon>متن دکمه شروع</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input matInput formControlName="mtmStartButton"
+                /></mat-form-field>
+              </div>
+            </div>
+            <div class="field full">
+              <label class="field-label"
+                ><mat-icon>article</mat-icon>متن مقدمه MTM</label
+              ><mat-form-field appearance="outline" class="w100">
+                <textarea
+                  matInput
+                  formControlName="mtmIntroText"
+                  rows="3"
+                ></textarea>
+              </mat-form-field>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>emoji_emotions</mat-icon>آیکون</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input
+                    matInput
+                    formControlName="mtmIntroIcon"
+                    style="text-align: center; font-size: 22px"
+                /></mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>palette</mat-icon>رنگ</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input matInput formControlName="mtmIntroColor" type="color"
+                /></mat-form-field>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>title</mat-icon>عنوان صفحه انتقالی</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input matInput formControlName="mtmTransitionTitle"
+                /></mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>article</mat-icon>متن صفحه انتقالی</label
+                ><mat-form-field appearance="outline" class="w100">
+                  <textarea
+                    matInput
+                    formControlName="mtmTransitionText"
+                    rows="2"
+                  ></textarea>
+                </mat-form-field>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Section: صفحه پایان ────────────────────────── -->
+        <div class="settings-section" id="section-completion">
+          <div class="section-header">
+            <div class="section-header-icon" style="--c: #059669">
+              <mat-icon>celebration</mat-icon>
+            </div>
+            <div>
+              <h2>صفحه پایان</h2>
+              <p>پیام تکمیل و بازگشت</p>
+            </div>
+          </div>
+          <div class="section-body" [formGroup]="form">
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>title</mat-icon>عنوان</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input matInput formControlName="completionTitle"
+                /></mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>timer</mat-icon>ثانیه تا redirect</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input
+                    matInput
+                    type="number"
+                    formControlName="completionRedirectSec"
+                  /><span matSuffix class="suf">ثانیه</span></mat-form-field
+                >
+              </div>
+            </div>
+            <div class="field full">
+              <label class="field-label"
+                ><mat-icon>message</mat-icon>پیام پایانی</label
+              ><mat-form-field appearance="outline" class="w100">
+                <textarea
+                  matInput
+                  formControlName="completionMessage"
+                  rows="2"
+                ></textarea>
+              </mat-form-field>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>send</mat-icon>متن دکمه ثبت</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input matInput formControlName="completionSubmitBtn"
+                /></mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>save</mat-icon>متن ذخیره و بعداً</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input matInput formControlName="completionSaveBtn"
+                /></mat-form-field>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>check_circle</mat-icon>پیام موفقیت</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input matInput formControlName="completionSuccess"
+                /></mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>link</mat-icon>آدرس بازگشت
+                  <span class="opt-tag">اختیاری</span></label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input
+                    matInput
+                    formControlName="completionRedirectUrl"
+                    dir="ltr"
+                    placeholder="https://..."
+                /></mat-form-field>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Section: مقیاس پیش‌فرض ────────────────────── -->
+        <div class="settings-section" id="section-scale">
+          <div class="section-header">
+            <div class="section-header-icon" style="--c: #64748b">
+              <mat-icon>linear_scale</mat-icon>
+            </div>
+            <div>
+              <h2>مقیاس پیش‌فرض</h2>
+              <p>تنظیم گزینه «تجربه نکرده‌ام»</p>
+            </div>
+          </div>
+          <div class="section-body" [formGroup]="form">
+            <div class="toggle-card" style="margin-bottom: 12px">
+              <div class="toggle-icon" style="--c: #64748b; --bg: #f1f5f9">
+                <mat-icon>do_not_disturb_on</mat-icon>
+              </div>
+              <div class="toggle-text">
+                <span class="toggle-title">گزینه «تجربه نکرده‌ام»</span
+                ><span class="toggle-desc">به سؤالات لیکرت اضافه شود</span>
+              </div>
+              <mat-slide-toggle
+                formControlName="hasNotExperienced"
+                color="primary"
+              ></mat-slide-toggle>
+            </div>
+            <div class="grid-3" *ngIf="form.get('hasNotExperienced')?.value">
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>label</mat-icon>برچسب</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input matInput formControlName="notExperiencedLabel"
+                /></mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"><mat-icon>tag</mat-icon>مقدار</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input
+                    matInput
+                    type="number"
+                    formControlName="notExperiencedValue"
+                /></mat-form-field>
+              </div>
+              <div class="field">
+                <label class="field-label"
+                  ><mat-icon>palette</mat-icon>رنگ</label
+                ><mat-form-field appearance="outline" class="w100"
+                  ><input
+                    matInput
+                    formControlName="notExperiencedColor"
+                    type="color"
+                /></mat-form-field>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Section: موسیقی ────────────────────────────── -->
+        <div class="settings-section" id="section-music">
+          <div class="section-header">
+            <div class="section-header-icon" style="--c: #ec4899">
+              <mat-icon>music_note</mat-icon>
+            </div>
+            <div>
+              <h2>موسیقی پس‌زمینه</h2>
+              <p>فایل صوتی هنگام پاسخ‌دهی</p>
+            </div>
+          </div>
+          <div class="section-body" [formGroup]="form">
+            <div class="toggle-card" style="margin-bottom: 16px">
+              <div class="toggle-icon" style="--c: #ec4899; --bg: #fdf2f8">
+                <mat-icon>music_note</mat-icon>
+              </div>
+              <div class="toggle-text">
+                <span class="toggle-title">فعال‌سازی موسیقی</span
+                ><span class="toggle-desc">هنگام پاسخ‌دهی موسیقی پخش شود</span>
+              </div>
+              <mat-slide-toggle
+                formControlName="musicEnabled"
+                color="primary"
+              ></mat-slide-toggle>
+            </div>
+            <ng-container *ngIf="form.get('musicEnabled')?.value">
+              <div class="info-note" *ngIf="isNew" style="margin-bottom: 16px">
+                <mat-icon>info</mat-icon>
+                <p>ابتدا پرسشنامه را ذخیره کنید.</p>
+              </div>
+              <ng-container *ngIf="!isNew">
+                <div class="music-file-card" *ngIf="musicFileName">
+                  <div class="music-file-card__visual">
+                    <div class="music-file-card__icon-wrap">
+                      <mat-icon>audiotrack</mat-icon>
+                    </div>
+                    <div class="music-file-card__wave">
+                      <span></span><span></span><span></span><span></span
+                      ><span></span>
+                    </div>
+                  </div>
+                  <div class="music-file-card__info">
+                    <span class="music-file-card__name">{{
+                      musicFileName
+                    }}</span>
+                    <span class="music-file-card__size">{{
+                      formatFileSize(musicFileSize)
+                    }}</span>
+                  </div>
+                  <button
+                    class="music-file-card__delete"
+                    type="button"
+                    (click)="deleteMusic()"
+                    matTooltip="حذف فایل"
+                  >
+                    <mat-icon>delete_outline</mat-icon>
+                  </button>
+                </div>
+                <div
+                  class="music-upload-zone"
+                  (click)="musicInput.click()"
+                  [class.music-upload-zone--uploading]="isUploadingMusic"
+                >
+                  <input
+                    type="file"
+                    accept=".mp3,.wav,.ogg,.aac,.m4a,.webm,.flac,audio/*"
+                    (change)="onMusicFileSelected($event)"
+                    #musicInput
+                    style="display: none"
+                  />
+                  <div
+                    class="music-upload-zone__content"
+                    *ngIf="!isUploadingMusic"
+                  >
+                    <div class="music-upload-zone__icon">
+                      <mat-icon>cloud_upload</mat-icon>
+                    </div>
+                    <p class="music-upload-zone__title">
+                      {{ musicFileName ? "تغییر فایل" : "آپلود فایل موسیقی" }}
+                    </p>
+                    <p class="music-upload-zone__hint">
+                      MP3, WAV, OGG, AAC — حداکثر ۵۰ مگابایت
+                    </p>
+                  </div>
+                  <div
+                    class="music-upload-zone__loading"
+                    *ngIf="isUploadingMusic"
+                  >
+                    <mat-spinner diameter="28"></mat-spinner
+                    ><span>در حال آپلود...</span>
+                  </div>
+                </div>
+              </ng-container>
+              <div class="grid-2" style="margin-top: 16px">
+                <div class="field">
+                  <label class="field-label"
+                    ><mat-icon>volume_up</mat-icon> صدا —
+                    <strong
+                      >{{
+                        form.get("musicVolume")?.value * 100 | number: "1.0-0"
+                      }}%</strong
+                    ></label
+                  >
+                  <div class="music-volume-control">
+                    <mat-icon class="music-vol-icon-min">volume_mute</mat-icon>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      formControlName="musicVolume"
+                      class="music-volume-slider"
+                    />
+                    <mat-icon class="music-vol-icon-max">volume_up</mat-icon>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field-label"
+                    ><mat-icon>gradient</mat-icon>مدت Fade-in</label
+                  ><mat-form-field appearance="outline" class="w100"
+                    ><input
+                      matInput
+                      type="number"
+                      formControlName="musicFadeIn"
+                      min="0"
+                      max="10"
+                      step="0.5"
+                    /><span matSuffix class="suf">ثانیه</span></mat-form-field
+                  >
+                </div>
+              </div>
+              <div class="field full" style="margin-top: 8px">
+                <label class="field-label"
+                  ><mat-icon>picture_in_picture</mat-icon>موقعیت پلیر</label
+                >
+                <div class="music-position-grid">
+                  <div
+                    class="music-position-option"
+                    *ngFor="let pos of playerPositionOptions"
+                    [class.selected]="
+                      form.get('musicPlayerPosition')?.value === pos.value
+                    "
+                    (click)="
+                      form.patchValue({ musicPlayerPosition: pos.value })
+                    "
+                  >
+                    <mat-icon>{{ pos.icon }}</mat-icon
+                    ><span>{{ pos.label }}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="music-options-grid">
+                <div class="toggle-card">
+                  <div class="toggle-icon" style="--c: #8b5cf6; --bg: #f5f3ff">
+                    <mat-icon>repeat</mat-icon>
+                  </div>
+                  <div class="toggle-text">
+                    <span class="toggle-title">تکرار خودکار</span
+                    ><span class="toggle-desc"
+                      >بعد از پایان دوباره پخش شود</span
+                    >
+                  </div>
+                  <mat-slide-toggle
+                    formControlName="musicLoop"
+                    color="primary"
+                  ></mat-slide-toggle>
+                </div>
+                <div class="toggle-card">
+                  <div class="toggle-icon" style="--c: #06b6d4; --bg: #ecfeff">
+                    <mat-icon>play_circle</mat-icon>
+                  </div>
+                  <div class="toggle-text">
+                    <span class="toggle-title">پخش خودکار</span
+                    ><span class="toggle-desc">با اولین تعامل کاربر</span>
+                  </div>
+                  <mat-slide-toggle
+                    formControlName="musicAutoPlay"
+                    color="primary"
+                  ></mat-slide-toggle>
+                </div>
+                <div class="toggle-card">
+                  <div class="toggle-icon" style="--c: #f59e0b; --bg: #fffbeb">
+                    <mat-icon>visibility</mat-icon>
+                  </div>
+                  <div class="toggle-text">
+                    <span class="toggle-title">نمایش دکمه پلیر</span
+                    ><span class="toggle-desc">دکمه کنترل برای کاربر</span>
+                  </div>
+                  <mat-slide-toggle
+                    formControlName="musicShowPlayer"
+                    color="primary"
+                  ></mat-slide-toggle>
+                </div>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- ── Bottom Actions ─────────────────────────────── -->
+        <div class="settings-bottom-actions">
+          <span class="foot-note"
+            ><mat-icon>star</mat-icon>فیلدهای ستاره‌دار الزامی هستند</span
+          >
+          <div class="settings-bottom-btns">
+            <button
+              class="btn-outline"
+              type="button"
+              (click)="quickSave()"
+              [disabled]="isSaving"
+              *ngIf="!isNew"
+            >
+              <mat-icon>save</mat-icon>ذخیره تنظیمات
+            </button>
+            <button
+              class="btn-primary"
+              type="button"
+              [disabled]="isSaving"
+              (click)="save(1)"
+            >
+              <mat-spinner *ngIf="isSaving" diameter="16"></mat-spinner>
+              <ng-container *ngIf="!isSaving"
+                >{{ isNew ? "ایجاد و رفتن به مرحله بعد" : "ذخیره و مرحله بعد"
+                }}<mat-icon>arrow_back</mat-icon></ng-container
+              >
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- TAB 1 – مراحل                                          -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section class="tab-panel" *ngIf="activeTab === 1">
+    <div class="help-banner" *ngIf="isHelpVisible(1)">
+      <div class="help-banner-icon">
+        <mat-icon>{{ tabHelp[1].icon }}</mat-icon>
+      </div>
+      <div class="help-banner-content">
+        <h3>{{ tabHelp[1].title }}</h3>
+        <p>{{ tabHelp[1].description }}</p>
+        <div class="help-tips" *ngIf="tabHelp[1].tips?.length">
+          <div
+            class="help-tip"
+            *ngFor="let tip of tabHelp[1].tips; let i = index"
+          >
+            <span class="help-tip-num">{{ i + 1 }}</span
+            ><span>{{ tip }}</span>
+          </div>
+        </div>
+      </div>
+      <button class="help-banner-close" type="button" (click)="dismissHelp(1)">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="toolbar-card">
+      <div class="toolbar-right">
+        <div class="toolbar-icon" style="--c: #6366f1">
+          <mat-icon>account_tree</mat-icon>
+        </div>
+        <div>
+          <h2 class="toolbar-title">مراحل سفر</h2>
+          <p class="toolbar-sub">
+            <span class="count-badge purple">{{ stagePg.total }} مرحله</span>
+          </p>
+        </div>
+      </div>
+      <div class="toolbar-actions">
+        <button
+          class="btn-outline"
+          type="button"
+          (click)="exportStagesToExcel()"
+          [disabled]="!template?.stages?.length"
+        >
+          <mat-icon>file_download</mat-icon><span>خروجی اکسل</span>
+        </button>
+        <button
+          class="btn-outline"
+          type="button"
+          (click)="openExcelImport('stages')"
+        >
+          <mat-icon>upload_file</mat-icon><span>ایمپورت فایل</span>
+        </button>
+        <button class="btn-primary" type="button" (click)="openStageDialog()">
+          <mat-icon>add</mat-icon>افزودن مرحله
+        </button>
+      </div>
+    </div>
+
+    <div class="pg-search-bar">
+      <div class="search-input-wrapper">
+        <mat-icon class="search-icon">search</mat-icon>
+        <input
+          type="text"
+          class="search-input"
+          [ngModel]="stagePg.search"
+          (ngModelChange)="onSearchChange('stages', $event)"
+          placeholder="جستجو در مراحل..."
+          autocomplete="off"
+        />
+        <button
+          class="search-clear-btn"
+          type="button"
+          *ngIf="stagePg.search"
+          (click)="clearSearch('stages')"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+    </div>
+
+    <div class="loading-participants" *ngIf="stagePg.isLoading">
+      <mat-spinner diameter="32"></mat-spinner><span>در حال بارگذاری...</span>
+    </div>
+
+    <div class="items-list" *ngIf="!stagePg.isLoading && stagePg.items.length">
+      <div
+        class="q-card"
+        *ngFor="let stage of stagePg.items; trackBy: trackById"
+      >
+        <div
+          class="q-side"
+          [style.background]="
+            'linear-gradient(180deg,' + stage.color + ',' + stage.color + '33)'
+          "
+        ></div>
+        <div
+          class="q-num"
+          [style.background]="
+            'linear-gradient(135deg,' + stage.color + ',' + stage.color + 'cc)'
+          "
+        >
+          {{ stage.icon }}
+        </div>
+        <div class="q-content">
+          <p
+            class="q-text"
+            [innerHTML]="highlightSearch(stage.label, stagePg.search)"
+          ></p>
+          <div class="q-tags">
+            <span class="tag" data-type="test"
+              ><mat-icon>vpn_key</mat-icon>{{ stage.key }}</span
+            >
+            <span class="tag weight"
+              ><mat-icon>help_outline</mat-icon
+              >{{ stage.questionCount || 0 }} سؤال</span
+            >
+            <span class="tag weight"
+              ><mat-icon>sort</mat-icon>ترتیب: {{ stage.order }}</span
+            >
+          </div>
+        </div>
+        <div class="q-btns">
+          <button
+            mat-icon-button
+            class="icon-btn edit"
+            type="button"
+            (click)="openStageDialog(stage)"
+            matTooltip="ویرایش"
+          >
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button
+            mat-icon-button
+            class="icon-btn del"
+            type="button"
+            (click)="deleteStage(stage._id)"
+            matTooltip="حذف"
+          >
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <ng-container *ngIf="!stagePg.isLoading && stagePg.total > 0">
+      <ng-container
+        *ngTemplateOutlet="
+          paginationBar;
+          context: { $implicit: stagePg, loader: 'stages' }
+        "
+      ></ng-container>
+    </ng-container>
+
+    <div
+      class="empty-box"
+      *ngIf="!stagePg.isLoading && !stagePg.items.length && !stagePg.search"
+    >
+      <div class="empty-icon purple"><mat-icon>account_tree</mat-icon></div>
+      <h3>مراحل سفر را تعریف کنید</h3>
+      <p>مراحل، بخش‌های مختلف تجربه را مشخص می‌کنند.</p>
+      <button class="btn-primary" type="button" (click)="openStageDialog()">
+        <mat-icon>add</mat-icon>افزودن اولین مرحله
+      </button>
+    </div>
+    <div
+      class="empty-box"
+      *ngIf="!stagePg.isLoading && !stagePg.items.length && stagePg.search"
+    >
+      <div class="empty-icon" style="background: #fef9c3">
+        <mat-icon style="color: #ca8a04">search_off</mat-icon>
+      </div>
+      <h3>نتیجه‌ای یافت نشد</h3>
+      <p>
+        مرحله‌ای با عبارت <strong>«{{ stagePg.search }}»</strong> پیدا نشد.
+      </p>
+      <button class="btn-outline" type="button" (click)="clearSearch('stages')">
+        <mat-icon>clear</mat-icon>پاک کردن جستجو
+      </button>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn-ghost nav-prev" type="button" (click)="onTabChange(0)">
+        <mat-icon>arrow_forward</mat-icon>مرحله قبل
+      </button>
+      <button class="btn-primary" type="button" (click)="onTabChange(2)">
+        مرحله بعد<mat-icon>arrow_back</mat-icon>
+      </button>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- TAB 2 – اطلاعات فردی                                   -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+<section class="tab-panel" *ngIf="activeTab === 2">
+  <div class="help-banner" *ngIf="isHelpVisible(2)">
+    <div class="help-banner-icon">
+      <mat-icon>{{ tabHelp[2].icon }}</mat-icon>
+    </div>
+    <div class="help-banner-content">
+      <h3>{{ tabHelp[2].title }}</h3>
+      <p>{{ tabHelp[2].description }}</p>
+      <div class="help-tips" *ngIf="tabHelp[2].tips?.length">
+        <div
+          class="help-tip"
+          *ngFor="let tip of tabHelp[2].tips; let i = index"
+        >
+          <span class="help-tip-num">{{ i + 1 }}</span
+          ><span>{{ tip }}</span>
+        </div>
+      </div>
+    </div>
+    <button class="help-banner-close" type="button" (click)="dismissHelp(2)">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <div class="toolbar-card">
+    <div class="toolbar-right">
+      <div class="toolbar-icon" style="--c: #14b8a6">
+        <mat-icon>badge</mat-icon>
+      </div>
+      <div>
+        <h2 class="toolbar-title">فیلدهای اطلاعات فردی</h2>
+        <p class="toolbar-sub">
+          <span class="count-badge green">{{ demoPg.total }} فیلد</span>
+        </p>
+      </div>
+    </div>
+    <div class="toolbar-actions">
+      <button
+        class="btn-outline"
+        type="button"
+        (click)="exportDemographicsToExcel()"
+        [disabled]="!template?.demographics?.length"
+      >
+        <mat-icon>file_download</mat-icon><span>خروجی اکسل</span>
+      </button>
+      <button
+        class="btn-outline"
+        type="button"
+        (click)="openExcelImport('demographics')"
+      >
+        <mat-icon>upload_file</mat-icon><span>ایمپورت فایل</span>
+      </button>
+      <button
+        class="btn-outline"
+        type="button"
+        (click)="openBulkDemoImport()"
+      >
+        <mat-icon>data_object</mat-icon><span>ورود JSON</span>
+      </button>
+      <button class="btn-primary" type="button" (click)="openDemoDialog()">
+        <mat-icon>add</mat-icon>افزودن فیلد
+      </button>
+    </div>
+  </div>
+
+  <div class="pg-search-bar">
+    <div class="search-input-wrapper">
+      <mat-icon class="search-icon">search</mat-icon>
+      <input
+        type="text"
+        class="search-input"
+        [ngModel]="demoPg.search"
+        (ngModelChange)="onSearchChange('demographics', $event)"
+        placeholder="جستجو در فیلدها..."
+        autocomplete="off"
+      />
+      <button
+        class="search-clear-btn"
+        type="button"
+        *ngIf="demoPg.search"
+        (click)="clearSearch('demographics')"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+    <div
+      class="pg-filter-chips"
+      *ngIf="hasFilterOptions(demoPg, 'sections', 1)"
+    >
+      <button
+        class="pg-filter-chip"
+        [class.active]="!demoPg.filters['section']"
+        (click)="
+          setFilter(
+            demoPg,
+            'section',
+            '',
+            loadDemographicsPaginated.bind(this)
+          )
+        "
+        type="button"
+      >
+        همه
+      </button>
+      <button
+        class="pg-filter-chip"
+        *ngFor="let sec of getFilterOptions(demoPg, 'sections')"
+        [class.active]="demoPg.filters['section'] === sec"
+        (click)="
+          setFilter(
+            demoPg,
+            'section',
+            sec,
+            loadDemographicsPaginated.bind(this)
+          )
+        "
+        type="button"
+      >
+        {{ sec }}
+      </button>
+    </div>
+  </div>
+
+  <div class="loading-participants" *ngIf="demoPg.isLoading">
+    <mat-spinner diameter="32"></mat-spinner><span>در حال بارگذاری...</span>
+  </div>
+
+  <div class="items-list" *ngIf="!demoPg.isLoading && demoPg.items.length">
+    <div
+      class="q-card"
+      *ngFor="let field of demoPg.items; trackBy: trackById"
+    >
+      <div
+        class="q-side"
+        style="background: linear-gradient(180deg, #14b8a6, #14b8a633)"
+      ></div>
+      <div
+        class="q-num"
+        style="background: linear-gradient(135deg, #14b8a6, #0d9488)"
+      >
+        📝
+      </div>
+      <div class="q-content">
+        <p class="q-text">
+          <span
+            [innerHTML]="highlightSearch(field.label, demoPg.search)"
+          ></span>
+          <span
+            class="count-badge green"
+            style="margin-right: 8px; font-size: 10px"
+            *ngIf="field.required"
+            >الزامی</span
+          >
+        </p>
+        <div class="q-tags">
+          <span class="tag" data-type="test"
+            ><mat-icon>vpn_key</mat-icon>{{ field.key }}</span
+          >
+          <span class="tag weight"
+            ><mat-icon>folder</mat-icon>{{ field.section }}</span
+          >
+          <span
+            class="tag weight"
+            [class.tag--warning]="!field.options || field.options.length === 0"
+          >
+            <mat-icon>list</mat-icon
+            >{{ (field.options || []).length }} گزینه
+          </span>
+        </div>
+        <div class="demo-options-preview" *ngIf="field.options?.length">
+          <span
+            class="option-chip"
+            *ngFor="let opt of field.options.slice(0, 5)"
+            >{{ opt.label }}</span
+          >
+          <span
+            class="option-chip option-chip--more"
+            *ngIf="field.options.length > 5"
+            >+{{ field.options.length - 5 }}</span
+          >
+        </div>
+
+        <!-- ★ هشدار متنی برای فیلد بدون گزینه -->
+        <div
+          class="no-options-alert"
+          *ngIf="!field.options || field.options.length === 0"
+        >
+          <mat-icon>info</mat-icon>
+          <span>هنوز گزینه‌ای تعریف نکرده‌اید — روی دکمه چشمک‌زن کلیک کنید</span>
+        </div>
+      </div>
+      <div class="q-btns">
+        <!-- ★ دکمه گزینه‌ها با انیمیشن ضربان قلب -->
+        <div class="options-btn-wrap">
+          <span
+            class="pulse-ring"
+            *ngIf="!field.options || field.options.length === 0"
+          ></span>
+          <span
+            class="no-options-badge"
+            *ngIf="!field.options || field.options.length === 0"
+            >!</span
+          >
+          <button
+            mat-icon-button
+            class="icon-btn edit"
+            [ngClass]="{
+              'options-btn-needs-options':
+                !field.options || field.options.length === 0,
+              'options-btn-has-options':
+                field.options && field.options.length > 0
+            }"
+            type="button"
+            (click)="openOptionsEditor(field, 'demographic')"
+            [matTooltip]="
+              field.options?.length
+                ? field.options.length + ' گزینه'
+                : 'گزینه‌ای تعریف نشده — کلیک کنید'
+            "
+          >
+            <mat-icon>{{
+              field.options?.length ? "tune" : "playlist_add"
+            }}</mat-icon>
+          </button>
+        </div>
+
+        <button
+          mat-icon-button
+          class="icon-btn edit"
+          type="button"
+          (click)="openDemoDialog(field)"
+          matTooltip="ویرایش"
+        >
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          class="icon-btn del"
+          type="button"
+          (click)="deleteDemographic(field._id)"
+          matTooltip="حذف"
+        >
+          <mat-icon>delete_outline</mat-icon>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <ng-container *ngIf="!demoPg.isLoading && demoPg.total > 0">
+    <ng-container
+      *ngTemplateOutlet="
+        paginationBar;
+        context: { $implicit: demoPg, loader: 'demographics' }
+      "
+    ></ng-container>
+  </ng-container>
+
+  <div
+    class="empty-box"
+    *ngIf="
+      !demoPg.isLoading && !demoPg.items.length && !hasActiveFilters(demoPg)
+    "
+  >
+    <div class="empty-icon green"><mat-icon>person_add</mat-icon></div>
+    <h3>فیلدهای اطلاعات فردی را تعریف کنید</h3>
+    <p>اطلاعات فردی به تحلیل پاسخ‌ها کمک می‌کند.</p>
+    <button class="btn-primary" type="button" (click)="openDemoDialog()">
+      <mat-icon>add</mat-icon>افزودن اولین فیلد
+    </button>
+  </div>
+  <div
+    class="empty-box"
+    *ngIf="
+      !demoPg.isLoading && !demoPg.items.length && hasActiveFilters(demoPg)
+    "
+  >
+    <div class="empty-icon" style="background: #fef9c3">
+      <mat-icon style="color: #ca8a04">search_off</mat-icon>
+    </div>
+    <h3>نتیجه‌ای یافت نشد</h3>
+    <button
+      class="btn-outline"
+      type="button"
+      (click)="clearAllFilters(demoPg, loadDemographicsPaginated.bind(this))"
+    >
+      <mat-icon>clear</mat-icon>پاک کردن فیلتر
+    </button>
+  </div>
+
+  <div class="step-nav">
+    <button class="btn-ghost nav-prev" type="button" (click)="onTabChange(1)">
+      <mat-icon>arrow_forward</mat-icon>مرحله قبل
+    </button>
+    <button class="btn-primary" type="button" (click)="onTabChange(3)">
+      مرحله بعد<mat-icon>arrow_back</mat-icon>
+    </button>
+  </div>
+</section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- TAB 3 – سؤالات                                          -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section class="tab-panel" *ngIf="activeTab === 3">
+    <div class="help-banner" *ngIf="isHelpVisible(3)">
+      <div class="help-banner-icon">
+        <mat-icon>{{ tabHelp[3].icon }}</mat-icon>
+      </div>
+      <div class="help-banner-content">
+        <h3>{{ tabHelp[3].title }}</h3>
+        <p>{{ tabHelp[3].description }}</p>
+        <div class="help-tips" *ngIf="tabHelp[3].tips?.length">
+          <div
+            class="help-tip"
+            *ngFor="let tip of tabHelp[3].tips; let i = index"
+          >
+            <span class="help-tip-num">{{ i + 1 }}</span
+            ><span>{{ tip }}</span>
+          </div>
+        </div>
+      </div>
+      <button class="help-banner-close" type="button" (click)="dismissHelp(3)">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="toolbar-card">
+      <div class="toolbar-right">
+        <div class="toolbar-icon" style="--c: #8b5cf6">
+          <mat-icon>quiz</mat-icon>
+        </div>
+        <div>
+          <h2 class="toolbar-title">سؤالات اصلی</h2>
+          <p class="toolbar-sub">
+            <span class="count-badge purple">{{ questionPg.total }} سؤال</span>
+          </p>
+        </div>
+      </div>
+      <div class="toolbar-actions">
+        <button
+          class="btn-outline"
+          type="button"
+          (click)="exportQuestionsToExcel()"
+          [disabled]="!template?.questions?.length"
+        >
+          <mat-icon>file_download</mat-icon><span>خروجی اکسل</span>
+        </button>
+        <button
+          class="btn-outline"
+          type="button"
+          (click)="openExcelImport('questions')"
+        >
+          <mat-icon>upload_file</mat-icon><span>ایمپورت فایل</span>
+        </button>
+        <button
+          class="btn-outline"
+          type="button"
+          (click)="openBulkImport('questions')"
+        >
+          <mat-icon>data_object</mat-icon><span>ورود JSON</span>
+        </button>
+        <button
+          class="btn-primary"
+          type="button"
+          (click)="openQuestionDialog()"
+        >
+          <mat-icon>add</mat-icon>افزودن سؤال
+        </button>
+      </div>
+    </div>
+
+    <div class="pg-search-bar">
+      <div class="search-input-wrapper">
+        <mat-icon class="search-icon">search</mat-icon>
+        <input
+          type="text"
+          class="search-input"
+          [ngModel]="questionPg.search"
+          (ngModelChange)="onSearchChange('questions', $event)"
+          placeholder="جستجو در سؤالات..."
+          autocomplete="off"
+        />
+        <button
+          class="search-clear-btn"
+          type="button"
+          *ngIf="questionPg.search"
+          (click)="clearSearch('questions')"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <div class="pg-filter-row">
+        <div
+          class="pg-filter-chips"
+          *ngIf="hasFilterOptions(questionPg, 'stages', 1)"
+        >
+          <span class="pg-filter-label">مرحله:</span>
+          <button
+            class="pg-filter-chip"
+            [class.active]="!questionPg.filters['stageKey']"
+            (click)="
+              setFilter(
+                questionPg,
+                'stageKey',
+                '',
+                loadQuestionsPaginated.bind(this)
+              )
+            "
+            type="button"
+          >
+            همه
+          </button>
+          <button
+            class="pg-filter-chip"
+            *ngFor="let st of getFilterOptions(questionPg, 'stages')"
+            [class.active]="questionPg.filters['stageKey'] === st.key"
+            (click)="
+              setFilter(
+                questionPg,
+                'stageKey',
+                st.key,
+                loadQuestionsPaginated.bind(this)
+              )
+            "
+            type="button"
+          >
+            {{ st.icon }} {{ st.label }}
+          </button>
+        </div>
+        <div
+          class="pg-filter-chips"
+          *ngIf="hasFilterOptions(questionPg, 'responseTypes', 1)"
+        >
+          <span class="pg-filter-label">نوع:</span>
+          <button
+            class="pg-filter-chip"
+            [class.active]="!questionPg.filters['responseType']"
+            (click)="
+              setFilter(
+                questionPg,
+                'responseType',
+                '',
+                loadQuestionsPaginated.bind(this)
+              )
+            "
+            type="button"
+          >
+            همه
+          </button>
+          <button
+            class="pg-filter-chip"
+            *ngFor="let rt of getFilterOptions(questionPg, 'responseTypes')"
+            [class.active]="questionPg.filters['responseType'] === rt"
+            (click)="
+              setFilter(
+                questionPg,
+                'responseType',
+                rt,
+                loadQuestionsPaginated.bind(this)
+              )
+            "
+            type="button"
+          >
+            {{ rt }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="loading-participants" *ngIf="questionPg.isLoading">
+      <mat-spinner diameter="32"></mat-spinner><span>در حال بارگذاری...</span>
+    </div>
+
+    <div
+      class="items-list"
+      *ngIf="!questionPg.isLoading && questionPg.items.length"
+    >
+      <div
+        class="q-card q-card--compact"
+        *ngFor="let q of questionPg.items; trackBy: trackById"
+      >
+        <div
+          class="q-side"
+          [style.background]="
+            'linear-gradient(180deg,' +
+            q.stageColor +
+            ',' +
+            q.stageColor +
+            '33)'
+          "
+        ></div>
+        <span class="q-code-badge">{{ q.code }}</span>
+        <div class="q-content">
+          <p
+            class="q-text q-text--compact"
+            [innerHTML]="highlightSearch(q.text, questionPg.search)"
+          ></p>
+          <div class="q-tags">
+            <span class="tag" data-type="test"
+              ><mat-icon>account_tree</mat-icon>{{ q.stageLabel }}</span
+            >
+            <span class="tag weight" *ngIf="q.substage"
+              ><mat-icon>subdirectory_arrow_right</mat-icon
+              >{{ q.substage }}</span
+            >
+          </div>
+        </div>
+        <span class="tag weight" style="flex-shrink: 0">{{
+          q.responseType
+        }}</span>
+        <div class="q-btns">
+          <button
+            mat-icon-button
+            class="icon-btn edit"
+            type="button"
+            (click)="openQuestionDialog(q)"
+            matTooltip="ویرایش"
+          >
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button
+            mat-icon-button
+            class="icon-btn del"
+            type="button"
+            (click)="deleteQuestion(q._id)"
+            matTooltip="حذف"
+          >
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <ng-container *ngIf="!questionPg.isLoading && questionPg.total > 0">
+      <ng-container
+        *ngTemplateOutlet="
+          paginationBar;
+          context: { $implicit: questionPg, loader: 'questions' }
+        "
+      ></ng-container>
+    </ng-container>
+
+    <div
+      class="empty-box"
+      *ngIf="
+        !questionPg.isLoading &&
+        !questionPg.items.length &&
+        !hasActiveFilters(questionPg)
+      "
+    >
+      <div class="empty-icon purple"><mat-icon>quiz</mat-icon></div>
+      <h3>سؤالات پرسشنامه را اضافه کنید</h3>
+      <p>سؤالات قلب پرسشنامه شما هستند.</p>
+      <button class="btn-primary" type="button" (click)="openQuestionDialog()">
+        <mat-icon>add</mat-icon>اولین سؤال
+      </button>
+    </div>
+    <div
+      class="empty-box"
+      *ngIf="
+        !questionPg.isLoading &&
+        !questionPg.items.length &&
+        hasActiveFilters(questionPg)
+      "
+    >
+      <div class="empty-icon" style="background: #fef9c3">
+        <mat-icon style="color: #ca8a04">search_off</mat-icon>
+      </div>
+      <h3>نتیجه‌ای یافت نشد</h3>
+      <button
+        class="btn-outline"
+        type="button"
+        (click)="clearAllFilters(questionPg, loadQuestionsPaginated.bind(this))"
+      >
+        <mat-icon>clear</mat-icon>پاک کردن فیلتر
+      </button>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn-ghost nav-prev" type="button" (click)="onTabChange(2)">
+        <mat-icon>arrow_forward</mat-icon>مرحله قبل
+      </button>
+      <button
+        class="btn-primary"
+        type="button"
+        (click)="onTabChange(4)"
+        [disabled]="!form.get('hasMTM')?.value"
+      >
+        مرحله بعد<mat-icon>arrow_back</mat-icon>
+      </button>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- TAB 4 – MTM                                             -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+<section class="tab-panel" *ngIf="activeTab === 4">
+  <div class="help-banner" *ngIf="isHelpVisible(4)">
+    <div class="help-banner-icon">
+      <mat-icon>{{ tabHelp[4].icon }}</mat-icon>
+    </div>
+    <div class="help-banner-content">
+      <h3>{{ tabHelp[4].title }}</h3>
+      <p>{{ tabHelp[4].description }}</p>
+      <div class="help-tips" *ngIf="tabHelp[4].tips?.length">
+        <div
+          class="help-tip"
+          *ngFor="let tip of tabHelp[4].tips; let i = index"
+        >
+          <span class="help-tip-num">{{ i + 1 }}</span
+          ><span>{{ tip }}</span>
+        </div>
+      </div>
+    </div>
+    <button class="help-banner-close" type="button" (click)="dismissHelp(4)">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <div class="toolbar-card">
+    <div class="toolbar-right">
+      <div class="toolbar-icon" style="--c: #f59e0b">
+        <mat-icon>lightbulb</mat-icon>
+      </div>
+      <div>
+        <h2 class="toolbar-title">سؤالات لحظات مهم (MTM)</h2>
+        <p class="toolbar-sub">
+          <span class="count-badge amber">{{ mtmPg.total }} سؤال</span>
+        </p>
+      </div>
+    </div>
+    <div class="toolbar-actions">
+      <button
+        class="btn-outline"
+        type="button"
+        (click)="exportMTMToExcel()"
+        [disabled]="!template?.mtmQuestions?.length"
+      >
+        <mat-icon>file_download</mat-icon><span>خروجی اکسل</span>
+      </button>
+      <button
+        class="btn-outline"
+        type="button"
+        (click)="openExcelImport('mtm')"
+      >
+        <mat-icon>upload_file</mat-icon><span>ایمپورت فایل</span>
+      </button>
+      <button
+        class="btn-outline"
+        type="button"
+        (click)="openBulkImport('mtm')"
+      >
+        <mat-icon>data_object</mat-icon><span>ورود JSON</span>
+      </button>
+      <button class="btn-primary" type="button" (click)="openMTMDialog()">
+        <mat-icon>add</mat-icon>افزودن MTM
+      </button>
+    </div>
+  </div>
+
+  <div class="pg-search-bar">
+    <div class="search-input-wrapper">
+      <mat-icon class="search-icon">search</mat-icon>
+      <input
+        type="text"
+        class="search-input"
+        [ngModel]="mtmPg.search"
+        (ngModelChange)="onSearchChange('mtm', $event)"
+        placeholder="جستجو در MTM..."
+        autocomplete="off"
+      />
+      <button
+        class="search-clear-btn"
+        type="button"
+        *ngIf="mtmPg.search"
+        (click)="clearSearch('mtm')"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+    <div
+      class="pg-filter-chips"
+      *ngIf="hasFilterOptions(mtmPg, 'stages', 1)"
+    >
+      <span class="pg-filter-label">مرحله:</span>
+      <button
+        class="pg-filter-chip"
+        [class.active]="!mtmPg.filters['stage']"
+        (click)="setFilter(mtmPg, 'stage', '', loadMTMPaginated.bind(this))"
+        type="button"
+      >
+        همه
+      </button>
+      <button
+        class="pg-filter-chip"
+        *ngFor="let st of getFilterOptions(mtmPg, 'stages')"
+        [class.active]="mtmPg.filters['stage'] === st"
+        (click)="setFilter(mtmPg, 'stage', st, loadMTMPaginated.bind(this))"
+        type="button"
+      >
+        {{ st }}
+      </button>
+    </div>
+  </div>
+
+  <div class="loading-participants" *ngIf="mtmPg.isLoading">
+    <mat-spinner diameter="32"></mat-spinner><span>در حال بارگذاری...</span>
+  </div>
+
+  <div class="items-list" *ngIf="!mtmPg.isLoading && mtmPg.items.length">
+    <div class="q-card" *ngFor="let mtm of mtmPg.items; trackBy: trackById">
+      <div
+        class="q-side"
+        style="background: linear-gradient(180deg, #f59e0b, #fef3c7)"
+      ></div>
+      <div
+        class="q-num"
+        style="background: linear-gradient(135deg, #f59e0b, #d97706)"
+      >
+        {{ mtm.order }}
+      </div>
+      <div class="q-content">
+        <p class="q-text">
+          <strong>{{ mtm.code }}</strong
+          ><span *ngIf="mtm.topic" style="color: #94a3b8; margin-right: 6px"
+            >— {{ mtm.topic }}</span
+          >
+        </p>
+        <div class="q-tags">
+          <span class="tag weight" *ngIf="mtm.stage"
+            ><mat-icon>folder</mat-icon>{{ mtm.stage }}</span
+          >
+          <span
+            class="tag weight"
+            [class.tag--warning]="!mtm.options || mtm.options.length === 0"
+          >
+            <mat-icon>list</mat-icon
+            >{{ (mtm.options || []).length }} گزینه
+          </span>
+        </div>
+        <p
+          class="q-sub-text"
+          *ngIf="mtm.questionText"
+          [innerHTML]="highlightSearch(mtm.questionText, mtmPg.search)"
+        ></p>
+        <div class="demo-options-preview" *ngIf="mtm.options?.length">
+          <span
+            class="option-chip option-chip--amber"
+            *ngFor="let opt of mtm.options.slice(0, 4)"
+            >{{ opt.label }}</span
+          >
+          <span
+            class="option-chip option-chip--more"
+            *ngIf="mtm.options.length > 4"
+            >+{{ mtm.options.length - 4 }}</span
+          >
+        </div>
+
+        <!-- ★ هشدار متنی برای MTM بدون گزینه -->
+        <div
+          class="no-options-alert"
+          *ngIf="!mtm.options || mtm.options.length === 0"
+        >
+          <mat-icon>info</mat-icon>
+          <span>هنوز گزینه‌ای تعریف نکرده‌اید — روی دکمه چشمک‌زن کلیک کنید</span>
+        </div>
+      </div>
+      <div class="q-btns">
+        <!-- ★ دکمه گزینه‌ها با انیمیشن ضربان قلب -->
+        <div class="options-btn-wrap">
+          <span
+            class="pulse-ring"
+            *ngIf="!mtm.options || mtm.options.length === 0"
+          ></span>
+          <span
+            class="no-options-badge"
+            *ngIf="!mtm.options || mtm.options.length === 0"
+            >!</span
+          >
+          <button
+            mat-icon-button
+            class="icon-btn edit"
+            [ngClass]="{
+              'options-btn-needs-options':
+                !mtm.options || mtm.options.length === 0,
+              'options-btn-has-options':
+                mtm.options && mtm.options.length > 0
+            }"
+            type="button"
+            (click)="openOptionsEditor(mtm, 'mtm')"
+            [matTooltip]="
+              mtm.options?.length
+                ? mtm.options.length + ' گزینه'
+                : 'گزینه‌ای تعریف نشده — کلیک کنید'
+            "
+          >
+            <mat-icon>{{
+              mtm.options?.length ? "tune" : "playlist_add"
+            }}</mat-icon>
+          </button>
+        </div>
+
+        <button
+          mat-icon-button
+          class="icon-btn edit"
+          type="button"
+          (click)="openMTMDialog(mtm)"
+          matTooltip="ویرایش"
+        >
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          class="icon-btn del"
+          type="button"
+          (click)="deleteMTM(mtm._id)"
+          matTooltip="حذف"
+        >
+          <mat-icon>delete_outline</mat-icon>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <ng-container *ngIf="!mtmPg.isLoading && mtmPg.total > 0">
+    <ng-container
+      *ngTemplateOutlet="
+        paginationBar;
+        context: { $implicit: mtmPg, loader: 'mtm' }
+      "
+    ></ng-container>
+  </ng-container>
+
+  <div
+    class="empty-box"
+    *ngIf="
+      !mtmPg.isLoading && !mtmPg.items.length && !hasActiveFilters(mtmPg)
+    "
+  >
+    <div class="empty-icon purple"><mat-icon>lightbulb</mat-icon></div>
+    <h3>سؤالات MTM را تعریف کنید</h3>
+    <button class="btn-primary" type="button" (click)="openMTMDialog()">
+      <mat-icon>add</mat-icon>افزودن اولین MTM
+    </button>
+  </div>
+  <div
+    class="empty-box"
+    *ngIf="!mtmPg.isLoading && !mtmPg.items.length && hasActiveFilters(mtmPg)"
+  >
+    <div class="empty-icon" style="background: #fef9c3">
+      <mat-icon style="color: #ca8a04">search_off</mat-icon>
+    </div>
+    <h3>نتیجه‌ای یافت نشد</h3>
+    <button
+      class="btn-outline"
+      type="button"
+      (click)="clearAllFilters(mtmPg, loadMTMPaginated.bind(this))"
+    >
+      <mat-icon>clear</mat-icon>پاک کردن فیلتر
+    </button>
+  </div>
+
+  <div class="step-nav">
+    <button class="btn-ghost nav-prev" type="button" (click)="onTabChange(3)">
+      <mat-icon>arrow_forward</mat-icon>مرحله قبل
+    </button>
+    <button
+      class="btn-primary"
+      type="button"
+      (click)="onTabChange(5)"
+      [disabled]="isNew"
+    >
+      مرحله بعد<mat-icon>arrow_back</mat-icon>
+    </button>
+  </div>
+</section>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- TAB 5 – شرکت‌کنندگان                                   -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <section class="tab-panel" *ngIf="activeTab === 5">
+    <div class="help-banner" *ngIf="isHelpVisible(5)">
+      <div class="help-banner-icon">
+        <mat-icon>{{ tabHelp[5].icon }}</mat-icon>
+      </div>
+      <div class="help-banner-content">
+        <h3>{{ tabHelp[5].title }}</h3>
+        <p>{{ tabHelp[5].description }}</p>
+        <div class="help-tips" *ngIf="tabHelp[5].tips?.length">
+          <div
+            class="help-tip"
+            *ngFor="let tip of tabHelp[5].tips; let i = index"
+          >
+            <span class="help-tip-num">{{ i + 1 }}</span
+            ><span>{{ tip }}</span>
+          </div>
+        </div>
+      </div>
+      <button class="help-banner-close" type="button" (click)="dismissHelp(5)">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div
+      class="access-mode-banner"
+      [class.banner-public]="!isRestricted"
+      [class.banner-restricted]="isRestricted"
+    >
+      <div class="banner-icon">
+        <mat-icon>{{ isRestricted ? "lock" : "public" }}</mat-icon>
+      </div>
+      <div class="banner-content">
+        <strong>{{ isRestricted ? "دسترسی محدود" : "دسترسی عمومی" }}</strong>
+        <span>{{
+          isRestricted
+            ? "فقط شرکت‌کنندگان ثبت‌شده"
+            : "همه افراد می‌توانند شرکت کنند"
+        }}</span>
+      </div>
+      <button
+        class="btn-outline"
+        type="button"
+        (click)="onTabChange(0); scrollToSection('access')"
+        style="flex-shrink: 0"
+      >
+        <mat-icon>settings</mat-icon>تغییر در تنظیمات
+      </button>
+    </div>
+
+    <ng-container *ngIf="isRestricted">
+      <div class="participant-stats">
+        <div class="pstat-card">
+          <div class="pstat-icon" style="--c: #6366f1; --bg: #eef2ff">
+            <mat-icon>group</mat-icon>
+          </div>
+          <div class="pstat-info">
+            <span class="pstat-num">{{ participantStats.total || 0 }}</span
+            ><span class="pstat-label">کل شرکت‌کنندگان</span>
+          </div>
+        </div>
+        <div class="pstat-card">
+          <div class="pstat-icon" style="--c: #10b981; --bg: #ecfdf5">
+            <mat-icon>check_circle</mat-icon>
+          </div>
+          <div class="pstat-info">
+            <span class="pstat-num">{{ participantStats.completed || 0 }}</span
+            ><span class="pstat-label">تکمیل کرده‌اند</span>
+          </div>
+        </div>
+        <div class="pstat-card">
+          <div class="pstat-icon" style="--c: #f59e0b; --bg: #fffbeb">
+            <mat-icon>pending</mat-icon>
+          </div>
+          <div class="pstat-info">
+            <span class="pstat-num">{{
+              participantStats.notResponded || 0
+            }}</span
+            ><span class="pstat-label">پاسخ نداده‌اند</span>
+          </div>
+        </div>
+        <div class="pstat-card">
+          <div class="pstat-icon" style="--c: #3b82f6; --bg: #eff6ff">
+            <mat-icon>percent</mat-icon>
+          </div>
+          <div class="pstat-info">
+            <span class="pstat-num"
+              >{{ participantStats.participationRate || 0 }}%</span
+            ><span class="pstat-label">نرخ مشارکت</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar-card">
+        <div class="toolbar-right">
+          <div class="toolbar-icon" style="--c: #3b82f6">
+            <mat-icon>group</mat-icon>
+          </div>
+          <div>
+            <h2 class="toolbar-title">لیست شرکت‌کنندگان</h2>
+            <p class="toolbar-sub">
+              <span
+                class="count-badge"
+                style="
+                  background: #eff6ff;
+                  color: #1d4ed8;
+                  border-color: rgba(59, 130, 246, 0.2);
+                "
+                >{{ participantPg.total }} نفر</span
+              >
+            </p>
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <button
+            class="btn-outline"
+            type="button"
+            (click)="exportParticipantsToExcel()"
+            [disabled]="!participantPg.total"
+          >
+            <mat-icon>file_download</mat-icon><span>خروجی اکسل</span>
+          </button>
+          <button
+            class="btn-outline"
+            type="button"
+            (click)="downloadExcelTemplate('participants')"
+          >
+            <mat-icon>download</mat-icon><span>قالب اکسل</span>
+          </button>
+          <button
+            class="btn-outline"
+            type="button"
+            (click)="openParticipantExcelImport()"
+          >
+            <mat-icon>upload_file</mat-icon><span>ایمپورت فایل</span>
+          </button>
+          <button
+            class="btn-outline"
+            type="button"
+            (click)="openBulkParticipantImport()"
+          >
+            <mat-icon>data_object</mat-icon><span>ورود JSON</span>
+          </button>
+          <button
+            class="btn-primary"
+            type="button"
+            (click)="openParticipantDialog()"
+          >
+            <mat-icon>person_add</mat-icon>افزودن
+          </button>
+        </div>
+      </div>
+
+      <div class="pg-search-bar">
+        <div class="search-input-wrapper">
+          <mat-icon class="search-icon">search</mat-icon>
+          <input
+            type="text"
+            class="search-input"
+            [ngModel]="participantPg.search"
+            (ngModelChange)="onSearchChange('participants', $event)"
+            placeholder="جستجو بر اساس نام، شماره تلفن یا کد پرسنلی..."
+            autocomplete="off"
+          />
+          <button
+            class="search-clear-btn"
+            type="button"
+            *ngIf="participantPg.search"
+            (click)="clearSearch('participants')"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+        <div class="pg-filter-chips">
+          <span class="pg-filter-label">وضعیت:</span>
+          <button
+            class="pg-filter-chip"
+            [class.active]="!participantPg.filters['responseStatus']"
+            (click)="
+              setFilter(
+                participantPg,
+                'responseStatus',
+                '',
+                loadParticipantsPaginated.bind(this)
+              )
+            "
+            type="button"
+          >
+            همه
+          </button>
+          <button
+            class="pg-filter-chip"
+            [class.active]="
+              participantPg.filters['responseStatus'] === 'completed'
+            "
+            (click)="
+              setFilter(
+                participantPg,
+                'responseStatus',
+                'completed',
+                loadParticipantsPaginated.bind(this)
+              )
+            "
+            type="button"
+          >
+            تکمیل شده
+          </button>
+          <button
+            class="pg-filter-chip"
+            [class.active]="
+              participantPg.filters['responseStatus'] === 'in_progress'
+            "
+            (click)="
+              setFilter(
+                participantPg,
+                'responseStatus',
+                'in_progress',
+                loadParticipantsPaginated.bind(this)
+              )
+            "
+            type="button"
+          >
+            در حال انجام
+          </button>
+          <button
+            class="pg-filter-chip"
+            [class.active]="
+              participantPg.filters['responseStatus'] === 'not_responded'
+            "
+            (click)="
+              setFilter(
+                participantPg,
+                'responseStatus',
+                'not_responded',
+                loadParticipantsPaginated.bind(this)
+              )
+            "
+            type="button"
+          >
+            پاسخ نداده
+          </button>
+        </div>
+      </div>
+
+      <div class="loading-participants" *ngIf="participantPg.isLoading">
+        <mat-spinner diameter="32"></mat-spinner><span>در حال بارگذاری...</span>
+      </div>
+
+      <div
+        class="items-list"
+        *ngIf="!participantPg.isLoading && participantPg.items.length"
+      >
+        <div
+          class="participant-card"
+          *ngFor="let p of participantPg.items; trackBy: trackById"
+        >
+          <div class="participant-avatar">
+            {{ p.fullName?.charAt(0) || "?" }}
+          </div>
+          <div class="participant-info">
+            <span
+              class="participant-name"
+              [innerHTML]="highlightSearch(p.fullName, participantPg.search)"
+            ></span>
+            <div class="participant-meta">
+              <span class="participant-meta-item"
+                ><mat-icon>phone</mat-icon
+                ><span
+                  [innerHTML]="
+                    highlightSearch(p.phoneNumber, participantPg.search)
+                  "
+                ></span
+              ></span>
+              <span class="participant-meta-item"
+                ><mat-icon>badge</mat-icon
+                ><span
+                  [innerHTML]="
+                    highlightSearch(p.nationalCode, participantPg.search)
+                  "
+                ></span
+              ></span>
+            </div>
+          </div>
+          <div class="participant-status">
+            <span
+              class="response-badge"
+              [ngClass]="getResponseStatusClass(p.responseStatus)"
+              *ngIf="p.hasResponded"
+            >
+              <mat-icon>{{
+                p.responseStatus === "completed"
+                  ? "check_circle"
+                  : "hourglass_empty"
+              }}</mat-icon>
+              {{ getResponseStatusLabel(p.responseStatus) }}
+            </span>
+            <span class="response-badge status-none" *ngIf="!p.hasResponded"
+              ><mat-icon>radio_button_unchecked</mat-icon>پاسخ نداده</span
+            >
+          </div>
+          <div class="q-btns">
+            <button
+              mat-icon-button
+              class="icon-btn edit"
+              type="button"
+              (click)="openParticipantDialog(p)"
+              matTooltip="ویرایش"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              class="icon-btn del"
+              type="button"
+              (click)="deleteParticipant(p._id)"
+              matTooltip="حذف"
+            >
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <ng-container *ngIf="!participantPg.isLoading && participantPg.total > 0">
+        <ng-container
+          *ngTemplateOutlet="
+            paginationBar;
+            context: { $implicit: participantPg, loader: 'participants' }
+          "
+        ></ng-container>
+      </ng-container>
+
+      <div
+        class="empty-box"
+        *ngIf="
+          !participantPg.isLoading &&
+          !participantPg.items.length &&
+          !hasActiveFilters(participantPg)
+        "
+      >
+        <div class="empty-icon" style="background: #eff6ff">
+          <mat-icon style="color: #3b82f6">group_add</mat-icon>
+        </div>
+        <h3>هنوز شرکت‌کننده‌ای اضافه نشده</h3>
+        <p>برای پرسشنامه محدود، لیست شرکت‌کنندگان را وارد کنید.</p>
+        <button
+          class="btn-primary"
+          type="button"
+          (click)="openParticipantDialog()"
+        >
+          <mat-icon>person_add</mat-icon>افزودن اولین شرکت‌کننده
+        </button>
+      </div>
+      <div
+        class="empty-box"
+        *ngIf="
+          !participantPg.isLoading &&
+          !participantPg.items.length &&
+          hasActiveFilters(participantPg)
+        "
+      >
+        <div class="empty-icon" style="background: #fef9c3">
+          <mat-icon style="color: #ca8a04">search_off</mat-icon>
+        </div>
+        <h3>نتیجه‌ای یافت نشد</h3>
+        <button
+          class="btn-outline"
+          type="button"
+          (click)="
+            clearAllFilters(participantPg, loadParticipantsPaginated.bind(this))
+          "
+        >
+          <mat-icon>clear</mat-icon>پاک کردن فیلتر
+        </button>
+      </div>
+    </ng-container>
+
+    <div class="empty-box" *ngIf="!isRestricted">
+      <div class="empty-icon" style="background: #ecfdf5">
+        <mat-icon style="color: #10b981">public</mat-icon>
+      </div>
+      <h3>پرسشنامه عمومی است</h3>
+      <p>برای محدود کردن، نوع دسترسی را تغییر دهید.</p>
+      <button
+        class="btn-primary"
+        type="button"
+        (click)="onTabChange(0); scrollToSection('access')"
+      >
+        <mat-icon>settings</mat-icon>تغییر نوع دسترسی
+      </button>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn-ghost nav-prev" type="button" (click)="onTabChange(4)">
+        <mat-icon>arrow_forward</mat-icon>مرحله قبل
+      </button>
+      <button
+        class="btn-primary submit-btn"
+        type="button"
+        (click)="save()"
+        [disabled]="isSaving"
+      >
+        <mat-spinner *ngIf="isSaving" diameter="18"></mat-spinner>
+        <mat-icon *ngIf="!isSaving">{{ saveButtonIcon }}</mat-icon>
+        {{ saveButtonLabel }}
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- ★ REUSABLE PAGINATION BAR TEMPLATE                         -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<ng-template #paginationBar let-pg let-loader="loader">
+  <div class="pagination-bar" *ngIf="pg.pages > 0">
+    <div class="pagination-info">
+      <span class="pagination-range">{{ getRangeText(pg) }}</span>
+      <div class="pagination-size">
+        <span>تعداد:</span>
+        <select
+          [ngModel]="pg.limit"
+          (ngModelChange)="changePageSize(pg, $event, getLoaderFn(loader))"
+        >
+          <option *ngFor="let size of pageSizeOptions" [ngValue]="size">
+            {{ size }}
+          </option>
+        </select>
+      </div>
+    </div>
+    <div class="pagination-controls" *ngIf="pg.pages > 1">
+      <button
+        class="pg-btn"
+        [disabled]="pg.page <= 1"
+        (click)="goToPage(pg, 1, getLoaderFn(loader))"
+        type="button"
+        matTooltip="صفحه اول"
+      >
+        <mat-icon>last_page</mat-icon>
+      </button>
+      <button
+        class="pg-btn"
+        [disabled]="pg.page <= 1"
+        (click)="goToPage(pg, pg.page - 1, getLoaderFn(loader))"
+        type="button"
+        matTooltip="قبلی"
+      >
+        <mat-icon>chevron_right</mat-icon>
+      </button>
+      <ng-container *ngFor="let p of getPageNumbers(pg)">
+        <button
+          class="pg-btn pg-num"
+          *ngIf="p > 0"
+          [class.active]="p === pg.page"
+          (click)="goToPage(pg, p, getLoaderFn(loader))"
+          type="button"
+        >
+          {{ p }}
+        </button>
+        <span class="pg-ellipsis" *ngIf="p < 0">…</span>
+      </ng-container>
+      <button
+        class="pg-btn"
+        [disabled]="pg.page >= pg.pages"
+        (click)="goToPage(pg, pg.page + 1, getLoaderFn(loader))"
+        type="button"
+        matTooltip="بعدی"
+      >
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+      <button
+        class="pg-btn"
+        [disabled]="pg.page >= pg.pages"
+        (click)="goToPage(pg, pg.pages, getLoaderFn(loader))"
+        type="button"
+        matTooltip="صفحه آخر"
+      >
+        <mat-icon>first_page</mat-icon>
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- ALL DIALOGS                                                -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<!-- ═════ Stage Dialog ═════ -->
+<div
+  class="ds-picker-overlay"
+  *ngIf="showStageDialog"
+  (click)="showStageDialog = false"
+>
+  <div class="ds-picker-modal" (click)="$event.stopPropagation()">
+    <div class="ds-picker-head">
+      <button class="icon-btn" type="button" (click)="showStageDialog = false">
+        <mat-icon>close</mat-icon>
+      </button>
+      <h4>{{ editingStage ? "ویرایش مرحله" : "افزودن مرحله جدید" }}</h4>
+    </div>
+    <div class="ds-picker-body">
+      <form [formGroup]="stageForm">
+        <div class="field full">
+          <label class="field-label"
+            ><mat-icon>vpn_key</mat-icon>کلید (انگلیسی)<span class="req"
+              >*</span
+            ></label
+          ><mat-form-field appearance="outline" class="w100"
+            ><input
+              matInput
+              formControlName="key"
+              dir="ltr"
+              placeholder="entry"
+          /></mat-form-field>
+        </div>
+        <div class="field full">
+          <label class="field-label"
+            ><mat-icon>label</mat-icon>عنوان فارسی<span class="req"
+              >*</span
+            ></label
+          ><mat-form-field appearance="outline" class="w100"
+            ><input matInput formControlName="label" placeholder="ورود"
+          /></mat-form-field>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label class="field-label"
+              ><mat-icon>emoji_emotions</mat-icon>آیکون</label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input
+                matInput
+                formControlName="icon"
+                style="text-align: center; font-size: 20px"
+            /></mat-form-field>
+          </div>
+          <div class="field">
+            <label class="field-label"><mat-icon>palette</mat-icon>رنگ</label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input matInput formControlName="color" type="color"
+            /></mat-form-field>
+          </div>
+          <div class="field">
+            <label class="field-label"><mat-icon>sort</mat-icon>ترتیب</label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input matInput type="number" formControlName="order"
+            /></mat-form-field>
+          </div>
+        </div>
+        <div class="field full">
+          <label class="field-label"
+            ><mat-icon>description</mat-icon>توضیحات<span class="opt-tag"
+              >اختیاری</span
+            ></label
+          ><mat-form-field appearance="outline" class="w100">
+            <textarea
+              matInput
+              formControlName="description"
+              rows="2"
+            ></textarea>
+          </mat-form-field>
+        </div>
+      </form>
+    </div>
+    <div class="ds-picker-foot">
+      <button class="btn-ghost" type="button" (click)="showStageDialog = false">
+        انصراف
+      </button>
+      <button
+        class="btn-primary"
+        type="button"
+        (click)="saveStage()"
+        [disabled]="stageForm.invalid"
+      >
+        <mat-icon>check</mat-icon>{{ editingStage ? "بروزرسانی" : "افزودن" }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════ Demographic Dialog ═════ -->
+<div
+  class="ds-picker-overlay"
+  *ngIf="showDemoDialog"
+  (click)="showDemoDialog = false"
+>
+  <div class="ds-picker-modal" (click)="$event.stopPropagation()">
+    <div class="ds-picker-head">
+      <button class="icon-btn" type="button" (click)="showDemoDialog = false">
+        <mat-icon>close</mat-icon>
+      </button>
+      <h4>{{ editingDemo ? "ویرایش فیلد" : "افزودن فیلد جدید" }}</h4>
+    </div>
+    <div class="ds-picker-body">
+      <form [formGroup]="demoForm">
+        <div class="grid-2">
+          <div class="field">
+            <label class="field-label"
+              ><mat-icon>vpn_key</mat-icon>کلید<span class="req">*</span></label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input
+                matInput
+                formControlName="key"
+                dir="ltr"
+                placeholder="gender"
+            /></mat-form-field>
+          </div>
+          <div class="field">
+            <label class="field-label"
+              ><mat-icon>label</mat-icon>عنوان<span class="req">*</span></label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input matInput formControlName="label" placeholder="جنسیت"
+            /></mat-form-field>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label class="field-label"><mat-icon>folder</mat-icon>بخش</label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input
+                matInput
+                formControlName="section"
+                placeholder="مشخصات فردی"
+            /></mat-form-field>
+          </div>
+          <div class="field">
+            <label class="field-label"><mat-icon>sort</mat-icon>ترتیب</label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input matInput type="number" formControlName="order"
+            /></mat-form-field>
+          </div>
+          <div class="field">
+            <label class="field-label"
+              ><mat-icon>check_circle</mat-icon>وضعیت</label
+            >
+            <div class="toggle-inline">
+              <mat-slide-toggle formControlName="required" color="primary"
+                >الزامی</mat-slide-toggle
+              >
+            </div>
+          </div>
+        </div>
+        <div class="info-note">
+          <mat-icon>info</mat-icon>
+          <p>
+            برای مدیریت گزینه‌ها، پس از ذخیره از دکمه «ویرایش گزینه‌ها» استفاده
+            کنید.
+          </p>
+        </div>
+      </form>
+    </div>
+    <div class="ds-picker-foot">
+      <button class="btn-ghost" type="button" (click)="showDemoDialog = false">
+        انصراف
+      </button>
+      <button
+        class="btn-primary"
+        type="button"
+        (click)="saveDemographic()"
+        [disabled]="demoForm.invalid"
+      >
+        <mat-icon>check</mat-icon>{{ editingDemo ? "بروزرسانی" : "افزودن" }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════ Question Dialog ═════ -->
+<div
+  class="ds-picker-overlay"
+  *ngIf="showQuestionDialog"
+  (click)="showQuestionDialog = false"
+>
+  <div
+    class="ds-picker-modal"
+    (click)="$event.stopPropagation()"
+    style="max-width: 680px"
+  >
+    <div class="ds-picker-head">
+      <button
+        class="icon-btn"
+        type="button"
+        (click)="showQuestionDialog = false"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+      <h4>{{ editingQuestion ? "ویرایش سؤال" : "افزودن سؤال جدید" }}</h4>
+    </div>
+    <div class="ds-picker-body">
+      <form [formGroup]="questionForm">
+        <div class="grid-3">
+          <div class="field">
+            <label class="field-label"
+              ><mat-icon>tag</mat-icon>کد سؤال<span class="req">*</span></label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input
+                matInput
+                formControlName="code"
+                dir="ltr"
+                placeholder="ENT-01"
+            /></mat-form-field>
+          </div>
+          <div class="field">
+            <label class="field-label"
+              ><mat-icon>account_tree</mat-icon>مرحله<span class="req"
+                >*</span
+              ></label
+            ><mat-form-field appearance="outline" class="w100"
+              ><mat-select formControlName="stageKey"
+                ><mat-option
+                  *ngFor="let s of template?.stages || []"
+                  [value]="s.key"
+                  >{{ s.icon }} {{ s.label }}</mat-option
+                ></mat-select
+              ></mat-form-field
+            >
+          </div>
+          <div class="field">
+            <label class="field-label"
+              ><mat-icon>subdirectory_arrow_right</mat-icon>زیرمرحله</label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input matInput formControlName="substage"
+            /></mat-form-field>
+          </div>
+        </div>
+        <div class="field full">
+          <label class="field-label"
+            ><mat-icon>help_outline</mat-icon>متن سؤال<span class="req"
+              >*</span
+            ></label
+          ><mat-form-field appearance="outline" class="w100">
+            <textarea
+              matInput
+              formControlName="text"
+              rows="3"
+              placeholder="متن سؤال..."
+            ></textarea>
+          </mat-form-field>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label class="field-label"><mat-icon>tune</mat-icon>نوع پاسخ</label
+            ><mat-form-field appearance="outline" class="w100"
+              ><mat-select formControlName="responseType"
+                ><mat-option
+                  *ngFor="let rt of responseTypes"
+                  [value]="rt.value"
+                  >{{ rt.label }}</mat-option
+                ></mat-select
+              ></mat-form-field
+            >
+          </div>
+          <div class="field">
+            <label class="field-label"><mat-icon>sort</mat-icon>ترتیب</label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input matInput type="number" formControlName="order"
+            /></mat-form-field>
+          </div>
+          <div class="field">
+            <label class="field-label"
+              ><mat-icon>check_circle</mat-icon>وضعیت</label
+            >
+            <div class="toggle-inline">
+              <mat-slide-toggle formControlName="required" color="primary"
+                >الزامی</mat-slide-toggle
+              >
+            </div>
+          </div>
+        </div>
+        <div class="field full">
+          <label class="field-label"
+            ><mat-icon>info</mat-icon>متن راهنما<span class="opt-tag"
+              >اختیاری</span
+            ></label
+          ><mat-form-field appearance="outline" class="w100"
+            ><input
+              matInput
+              formControlName="helpText"
+              placeholder="توضیح اضافی..."
+          /></mat-form-field>
+        </div>
+      </form>
+    </div>
+    <div class="ds-picker-foot">
+      <button
+        class="btn-ghost"
+        type="button"
+        (click)="showQuestionDialog = false"
+      >
+        انصراف
+      </button>
+      <button
+        class="btn-primary"
+        type="button"
+        (click)="saveQuestion()"
+        [disabled]="questionForm.invalid"
+      >
+        <mat-icon>check</mat-icon>{{ editingQuestion ? "بروزرسانی" : "افزودن" }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════ MTM Dialog ═════ -->
+<div
+  class="ds-picker-overlay"
+  *ngIf="showMTMDialog"
+  (click)="showMTMDialog = false"
+>
+  <div
+    class="ds-picker-modal"
+    (click)="$event.stopPropagation()"
+    style="max-width: 680px"
+  >
+    <div class="ds-picker-head">
+      <button class="icon-btn" type="button" (click)="showMTMDialog = false">
+        <mat-icon>close</mat-icon>
+      </button>
+      <h4>{{ editingMTM ? "ویرایش MTM" : "افزودن MTM جدید" }}</h4>
+    </div>
+    <div class="ds-picker-body">
+      <form [formGroup]="mtmForm">
+        <div class="grid-3">
+          <div class="field">
+            <label class="field-label"
+              ><mat-icon>tag</mat-icon>کد<span class="req">*</span></label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input
+                matInput
+                formControlName="code"
+                dir="ltr"
+                placeholder="MTM-01"
+            /></mat-form-field>
+          </div>
+          <div class="field">
+            <label class="field-label"><mat-icon>folder</mat-icon>مرحله</label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input matInput formControlName="stage" placeholder="ورود"
+            /></mat-form-field>
+          </div>
+          <div class="field">
+            <label class="field-label"><mat-icon>topic</mat-icon>موضوع</label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input matInput formControlName="topic"
+            /></mat-form-field>
+          </div>
+        </div>
+        <div class="field full">
+          <label class="field-label"
+            ><mat-icon>help_outline</mat-icon>متن سؤال<span class="req"
+              >*</span
+            ></label
+          ><mat-form-field appearance="outline" class="w100">
+            <textarea
+              matInput
+              formControlName="questionText"
+              rows="3"
+              placeholder="متن سؤال MTM..."
+            ></textarea>
+          </mat-form-field>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label class="field-label"
+              ><mat-icon>subdirectory_arrow_right</mat-icon>زیرمرحله</label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input matInput formControlName="substage"
+            /></mat-form-field>
+          </div>
+          <div class="field">
+            <label class="field-label"><mat-icon>sort</mat-icon>ترتیب</label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input matInput type="number" formControlName="order"
+            /></mat-form-field>
+          </div>
+          <div class="field">
+            <label class="field-label"
+              ><mat-icon>label</mat-icon>برچسب تجربه نکرده</label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input matInput formControlName="notExperiencedLabel"
+            /></mat-form-field>
+          </div>
+        </div>
+        <div class="field full">
+          <label class="field-label"
+            ><mat-icon>assessment</mat-icon>سؤال سنجش تأثیر</label
+          ><mat-form-field appearance="outline" class="w100"
+            ><input matInput formControlName="impactQuestion"
+          /></mat-form-field>
+        </div>
+        <div class="info-note">
+          <mat-icon>info</mat-icon>
+          <p>
+            برای مدیریت گزینه‌ها، پس از ذخیره از دکمه «ویرایش گزینه‌ها» استفاده
+            کنید.
+          </p>
+        </div>
+      </form>
+    </div>
+    <div class="ds-picker-foot">
+      <button class="btn-ghost" type="button" (click)="showMTMDialog = false">
+        انصراف
+      </button>
+      <button
+        class="btn-primary"
+        type="button"
+        (click)="saveMTM()"
+        [disabled]="mtmForm.invalid"
+      >
+        <mat-icon>check</mat-icon>{{ editingMTM ? "بروزرسانی" : "افزودن" }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════ Participant Dialog ═════ -->
+<div
+  class="ds-picker-overlay"
+  *ngIf="showParticipantDialog"
+  (click)="showParticipantDialog = false"
+>
+  <div class="ds-picker-modal" (click)="$event.stopPropagation()">
+    <div class="ds-picker-head">
+      <button
+        class="icon-btn"
+        type="button"
+        (click)="showParticipantDialog = false"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+      <h4>
+        {{ editingParticipant ? "ویرایش شرکت‌کننده" : "افزودن شرکت‌کننده" }}
+      </h4>
+    </div>
+    <div class="ds-picker-body">
+      <form [formGroup]="participantForm">
+        <div class="field full">
+          <label class="field-label"
+            ><mat-icon>person</mat-icon>نام و نام خانوادگی<span class="req"
+              >*</span
+            ></label
+          ><mat-form-field appearance="outline" class="w100"
+            ><input
+              matInput
+              formControlName="fullName"
+              placeholder="علی محمدی"
+            /><mat-error
+              *ngIf="participantForm.get('fullName')?.hasError('required')"
+              >نام الزامی است</mat-error
+            ></mat-form-field
+          >
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label class="field-label"
+              ><mat-icon>phone</mat-icon>شماره تلفن<span class="req"
+                >*</span
+              ></label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input
+                matInput
+                formControlName="phoneNumber"
+                placeholder="09121234567"
+                dir="ltr"
+              /><mat-error
+                *ngIf="participantForm.get('phoneNumber')?.hasError('required')"
+                >شماره تلفن الزامی است</mat-error
+              ></mat-form-field
+            >
+          </div>
+          <div class="field">
+            <label class="field-label"
+              ><mat-icon>badge</mat-icon>کد ملی / کد پرسنلی<span class="req"
+                >*</span
+              ></label
+            ><mat-form-field appearance="outline" class="w100"
+              ><input
+                matInput
+                formControlName="nationalCode"
+                placeholder="کد پرسنلی یا کد ملی"
+                dir="ltr"
+              /><mat-error
+                *ngIf="
+                  participantForm.get('nationalCode')?.hasError('required')
+                "
+                >کد الزامی است</mat-error
+              ></mat-form-field
+            >
+          </div>
+        </div>
+        <div class="info-note">
+          <mat-icon>info</mat-icon>
+          <p>
+            فعلاً می‌توانید از <strong>کد پرسنلی</strong> به جای کد ملی استفاده
+            کنید.
+          </p>
+        </div>
+      </form>
+    </div>
+    <div class="ds-picker-foot">
+      <button
+        class="btn-ghost"
+        type="button"
+        (click)="showParticipantDialog = false"
+      >
+        انصراف
+      </button>
+      <button
+        class="btn-primary"
+        type="button"
+        (click)="saveParticipant()"
+        [disabled]="participantForm.invalid"
+      >
+        <mat-icon>check</mat-icon
+        >{{ editingParticipant ? "بروزرسانی" : "افزودن" }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════ Bulk Participant JSON ═════ -->
+<div
+  class="ds-picker-overlay"
+  *ngIf="showBulkParticipantImport"
+  (click)="showBulkParticipantImport = false"
+>
+  <div
+    class="ds-picker-modal"
+    (click)="$event.stopPropagation()"
+    style="max-width: 680px"
+  >
+    <div class="ds-picker-head">
+      <button
+        class="icon-btn"
+        type="button"
+        (click)="showBulkParticipantImport = false"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+      <h4>ورود دسته‌ای شرکت‌کنندگان (JSON)</h4>
+    </div>
+    <div class="ds-picker-body">
+      <div class="info-note" style="margin-top: 0; margin-bottom: 14px">
+        <mat-icon>info</mat-icon>
+        <p>آرایه JSON شامل fullName، phoneNumber و nationalCode وارد کنید.</p>
+      </div>
+      <textarea
+        class="bulk-textarea"
+        [(ngModel)]="bulkParticipantJson"
+        rows="12"
+        dir="ltr"
+        placeholder='[{"fullName":"علی محمدی","phoneNumber":"09121234567","nationalCode":"0123456789"}]'
+      ></textarea>
+    </div>
+    <div class="ds-picker-foot">
+      <button
+        class="btn-ghost"
+        type="button"
+        (click)="showBulkParticipantImport = false"
+      >
+        انصراف</button
+      ><button
+        class="btn-primary"
+        type="button"
+        (click)="executeBulkParticipantImport()"
+      >
+        <mat-icon>upload</mat-icon>وارد کردن
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════ Bulk Import JSON ═════ -->
+<div
+  class="ds-picker-overlay"
+  *ngIf="showBulkImport"
+  (click)="showBulkImport = false"
+>
+  <div
+    class="ds-picker-modal"
+    (click)="$event.stopPropagation()"
+    style="max-width: 680px"
+  >
+    <div class="ds-picker-head">
+      <button class="icon-btn" type="button" (click)="showBulkImport = false">
+        <mat-icon>close</mat-icon>
+      </button>
+      <h4>ورود دسته‌ای {{ bulkType === "questions" ? "سؤالات" : "MTM" }}</h4>
+    </div>
+    <div class="ds-picker-body">
+      <div class="info-note" style="margin-top: 0; margin-bottom: 14px">
+        <mat-icon>info</mat-icon>
+        <p>آرایه JSON وارد کنید.</p>
+      </div>
+      <textarea
+        class="bulk-textarea"
+        [(ngModel)]="bulkJson"
+        rows="12"
+        dir="ltr"
+        placeholder='[{"code":"Q001","text":"متن سؤال","stageKey":"entry","order":1}]'
+      ></textarea>
+    </div>
+    <div class="ds-picker-foot">
+      <button class="btn-ghost" type="button" (click)="showBulkImport = false">
+        انصراف</button
+      ><button class="btn-primary" type="button" (click)="executeBulkImport()">
+        <mat-icon>upload</mat-icon>وارد کردن
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════ Options Editor ═════ -->
+<div
+  class="ds-picker-overlay"
+  *ngIf="showOptionsDialog"
+  (click)="showOptionsDialog = false"
+>
+  <div
+    class="ds-picker-modal"
+    (click)="$event.stopPropagation()"
+    style="max-width: 680px"
+  >
+    <div class="ds-picker-head">
+      <button
+        class="icon-btn"
+        type="button"
+        (click)="showOptionsDialog = false"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+      <h4>ویرایش گزینه‌ها</h4>
+      <span class="ds-picker-sub">{{
+        editingOptionsItem?.label || editingOptionsItem?.code
+      }}</span>
+    </div>
+    <div class="ds-picker-body">
+      <div class="options-grid-header">
+        <span>#</span><span>متن گزینه</span><span>Value</span><span></span>
+      </div>
+      <div
+        class="options-grid-row"
+        *ngFor="
+          let opt of editingOptionsList;
+          let i = index;
+          trackBy: trackByIndex
+        "
+      >
+        <span class="row-num">{{ i + 1 }}</span>
+        <mat-form-field appearance="outline"
+          ><input
+            matInput
+            [(ngModel)]="opt.label"
+            (blur)="autoGenerateValue(i)"
+            placeholder="متن گزینه"
+        /></mat-form-field>
+        <mat-form-field appearance="outline"
+          ><input
+            matInput
+            [(ngModel)]="opt.value"
+            dir="ltr"
+            placeholder="value"
+        /></mat-form-field>
+        <button
+          mat-icon-button
+          class="icon-btn del"
+          type="button"
+          (click)="removeOption(i)"
+          matTooltip="حذف"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <div class="options-actions-row">
+        <button class="btn-outline" type="button" (click)="addOption()">
+          <mat-icon>add</mat-icon>افزودن گزینه
+        </button>
+        <button class="btn-outline" type="button" (click)="openBulkPaste()">
+          <mat-icon>content_paste</mat-icon>Paste دسته‌ای
+        </button>
+      </div>
+    </div>
+    <div class="ds-picker-foot">
+      <button
+        class="btn-ghost"
+        type="button"
+        (click)="showOptionsDialog = false"
+      >
+        انصراف</button
+      ><button class="btn-primary" type="button" (click)="saveOptions()">
+        <mat-icon>check</mat-icon>ذخیره گزینه‌ها
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════ Bulk Paste ═════ -->
+<div
+  class="ds-picker-overlay"
+  *ngIf="showBulkPaste"
+  (click)="showBulkPaste = false"
+>
+  <div
+    class="ds-picker-modal"
+    (click)="$event.stopPropagation()"
+    style="max-width: 480px"
+  >
+    <div class="ds-picker-head">
+      <button class="icon-btn" type="button" (click)="showBulkPaste = false">
+        <mat-icon>close</mat-icon>
+      </button>
+      <h4>Paste دسته‌ای گزینه‌ها</h4>
+    </div>
+    <div class="ds-picker-body">
+      <div class="info-note" style="margin-top: 0; margin-bottom: 12px">
+        <mat-icon>info</mat-icon>
+        <p>هر گزینه را در یک خط جدید بنویسید.</p>
+      </div>
+      <textarea
+        class="bulk-textarea"
+        [(ngModel)]="bulkPasteText"
+        rows="8"
+        placeholder="گزینه اول&#10;گزینه دوم&#10;گزینه سوم"
+      ></textarea>
+    </div>
+    <div class="ds-picker-foot">
+      <button class="btn-ghost" type="button" (click)="showBulkPaste = false">
+        انصراف</button
+      ><button class="btn-primary" type="button" (click)="applyBulkPaste()">
+        <mat-icon>check</mat-icon>اعمال
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════ Excel / File Import ═════ -->
+<div
+  class="ds-picker-overlay"
+  *ngIf="showExcelImport"
+  (click)="showExcelImport = false"
+>
+  <div
+    class="ds-picker-modal"
+    (click)="$event.stopPropagation()"
+    style="max-width: 580px"
+  >
+    <div class="ds-picker-head">
+      <button class="icon-btn" type="button" (click)="showExcelImport = false">
+        <mat-icon>close</mat-icon>
+      </button>
+      <h4>ایمپورت {{ excelImportLabels[excelImportType].title }} از فایل</h4>
+    </div>
+    <div class="ds-picker-body">
+      <div class="import-step">
+        <div class="import-step-num">۱</div>
+        <div class="import-step-content">
+          <h5>دانلود فایل قالب راهنما</h5>
+          <p>ابتدا فایل قالب Excel را دانلود کنید.</p>
+          <button
+            class="btn-outline"
+            type="button"
+            (click)="downloadExcelTemplate(excelImportType)"
+          >
+            <mat-icon>download</mat-icon>دانلود قالب
+            {{ excelImportLabels[excelImportType].title }}
+          </button>
+        </div>
+      </div>
+      <div class="import-step">
+        <div class="import-step-num">۲</div>
+        <div class="import-step-content">
+          <h5>انتخاب فایل تکمیل‌شده</h5>
+          <p>فایل تکمیل‌شده خود را انتخاب کنید.</p>
+          <div
+            class="file-upload-zone"
+            (click)="fileInput.click()"
+            (dragover)="$event.preventDefault()"
+            (drop)="onFileDrop($event)"
+          >
+            <input
+              type="file"
+              #fileInput
+              accept=".csv,.xlsx,.xls"
+              (change)="onExcelFileSelected($event)"
+              style="display: none"
+            />
+            <div *ngIf="!excelFile" class="file-upload-placeholder">
+              <mat-icon>cloud_upload</mat-icon>
+              <p>فایل را اینجا رها کنید یا کلیک کنید</p>
+              <span>Excel (xlsx / xls) یا CSV</span>
+            </div>
+            <div *ngIf="excelFile" class="file-upload-selected">
+              <mat-icon>description</mat-icon>
+              <div>
+                <p class="file-name">{{ excelFile.name }}</p>
+                <span class="file-size"
+                  >{{ (excelFile.size / 1024).toFixed(1) }} KB</span
+                >
+              </div>
+              <button
+                mat-icon-button
+                type="button"
+                (click)="$event.stopPropagation(); excelFile = null"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ds-picker-foot">
+      <button class="btn-ghost" type="button" (click)="showExcelImport = false">
+        انصراف
+      </button>
+      <button
+        class="btn-primary"
+        type="button"
+        (click)="importExcelFile()"
+        [disabled]="!excelFile || isImporting"
+      >
+        <mat-spinner *ngIf="isImporting" diameter="16"></mat-spinner>
+        <mat-icon *ngIf="!isImporting">upload</mat-icon>
+        {{ isImporting ? "در حال ایمپورت..." : "شروع ایمپورت" }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════ Bulk Demographics JSON ═════ -->
+<div
+  class="ds-picker-overlay"
+  *ngIf="showBulkDemoImport"
+  (click)="showBulkDemoImport = false"
+>
+  <div
+    class="ds-picker-modal"
+    (click)="$event.stopPropagation()"
+    style="max-width: 680px"
+  >
+    <div class="ds-picker-head">
+      <button
+        class="icon-btn"
+        type="button"
+        (click)="showBulkDemoImport = false"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+      <h4>ورود دسته‌ای اطلاعات فردی (JSON)</h4>
+    </div>
+    <div class="ds-picker-body">
+      <div class="info-note" style="margin-top: 0; margin-bottom: 14px">
+        <mat-icon>info</mat-icon>
+        <p>آرایه JSON شامل فیلدهای اطلاعات فردی وارد کنید.</p>
+      </div>
+      <textarea
+        class="bulk-textarea"
+        [(ngModel)]="bulkDemoJson"
+        rows="14"
+        dir="ltr"
+        placeholder='[{"key":"gender","label":"جنسیت","section":"مشخصات فردی","required":true,"order":1,"options":[]}]'
+      ></textarea>
+    </div>
+    <div class="ds-picker-foot">
+      <button
+        class="btn-ghost"
+        type="button"
+        (click)="showBulkDemoImport = false"
+      >
+        انصراف</button
+      ><button
+        class="btn-primary"
+        type="button"
+        (click)="executeBulkDemoImport()"
+      >
+        <mat-icon>upload</mat-icon>وارد کردن
+      </button>
+    </div>
+  </div>
+</div>

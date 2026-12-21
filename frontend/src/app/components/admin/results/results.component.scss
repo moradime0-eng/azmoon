@@ -1,0 +1,1860 @@
+// ══════════════════════════════════════════════════════════
+//  Design Tokens
+// ══════════════════════════════════════════════════════════
+$indigo:     #6366f1;
+$indigo-50:  #eef2ff;
+$indigo-100: #e0e7ff;
+$indigo-600: #4f46e5;
+$indigo-700: #4338ca;
+
+$emerald:     #10b981;
+$emerald-50:  #ecfdf5;
+$emerald-100: #d1fae5;
+$emerald-600: #059669;
+
+$blue:     #3b82f6;
+$blue-50:  #eff6ff;
+$blue-100: #dbeafe;
+
+$amber:     #f59e0b;
+$amber-50:  #fffbeb;
+$amber-100: #fef3c7;
+
+$rose:     #f43f5e;
+$rose-50:  #fff1f2;
+$rose-100: #ffe4e6;
+
+$violet:     #8b5cf6;
+$violet-50:  #f5f3ff;
+$violet-100: #ede9fe;
+
+$cyan:       #06b6d4;
+$cyan-50:    #ecfeff;
+$cyan-100:   #cffafe;
+$cyan-600:   #0891b2;
+$cyan-700:   #0e7490;
+
+$slate-50:  #f8fafc;
+$slate-100: #f1f5f9;
+$slate-200: #e2e8f0;
+$slate-300: #cbd5e1;
+$slate-400: #94a3b8;
+$slate-500: #64748b;
+$slate-600: #475569;
+$slate-700: #334155;
+$slate-800: #1e293b;
+$slate-900: #0f172a;
+
+$radius-sm: 8px;
+$radius-md: 12px;
+$radius-lg: 16px;
+
+$shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+$shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06),
+            0 1px 2px rgba(15, 23, 42, 0.04);
+$shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.07),
+            0 2px 4px -2px rgba(15, 23, 42, 0.04);
+$shadow-lg: 0 10px 25px -5px rgba(15, 23, 42, 0.08),
+            0 8px 10px -6px rgba(15, 23, 42, 0.04);
+
+@mixin smooth($dur: 0.22s) {
+  transition: all $dur cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+// ══════════════════════════════════════════════════════════
+//  Host & Page
+// ══════════════════════════════════════════════════════════
+:host {
+  display: block;
+  min-height: 100vh;
+  background: $slate-50;
+  font-family: 'Vazirmatn', 'Inter', system-ui, sans-serif;
+}
+
+.r-page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px;
+  direction: rtl;
+  box-sizing: border-box;
+
+  * { box-sizing: border-box; }
+
+  @media (max-width: 768px) {
+    padding: 14px;
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Header
+// ══════════════════════════════════════════════════════════
+.r-header {
+  padding: 22px 26px;
+  margin-bottom: 20px;
+  background: white;
+  border-radius: $radius-lg;
+  border: 1px solid $slate-200;
+  box-shadow: $shadow-sm;
+
+  &__content {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: inherit;
+  }
+
+  &__back {
+    width: 40px;
+    height: 40px;
+    border-radius: $radius-sm;
+    background: $slate-100;
+    border: 1px solid $slate-200;
+    color: $slate-600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    @include smooth;
+
+    &:hover {
+      background: $indigo-50;
+      color: $indigo;
+      border-color: $indigo-100;
+      transform: translateX(3px);
+    }
+  }
+
+  &__icon {
+    width: 52px;
+    height: 52px;
+    border-radius: $radius-md;
+    background: linear-gradient(135deg, $indigo, $indigo-600);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 6px 16px rgba($indigo, 0.25);
+  }
+
+  &__text {
+    flex: 1;
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 20px;
+      font-weight: 800;
+      color: $slate-800;
+      letter-spacing: -0.3px;
+      font-family: inherit;
+    }
+
+    p {
+      margin: 0;
+      font-size: 13px;
+      color: $slate-500;
+    }
+  }
+
+  @media (max-width: 640px) {
+    padding: 16px 18px;
+
+    &__icon { width: 44px; height: 44px; }
+    &__text h1 { font-size: 17px; }
+    &__text p  { font-size: 12px; }
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Stats
+// ══════════════════════════════════════════════════════════
+.r-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+
+  &:has(.r-stat--rose),
+  &:has(.r-stat--cyan) {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(2, 1fr);
+
+    &:has(.r-stat--rose),
+    &:has(.r-stat--cyan) {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr 1fr;
+
+    &:has(.r-stat--rose),
+    &:has(.r-stat--cyan) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+}
+
+.r-stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  background: white;
+  border-radius: $radius-lg;
+  border: 1px solid $slate-200;
+  box-shadow: $shadow-xs;
+  @include smooth;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 3px;
+    @include smooth;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: $shadow-md;
+    border-color: $slate-300;
+
+    &::before { width: 4px; }
+  }
+
+  &__icon {
+    width: 46px;
+    height: 46px;
+    border-radius: $radius-md;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  &__value {
+    font-size: 22px;
+    font-weight: 800;
+    color: $slate-800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.5px;
+  }
+
+  &__label {
+    font-size: 12px;
+    color: $slate-500;
+    font-weight: 600;
+  }
+
+  &--blue {
+    .r-stat__icon { background: $blue-50; color: $blue; }
+    &::before { background: $blue; }
+  }
+
+  &--green {
+    .r-stat__icon { background: $emerald-50; color: $emerald-600; }
+    &::before { background: $emerald; }
+  }
+
+  &--purple {
+    .r-stat__icon { background: $violet-50; color: $violet; }
+    &::before { background: $violet; }
+  }
+
+  &--amber {
+    .r-stat__icon { background: $amber-50; color: $amber; }
+    &::before { background: $amber; }
+  }
+
+  &--rose {
+    .r-stat__icon { background: $rose-50; color: $rose; }
+    &::before { background: $rose; }
+  }
+
+  // ── Cyan stat (for uploads) ──────────────────────────
+  &--cyan {
+    .r-stat__icon { background: $cyan-50; color: $cyan-600; }
+    &::before { background: $cyan; }
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Card Base
+// ══════════════════════════════════════════════════════════
+.r-card {
+  background: white;
+  border-radius: $radius-lg;
+  border: 1px solid $slate-200;
+  box-shadow: $shadow-xs;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+// ══════════════════════════════════════════════════════════
+//  Filter Card
+// ══════════════════════════════════════════════════════════
+.r-filter-card {
+  padding: 20px;
+}
+
+.r-filter-divider {
+  height: 1px;
+  background: $slate-100;
+  margin: 16px -20px;
+}
+
+.r-filter-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+
+  &--advanced {
+    align-items: flex-end;
+
+    .r-filter-field {
+      flex: 1;
+      min-width: 150px;
+
+      @media (max-width: 768px) {
+        flex: 1 1 calc(50% - 6px);
+        min-width: 140px;
+      }
+
+      @media (max-width: 480px) {
+        flex: 1 1 100%;
+      }
+    }
+  }
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.r-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &--lg {
+    flex: 0 0 260px;
+
+    @media (max-width: 768px) {
+      flex: 1 1 100%;
+    }
+  }
+
+  &--grow {
+    flex: 1;
+    min-width: 220px;
+
+    @media (max-width: 768px) {
+      flex: 1 1 100%;
+    }
+  }
+}
+
+.r-filter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: $slate-600;
+  white-space: nowrap;
+
+  svg {
+    color: $slate-400;
+    flex-shrink: 0;
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Select
+// ══════════════════════════════════════════════════════════
+.r-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.r-select {
+  width: 100%;
+  height: 42px;
+  padding: 0 36px 0 14px;
+  border: 1.5px solid $slate-200;
+  border-radius: $radius-sm;
+  background: white;
+  font-size: 14px;
+  color: $slate-800;
+  font-family: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  direction: rtl;
+  @include smooth;
+
+  &:hover:not(:focus) { border-color: $slate-300; }
+
+  &:focus {
+    outline: none;
+    border-color: $indigo;
+    box-shadow: 0 0 0 3px rgba($indigo, 0.1);
+  }
+}
+
+.r-select-arrow {
+  position: absolute;
+  left: 12px;
+  color: $slate-400;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+// ══════════════════════════════════════════════════════════
+//  Input
+// ══════════════════════════════════════════════════════════
+.r-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: white;
+  border: 1.5px solid $slate-200;
+  border-radius: $radius-sm;
+  height: 42px;
+  @include smooth;
+
+  &:focus-within {
+    border-color: $indigo;
+    box-shadow: 0 0 0 3px rgba($indigo, 0.1);
+  }
+
+  &:hover:not(:focus-within) { border-color: $slate-300; }
+}
+
+.r-input-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  flex-shrink: 0;
+}
+
+.r-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  padding: 0 14px;
+  height: 100%;
+  font-size: 14px;
+  color: $slate-800;
+  background: transparent;
+  font-family: inherit;
+  direction: rtl;
+
+  &::placeholder { color: $slate-300; }
+
+  &--bare {
+    padding-right: 14px;
+    width: 100%;
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Date Picker Field
+// ══════════════════════════════════════════════════════════
+.r-date-field {
+  width: 100%;
+
+  ::ng-deep {
+    .mat-mdc-form-field-subscript-wrapper {
+      display: none;
+    }
+
+    .mat-mdc-text-field-wrapper {
+      height: 42px !important;
+      padding: 0 12px !important;
+      border-radius: $radius-sm !important;
+      background: white !important;
+    }
+
+    .mat-mdc-form-field-flex {
+      height: 42px !important;
+      align-items: center;
+    }
+
+    .mdc-text-field--outlined {
+      .mdc-notched-outline__leading,
+      .mdc-notched-outline__notch,
+      .mdc-notched-outline__trailing {
+        border-color: $slate-200 !important;
+      }
+
+      &:hover {
+        .mdc-notched-outline__leading,
+        .mdc-notched-outline__notch,
+        .mdc-notched-outline__trailing {
+          border-color: $slate-300 !important;
+        }
+      }
+    }
+
+    .mdc-text-field--focused {
+      .mdc-notched-outline__leading,
+      .mdc-notched-outline__notch,
+      .mdc-notched-outline__trailing {
+        border-color: $indigo !important;
+        border-width: 2px !important;
+      }
+    }
+
+    .mat-mdc-form-field-infix {
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      min-height: auto !important;
+
+      input {
+        font-size: 13px;
+        font-family: inherit;
+        color: $slate-700;
+      }
+    }
+
+    .mat-datepicker-toggle {
+      .mat-mdc-icon-button {
+        width: 32px;
+        height: 32px;
+        padding: 4px;
+
+        svg {
+          width: 18px;
+          height: 18px;
+        }
+      }
+    }
+
+    .mat-datepicker-content {
+      border-radius: $radius-md !important;
+      box-shadow: $shadow-lg !important;
+      border: 1px solid $slate-200 !important;
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Buttons
+// ══════════════════════════════════════════════════════════
+.r-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 20px;
+  border: none;
+  border-radius: $radius-sm;
+  background: linear-gradient(135deg, $emerald, $emerald-600);
+  color: white;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba($emerald, 0.22);
+  @include smooth;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba($emerald, 0.35);
+  }
+
+  &:active:not(:disabled) { transform: translateY(0); }
+
+  &:disabled {
+    background: $slate-200;
+    color: $slate-400;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 640px) {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+.r-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 16px;
+  border: 1.5px solid $slate-200;
+  border-radius: $radius-sm;
+  background: white;
+  color: $slate-600;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+  @include smooth;
+
+  svg {
+    color: $slate-400;
+    flex-shrink: 0;
+    @include smooth;
+  }
+
+  &:hover {
+    background: #fff5f5;
+    border-color: $rose;
+    color: $rose;
+
+    svg {
+      color: $rose;
+      transform: rotate(-45deg);
+    }
+  }
+
+  &:active { transform: scale(0.97); }
+
+  &--center {
+    margin-top: 16px;
+    height: 40px;
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Loading
+// ══════════════════════════════════════════════════════════
+.r-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 80px 20px;
+  background: white;
+  border-radius: $radius-lg;
+  border: 1px solid $slate-200;
+  box-shadow: $shadow-xs;
+  margin-bottom: 20px;
+
+  p {
+    margin: 0;
+    color: $slate-500;
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+.r-spinner {
+  width: 44px;
+  height: 44px;
+  border: 3px solid $indigo-100;
+  border-top-color: $indigo;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Table Card
+// ══════════════════════════════════════════════════════════
+.r-table-card { padding: 0; }
+
+.r-table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 20px;
+  background: white;
+  border-bottom: 1px solid $slate-200;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: $slate-700;
+  }
+
+  &__count {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 12px;
+    background: $indigo-50;
+    color: $indigo-700;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 20px;
+    border: 1px solid $indigo-100;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Page Size Selector
+// ══════════════════════════════════════════════════════════
+.r-page-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &__label {
+    font-size: 12.5px;
+    color: $slate-500;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  &__select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  &__select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    width: auto;
+    min-width: 60px;
+    height: 34px;
+    padding: 0 28px 0 12px;
+    border: 1.5px solid $slate-200;
+    border-radius: $radius-sm;
+    background: white;
+    font-size: 13px;
+    font-weight: 600;
+    color: $slate-700;
+    font-family: inherit;
+    cursor: pointer;
+    direction: rtl;
+    text-align: center;
+    @include smooth;
+
+    &::-ms-expand { display: none; }
+
+    &:hover:not(:focus) {
+      border-color: $slate-300;
+      background: $slate-50;
+    }
+
+    &:focus {
+      outline: none;
+      border-color: $indigo;
+      box-shadow: 0 0 0 3px rgba($indigo, 0.1);
+    }
+  }
+
+  &__arrow {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: $slate-400;
+    pointer-events: none;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 768px) {
+    align-self: stretch;
+    justify-content: space-between;
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Table
+// ══════════════════════════════════════════════════════════
+.r-table-wrap {
+  overflow-x: auto;
+  background: white;
+
+  &::-webkit-scrollbar { height: 6px; }
+  &::-webkit-scrollbar-track { background: $slate-50; }
+  &::-webkit-scrollbar-thumb {
+    background: $slate-300;
+    border-radius: 3px;
+    &:hover { background: $slate-400; }
+  }
+}
+
+.r-table {
+  width: 100%;
+  background: white;
+
+  ::ng-deep {
+    th.mat-mdc-header-cell {
+      background: $slate-50 !important;
+      color: $slate-600 !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      padding: 13px 18px !important;
+      border-bottom: 1px solid $slate-200 !important;
+      white-space: nowrap;
+      text-align: right !important;
+      letter-spacing: 0;
+
+      .mat-sort-header-arrow { color: $indigo !important; }
+    }
+
+    td.mat-mdc-cell {
+      padding: 13px 18px !important;
+      font-size: 13.5px !important;
+      color: $slate-700 !important;
+      border-bottom: 1px solid $slate-100 !important;
+      text-align: right !important;
+    }
+
+    tr.mat-mdc-row {
+      @include smooth;
+
+      &:hover { background: $slate-50 !important; }
+      &:last-child td { border-bottom: none !important; }
+    }
+  }
+}
+
+// Row states
+.r-row {
+  &--graded {
+    ::ng-deep td.mat-mdc-cell:first-child {
+      border-right: 3px solid $emerald !important;
+    }
+  }
+
+  &--pending {
+    ::ng-deep td.mat-mdc-cell:first-child {
+      border-right: 3px solid $amber !important;
+    }
+  }
+
+  &--has-upload {
+    ::ng-deep td.mat-mdc-cell:first-child {
+      border-right: 3px solid $cyan !important;
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Grading Status Badge
+// ══════════════════════════════════════════════════════════
+.r-status-badge {
+  display:        inline-flex;
+  align-items:    center;
+  gap:            6px;
+  padding:        4px 12px;
+  border-radius:  20px;
+  font-size:      12px;
+  font-weight:    600;
+  white-space:    nowrap;
+  line-height:    1.4;
+
+  .r-status-dot {
+    width:        7px;
+    height:       7px;
+    border-radius: 50%;
+    flex-shrink:  0;
+  }
+
+  &.r-status--graded {
+    background: $emerald-50;
+    color:      $emerald-600;
+    border:     1px solid rgba($emerald, .25);
+
+    .r-status-dot { background: $emerald; }
+  }
+
+  &.r-status--pending {
+    background: $amber-50;
+    color: #b45309;
+    border:     1px solid rgba($amber, .3);
+
+    .r-status-dot { background: $amber; }
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Table Cell Components
+// ══════════════════════════════════════════════════════════
+.r-user-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.r-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, $indigo, $violet);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+  text-transform: uppercase;
+  box-shadow: 0 2px 4px rgba($indigo, 0.2);
+}
+
+.r-user-name {
+  font-weight: 600;
+  color: $slate-800;
+  font-size: 13.5px;
+}
+
+.r-mono {
+  font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+  font-size: 12.5px;
+  color: $slate-600;
+  direction: ltr;
+  display: inline-block;
+  background: $slate-50;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid $slate-100;
+  font-variant-numeric: tabular-nums;
+}
+
+.r-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    font-size: 15px;
+    font-weight: 800;
+    color: $slate-800;
+  }
+
+  &__sep {
+    color: $slate-400;
+    font-size: 12px;
+  }
+
+  &__total {
+    color: $slate-500;
+    font-weight: 600;
+    font-size: 13px;
+  }
+}
+
+.r-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: $slate-600;
+  font-variant-numeric: tabular-nums;
+  font-size: 13.5px;
+
+  svg {
+    color: $slate-400;
+    flex-shrink: 0;
+  }
+}
+
+.r-date {
+  color: $slate-600;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.r-action-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: $radius-sm;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6px;
+  @include smooth;
+
+  &--view {
+    background: $indigo-50;
+    color: $indigo;
+
+    &:hover {
+      background: $indigo;
+      color: white;
+      transform: scale(1.06);
+      box-shadow: 0 4px 10px rgba($indigo, 0.3);
+    }
+  }
+
+  &--resume {
+    background: $emerald-50;
+    color: $emerald-600;
+
+    &:hover {
+      background: $emerald;
+      color: white;
+      transform: scale(1.06);
+      box-shadow: 0 4px 10px rgba($emerald, 0.3);
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Pagination
+// ══════════════════════════════════════════════════════════
+.r-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: linear-gradient(180deg, $slate-50, white);
+  border-top: 1px solid $slate-200;
+  gap: 16px;
+  flex-wrap: wrap;
+
+  @media (max-width: 900px) {
+    justify-content: center;
+  }
+
+  @media (max-width: 600px) {
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+    gap: 14px;
+  }
+
+  &__info {
+    font-size: 13px;
+    color: $slate-500;
+    white-space: nowrap;
+    font-weight: 500;
+
+    strong {
+      color: $slate-800;
+      font-weight: 700;
+    }
+
+    @media (max-width: 600px) {
+      order: 3;
+      font-size: 12.5px;
+    }
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: white;
+    border: 1px solid $slate-200;
+    border-radius: $radius-md;
+    padding: 4px;
+    box-shadow: $shadow-xs;
+
+    @media (max-width: 600px) {
+      order: 1;
+    }
+  }
+
+  &__jump {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+
+    @media (max-width: 600px) {
+      order: 2;
+    }
+
+    @media (max-width: 400px) {
+      display: none;
+    }
+  }
+}
+
+.r-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: $slate-600;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+  @include smooth(0.15s);
+  font-variant-numeric: tabular-nums;
+
+  &--nav {
+    width: 34px;
+    height: 34px;
+
+    svg {
+      flex-shrink: 0;
+      @include smooth(0.15s);
+    }
+  }
+
+  &--number {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 8px;
+    font-size: 13.5px;
+  }
+
+  &:not(:disabled):not(.r-page-btn--active):hover {
+    background: $indigo-50;
+    color: $indigo;
+
+    svg { transform: scale(1.1); }
+  }
+
+  &:not(:disabled):active { transform: scale(0.93); }
+
+  &--active {
+    background: linear-gradient(135deg, $indigo, $indigo-600) !important;
+    color: white !important;
+    box-shadow: 0 2px 8px rgba($indigo, 0.35);
+    cursor: default;
+    pointer-events: none;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  @media (max-width: 480px) {
+    &--nav { width: 30px; height: 30px; }
+    &--number { min-width: 30px; height: 30px; font-size: 12.5px; padding: 0 6px; }
+  }
+}
+
+.r-page-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 34px;
+  color: $slate-400;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  user-select: none;
+}
+
+.r-page-jump-wrap {
+  position: relative;
+}
+
+.r-page-jump-input {
+  width: 54px;
+  height: 34px;
+  border: 1.5px solid $slate-200;
+  border-radius: 8px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-family: inherit;
+  font-weight: 600;
+  color: $slate-800;
+  text-align: center;
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+  background: white;
+  @include smooth;
+
+  &[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+  }
+
+  &:hover:not(:focus) { border-color: $slate-300; }
+
+  &:focus {
+    outline: none;
+    border-color: $indigo;
+    box-shadow: 0 0 0 3px rgba($indigo, 0.1);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Empty State
+// ══════════════════════════════════════════════════════════
+.r-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 70px 24px;
+  background: white;
+  border-radius: $radius-lg;
+  border: 1px solid $slate-200;
+  box-shadow: $shadow-xs;
+  text-align: center;
+
+  &__illustration {
+    margin-bottom: 8px;
+    animation: floatY 3.5s ease-in-out infinite;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: $slate-700;
+  }
+
+  p {
+    margin: 0;
+    font-size: 13.5px;
+    color: $slate-500;
+    max-width: 360px;
+    line-height: 1.65;
+  }
+}
+
+@keyframes floatY {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-8px); }
+}
+
+// ══════════════════════════════════════════════════════════
+//  Score Cell
+// ══════════════════════════════════════════════════════════
+
+.r-score-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 80px;
+}
+
+.r-score-bar {
+  width: 100%;
+  height: 4px;
+  background: $slate-200;
+  border-radius: 99px;
+  overflow: hidden;
+
+  .r-score-bar__fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width .4s ease;
+  }
+}
+
+.score-excellent {
+  .r-score strong { color: #16a34a; }
+  .r-score-bar__fill { background: linear-gradient(90deg, #22c55e, #16a34a); }
+}
+
+.score-good {
+  .r-score strong { color: #d97706; }
+  .r-score-bar__fill { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+}
+
+.score-average {
+  .r-score strong { color: #ea580c; }
+  .r-score-bar__fill { background: linear-gradient(90deg, #fb923c, #ea580c); }
+}
+
+.score-weak {
+  .r-score strong { color: #dc2626; }
+  .r-score-bar__fill { background: linear-gradient(90deg, #f87171, #dc2626); }
+}
+
+@keyframes clockSpin {
+  to { transform: rotate(360deg); }
+}
+
+.r-score-hidden {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: $amber-50;
+  border: 1px solid #fde68a;
+  border-radius: 20px;
+  white-space: nowrap;
+
+  &__icon {
+    display: flex;
+    align-items: center;
+    color: #d97706;
+    flex-shrink: 0;
+
+    svg {
+      animation: clockSpin 2.5s linear infinite;
+    }
+  }
+
+  &__text {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #92400e;
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  UPLOAD COLUMN — Integrated Design
+// ══════════════════════════════════════════════════════════
+
+// ── Column header ──────────────────────────────────────
+.r-upload-col-header {
+  display:     flex;
+  align-items: center;
+  gap:         6px;
+  white-space: nowrap;
+
+  svg { color: $slate-400; }
+}
+
+// ── Upload cell container ──────────────────────────────
+.r-upload-cell {
+  display:        flex;
+  flex-direction: column;
+  gap:            6px;
+  padding:        2px 0;
+  min-width:      0;
+
+  &--empty {
+    flex-direction: row;
+    align-items:    center;
+    gap:            6px;
+
+    svg { flex-shrink: 0; }
+  }
+}
+
+.r-upload-cell__none {
+  font-size:   12px;
+  color:       $slate-300;
+  font-weight: 500;
+}
+
+// ── Upload count badge (matches status badge pattern) ──
+.r-upload-badge {
+  display:       inline-flex;
+  align-items:   center;
+  gap:           6px;
+  padding:       4px 12px;
+  border-radius: 20px;
+  background:    $cyan-50;
+  color:         $cyan-700;
+  border:        1px solid rgba($cyan, 0.25);
+  font-size:     12px;
+  font-weight:   600;
+  white-space:   nowrap;
+  line-height:   1.4;
+  align-self:    flex-start;
+
+  &__dot {
+    width:         7px;
+    height:        7px;
+    border-radius: 50%;
+    background:    $cyan;
+    flex-shrink:   0;
+  }
+
+  &__icon {
+    display:     flex;
+    align-items: center;
+    flex-shrink: 0;
+
+    svg {
+      width:  13px;
+      height: 13px;
+      stroke: $cyan-600;
+    }
+  }
+
+  &__count {
+    font-size:   12px;
+    font-weight: 600;
+    color:       $cyan-700;
+  }
+}
+
+// ── File list ──────────────────────────────────────────
+.r-upload-file-list {
+  display:        flex;
+  flex-direction: column;
+  gap:            4px;
+  max-width:      240px;
+}
+
+.r-upload-file-item {
+  display:       flex;
+  align-items:   center;
+  gap:           8px;
+  padding:       6px 10px;
+  border-radius: $radius-sm;
+  background:    $slate-50;
+  border:        1px solid $slate-100;
+  @include smooth(0.15s);
+
+  &:hover {
+    background:   $indigo-50;
+    border-color: $indigo-100;
+  }
+}
+
+// ── File icon (matches r-action-btn style) ─────────────
+.r-upload-file-icon {
+  width:           30px;
+  height:          30px;
+  border-radius:   $radius-sm;
+  background:      $indigo-50;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  flex-shrink:     0;
+
+  mat-icon {
+    font-size: 16px;
+    width:     16px;
+    height:    16px;
+    color:     $indigo;
+  }
+}
+
+// ── File info ──────────────────────────────────────────
+.r-upload-file-info {
+  flex:           1;
+  min-width:      0;
+  display:        flex;
+  flex-direction: column;
+  gap:            2px;
+}
+
+.r-upload-file-name {
+  font-size:     12px;
+  font-weight:   600;
+  color:         $slate-700;
+  white-space:   nowrap;
+  overflow:      hidden;
+  text-overflow: ellipsis;
+  max-width:     130px;
+  display:       block;
+  line-height:   1.3;
+}
+
+.r-upload-file-size {
+  font-size:           10.5px;
+  color:               $slate-400;
+  font-weight:         500;
+  font-variant-numeric: tabular-nums;
+}
+
+// ── Download button (matches r-action-btn pattern) ────
+.r-upload-download-btn {
+  width:           30px;
+  height:          30px;
+  border:          none;
+  border-radius:   $radius-sm;
+  background:      $cyan-50;
+  color:           $cyan-600;
+  cursor:          pointer;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  flex-shrink:     0;
+  @include smooth;
+
+  svg {
+    flex-shrink: 0;
+    stroke:      currentColor;
+  }
+
+  &:hover:not(:disabled) {
+    background: $cyan;
+    color:      white;
+    transform:  scale(1.06);
+    box-shadow: 0 4px 10px rgba($cyan, 0.3);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor:  not-allowed;
+  }
+}
+
+// ── Row upload accent ──────────────────────────────────
+// Only apply cyan accent if not already graded/pending
+.r-row--has-upload:not(.r-row--graded):not(.r-row--pending) {
+  ::ng-deep td.mat-mdc-cell:first-child {
+    border-right: 3px solid $cyan !important;
+  }
+}
+// ══════════════════════════════════════════════════════════
+//  UPLOAD BADGE BUTTON (in table cell)
+// ══════════════════════════════════════════════════════════
+
+.r-upload-cell--empty {
+  color: $slate-300;
+  font-size: 13px;
+}
+
+.r-upload-badge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 20px;
+  background: $cyan-50;
+  color: $cyan-700;
+  border: 1px solid rgba($cyan, 0.25);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  @include smooth;
+
+  .r-upload-badge__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: $cyan;
+    flex-shrink: 0;
+  }
+
+  svg {
+    color: $cyan-600;
+    flex-shrink: 0;
+    @include smooth;
+  }
+
+  &:hover {
+    background: $cyan-100;
+    border-color: $cyan;
+    box-shadow: 0 2px 8px rgba($cyan, 0.2);
+
+    svg {
+      transform: translateX(-2px);
+    }
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  UPLOAD FILES DIALOG
+// ══════════════════════════════════════════════════════════
+
+.r-upload-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba($slate-900, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fadeInOverlay 0.2s ease-out;
+}
+
+@keyframes fadeInOverlay {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.r-upload-dialog {
+  position: relative;
+  background: white;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-lg, 0 0 0 1px rgba($slate-200, 0.5);
+  width: 100%;
+  max-width: 520px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: scaleInDialog 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  @media (max-width: 560px) {
+    max-width: 100%;
+    margin: 0 8px;
+  }
+}
+
+@keyframes scaleInDialog {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+// ── Dialog header ──────────────────────────────────────
+.r-upload-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid $slate-100;
+  background: $slate-50;
+  flex-shrink: 0;
+}
+
+.r-upload-dialog__title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: $slate-800;
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: $slate-500;
+  }
+}
+
+.r-upload-dialog__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: $radius-md;
+  background: linear-gradient(135deg, $cyan, $cyan-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba($cyan, 0.3);
+}
+
+.r-upload-dialog__close {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: $radius-sm;
+  background: transparent;
+  color: $slate-400;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  @include smooth;
+
+  &:hover {
+    background: $slate-100;
+    color: $slate-700;
+  }
+}
+
+// ── Dialog body ─────────────────────────────────────────
+.r-upload-dialog__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  &::-webkit-scrollbar { width: 5px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb {
+    background: $slate-200;
+    border-radius: 10px;
+    &:hover { background: $slate-300; }
+  }
+}
+
+// ── File item ───────────────────────────────────────────
+.r-upload-dialog__file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: $radius-md;
+  background: $slate-50;
+  border: 1px solid $slate-100;
+  @include smooth(0.15s);
+
+  &:hover {
+    background: $indigo-50;
+    border-color: $indigo-100;
+    box-shadow: $shadow-xs;
+  }
+}
+
+.r-upload-dialog__file-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: $radius-sm;
+  background: white;
+  border: 1px solid $slate-200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: $indigo;
+  }
+}
+
+.r-upload-dialog__file-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.r-upload-dialog__file-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: $slate-700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+  line-height: 1.3;
+}
+
+.r-upload-dialog__file-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: $slate-400;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.r-upload-dialog__file-sep {
+  color: $slate-300;
+}
+
+// ── Download button ──────────────────────────────────────
+.r-upload-dialog__download {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: $radius-sm;
+  background: $cyan-50;
+  color: $cyan-600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  @include smooth;
+
+  &:hover:not(:disabled) {
+    background: $cyan;
+    color: white;
+    transform: scale(1.06);
+    box-shadow: 0 4px 12px rgba($cyan, 0.3);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+// ── Dialog footer ────────────────────────────────────────
+.r-upload-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 24px;
+  border-top: 1px solid $slate-100;
+  background: $slate-50;
+  flex-shrink: 0;
+}
+
+.r-upload-dialog__close-btn {
+  padding: 9px 24px;
+  border: 1.5px solid $slate-200;
+  border-radius: $radius-sm;
+  background: white;
+  color: $slate-600;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  @include smooth;
+
+  &:hover {
+    background: $slate-100;
+    border-color: $slate-300;
+    color: $slate-800;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+
+.r-upload-col-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  svg { color: $slate-400; }
+}

@@ -1,0 +1,541 @@
+<div
+  class="admin-layout"
+  [class.sidebar-collapsed]="sidebarCollapsed"
+  [class.is-mobile]="isMobile"
+  dir="rtl"
+>
+  <!-- Overlay — mobile only -->
+  <div
+    class="sidebar-overlay"
+    [class.visible]="isMobile && !sidebarCollapsed"
+    (click)="closeOverlay()"
+  ></div>
+
+  <!-- ══════════════════════════════ -->
+  <!-- Sidebar                       -->
+  <!-- ══════════════════════════════ -->
+  <aside class="sidebar" [class.mobile-open]="isMobile && !sidebarCollapsed">
+
+    <!-- Header -->
+    <div class="sidebar-header">
+      <div class="logo-container">
+        <div class="logo-icon">
+          <mat-icon>school</mat-icon>
+        </div>
+        <span class="logo-text" *ngIf="showLabels">سامانه آزمون</span>
+      </div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="sidebar-nav">
+      <ng-container *ngFor="let node of navGroups">
+
+        <!-- Simple link -->
+        <a
+          *ngIf="node.type === 'link'; else groupTpl"
+          class="nav-item"
+          [class.active]="activePath === node.path"
+          (click)="navigateTo(node.path!)"
+          [matTooltip]="getTooltip(node.label)"
+          matTooltipPosition="left"
+        >
+          <mat-icon>{{ node.icon }}</mat-icon>
+          <span class="nav-label" *ngIf="showLabels">{{ node.label }}</span>
+          <div class="active-indicator" *ngIf="activePath === node.path"></div>
+        </a>
+
+        <!-- Group -->
+        <ng-template #groupTpl>
+          <div
+            class="nav-group"
+            [class.expanded]="isGroupExpanded(node)"
+          >
+            <!-- Group header -->
+            <div
+              class="nav-item nav-group-header"
+              (click)="toggleGroup(node)"
+              [matTooltip]="getTooltip(node.label)"
+              matTooltipPosition="left"
+            >
+              <mat-icon>{{ node.icon }}</mat-icon>
+              <span class="nav-label" *ngIf="showLabels">{{ node.label }}</span>
+              <mat-icon
+                class="nav-group-arrow"
+                *ngIf="showLabels"
+              >expand_more</mat-icon>
+            </div>
+
+            <div
+              class="nav-group-children"
+              [class.open]="isGroupExpanded(node)"
+            >
+              <div class="nav-group-children-inner">
+                <a
+                  *ngFor="let child of node.children"
+                  class="nav-item nav-child"
+                  [class.active]="activePath === child.path"
+                  (click)="navigateTo(child.path!)"
+                  [matTooltip]="getTooltip(child.label)"
+                  matTooltipPosition="left"
+                >
+                  <mat-icon>{{ child.icon }}</mat-icon>
+                  <span class="nav-label" *ngIf="showLabels">{{ child.label }}</span>
+                  <div
+                    class="active-indicator"
+                    *ngIf="activePath === child.path"
+                  ></div>
+                </a>
+              </div>
+            </div>
+          </div>
+        </ng-template>
+
+      </ng-container>
+    </nav>
+
+    <!-- Footer -->
+    <div class="sidebar-footer">
+      <a
+        class="nav-item logout-item"
+        (click)="logout()"
+        [matTooltip]="getTooltip('خروج')"
+        matTooltipPosition="left"
+      >
+        <mat-icon>logout</mat-icon>
+        <span class="nav-label" *ngIf="showLabels">خروج از حساب</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- ══════════════════════════════ -->
+  <!-- Main Content                  -->
+  <!-- ══════════════════════════════ -->
+  <main class="main-content" (click)="onMainContentClick()">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-right">
+        <button
+          class="toggle-btn"
+          (click)="toggleSidebar(); $event.stopPropagation()"
+        >
+          <mat-icon>{{ sidebarCollapsed ? 'menu_open' : 'menu' }}</mat-icon>
+        </button>
+        <div class="breadcrumb">
+          <mat-icon>home</mat-icon>
+          <span>داشبورد</span>
+        </div>
+      </div>
+      <div class="topbar-left">
+        <div class="datetime-display">
+          <span class="time">{{ currentTime }}</span>
+          <span class="date">{{ currentDate }}</span>
+        </div>
+        <div
+          class="user-avatar"
+          (click)="logout(); $event.stopPropagation()"
+          matTooltip="خروج از حساب"
+        >
+          <mat-icon>person</mat-icon>
+        </div>
+      </div>
+    </header>
+
+    <!-- Dashboard Content -->
+    <div class="dashboard-content">
+
+      <!-- Welcome Banner -->
+      <section class="welcome-banner" @fadeInUp>
+        <div class="welcome-text">
+          <h1>خوش آمدید 👋</h1>
+          <p>وضعیت کلی سامانه آزمون آنلاین را مشاهده و مدیریت کنید</p>
+        </div>
+        <div class="welcome-illustration">
+          <div class="circle-decoration circle-1"></div>
+          <div class="circle-decoration circle-2"></div>
+          <div class="circle-decoration circle-3"></div>
+          <mat-icon class="welcome-icon">analytics</mat-icon>
+        </div>
+      </section>
+
+      <!-- Stats Cards -->
+      <section class="stats-section" @staggerIn>
+        <ng-container *ngIf="isStatsLoading">
+          <div class="stat-card skeleton-card" *ngFor="let i of [1,2,3,4]">
+            <div class="skeleton-header">
+              <div class="skeleton-circle"></div>
+              <div class="skeleton-badge"></div>
+            </div>
+            <div class="skeleton-body">
+              <div class="skeleton-line skeleton-line-lg"></div>
+              <div class="skeleton-line skeleton-line-sm"></div>
+            </div>
+            <div class="skeleton-progress"></div>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="!isStatsLoading">
+          <div class="stat-card gradient-purple" @scaleIn>
+            <div class="stat-card-header">
+              <div class="stat-icon-wrapper"><mat-icon>quiz</mat-icon></div>
+            </div>
+            <div class="stat-card-body">
+              <h2>{{ stats.totalTests | number }}</h2>
+              <p>کل آزمون‌ها</p>
+            </div>
+            <div class="stat-card-progress">
+              <div class="progress-bar">
+                <div class="progress-fill"
+                  [style.width.%]="stats.totalTests > 0 ? 70 : 0"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-card gradient-blue" @scaleIn>
+            <div class="stat-card-header">
+              <div class="stat-icon-wrapper"><mat-icon>group</mat-icon></div>
+            </div>
+            <div class="stat-card-body">
+              <h2>{{ stats.totalParticipants | number }}</h2>
+              <p>نفرات حاضر در آزمون</p>
+            </div>
+            <div class="stat-card-progress">
+              <div class="progress-bar">
+                <div class="progress-fill"
+                  [style.width.%]="stats.totalParticipants > 0 ? 65 : 0"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-card gradient-green" @scaleIn>
+            <div class="stat-card-header">
+              <div class="stat-icon-wrapper"><mat-icon>task_alt</mat-icon></div>
+            </div>
+            <div class="stat-card-body">
+              <h2>{{ stats.completedTests | number }}</h2>
+              <p>پایان یافته</p>
+            </div>
+            <div class="stat-card-progress">
+              <div class="progress-bar">
+                <div class="progress-fill"
+                  [style.width.%]="stats.completedTests > 0 ? 55 : 0"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-card gradient-orange" @scaleIn>
+            <div class="stat-card-header">
+              <div class="stat-icon-wrapper"><mat-icon>play_circle</mat-icon></div>
+              <div class="stat-trend trend-up">
+                <mat-icon>radio_button_checked</mat-icon>
+                <span>اکنون</span>
+              </div>
+            </div>
+            <div class="stat-card-body">
+              <h2>{{ stats.activeTests | number }}</h2>
+              <p>آزمون‌های فعال</p>
+            </div>
+            <div class="stat-card-progress">
+              <div class="progress-bar">
+                <div class="progress-fill"
+                  [style.width.%]="stats.totalTests > 0
+                    ? (stats.activeTests / stats.totalTests) * 100 : 0">
+                </div>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </section>
+
+      <!-- Score Distribution -->
+      <section
+        class="distribution-section"
+        @fadeInUp
+        *ngIf="!isStatsLoading && stats.scoreDistribution.length > 0"
+      >
+        <div class="section-header">
+          <h2><mat-icon>bar_chart</mat-icon> توزیع نمرات</h2>
+        </div>
+        <div class="distribution-grid">
+          <div class="distribution-bar" *ngFor="let bucket of stats.scoreDistribution">
+            <div class="bar-label">{{ getDistributionLabel(bucket._id) }}</div>
+            <div class="bar-track">
+              <div class="bar-fill"
+                [style.width.%]="stats.completedTests > 0
+                  ? (bucket.count / stats.completedTests) * 100 : 0"></div>
+            </div>
+            <div class="bar-count">{{ bucket.count }} نفر</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Middle Section -->
+      <section class="middle-section">
+        <div class="quick-actions-card" @slideInRight>
+          <div class="section-header">
+            <h2><mat-icon>bolt</mat-icon> دسترسی سریع</h2>
+          </div>
+          <div class="actions-grid">
+            <button class="action-card" (click)="navigateTo('tests/new')">
+              <div class="action-icon gradient-purple"><mat-icon>add_circle</mat-icon></div>
+              <span class="action-label">آزمون جدید</span>
+              <span class="action-desc">ایجاد آزمون</span>
+            </button>
+            <button class="action-card" (click)="navigateTo('testbanks/new')">
+              <div class="action-icon gradient-blue"><mat-icon>create_new_folder</mat-icon></div>
+              <span class="action-label">ایجاد بانک سوال</span>
+              <span class="action-desc">بانک جدید</span>
+            </button>
+            <button class="action-card" (click)="navigateTo('surveys/new')">
+              <div class="action-icon gradient-green"><mat-icon>post_add</mat-icon></div>
+              <span class="action-label">پرسشنامه جدید</span>
+              <span class="action-desc">ایجاد پرسشنامه</span>
+            </button>
+            <button class="action-card" (click)="navigateTo('results')">
+              <div class="action-icon gradient-orange"><mat-icon>leaderboard</mat-icon></div>
+              <span class="action-label">نتایج</span>
+              <span class="action-desc">گزارش‌ آزمون ها</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overview-card" @slideInRight>
+          <div class="section-header">
+            <h2><mat-icon>donut_large</mat-icon> نمای کلی</h2>
+          </div>
+          <div class="overview-content">
+            <div class="circular-progress">
+              <svg viewBox="0 0 120 120">
+                <defs>
+                  <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%"   style="stop-color:#8b5cf6" />
+                    <stop offset="100%" style="stop-color:#6d28d9" />
+                  </linearGradient>
+                </defs>
+                <circle class="progress-bg"   cx="60" cy="60" r="50" />
+                <circle class="progress-ring" cx="60" cy="60" r="50"
+                  [style.strokeDasharray]="314"
+                  [style.strokeDashoffset]="314 - (314 * getCompletionRate()) / 100" />
+              </svg>
+              <div class="progress-center">
+                <span class="progress-value">{{ getCompletionRate() }}%</span>
+                <span class="progress-label">تکمیل</span>
+              </div>
+            </div>
+
+            <div class="overview-stats">
+              <div class="overview-stat-item">
+                <div class="dot dot-active"></div>
+                <span class="stat-label-text">فعال</span>
+                <span class="stat-value-text">{{ stats.activeTests }}</span>
+              </div>
+              <div class="overview-stat-item">
+                <div class="dot dot-completed"></div>
+                <span class="stat-label-text">تکمیل شده</span>
+                <span class="stat-value-text">{{ stats.completedTests }}</span>
+              </div>
+              <div class="overview-stat-item">
+                <div class="dot dot-total"></div>
+                <span class="stat-label-text">مجموع</span>
+                <span class="stat-value-text">{{ stats.totalTests }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recent Tests -->
+      <section class="recent-section" @fadeInUp>
+        <div class="section-header">
+          <h2><mat-icon>history</mat-icon> آخرین آزمون‌ها</h2>
+          <div class="section-header-actions">
+            <span class="total-badge" *ngIf="recentTestsPagination">
+              <mat-icon>list_alt</mat-icon>
+              {{ recentTestsPagination.total }} آزمون
+            </span>
+            <button class="view-all-btn" (click)="navigateTo('tests')">
+              مشاهده همه <mat-icon>arrow_back</mat-icon>
+            </button>
+          </div>
+        </div>
+
+        <!-- Skeleton -->
+        <ng-container *ngIf="isLoading">
+          <div class="table-skeleton">
+            <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+              <div class="skeleton-cell skeleton-cell-lg"></div>
+              <div class="skeleton-cell skeleton-cell-sm"></div>
+              <div class="skeleton-cell skeleton-cell-sm"></div>
+              <div class="skeleton-cell skeleton-cell-sm"></div>
+              <div class="skeleton-cell skeleton-cell-md"></div>
+              <div class="skeleton-cell skeleton-cell-md"></div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- Loaded -->
+        <ng-container *ngIf="!isLoading">
+          <div
+            class="tests-table-wrapper"
+            *ngIf="recentTests.length > 0; else emptyTests"
+          >
+            <table class="tests-table">
+              <thead>
+                <tr>
+                  <th>عنوان آزمون</th>
+                  <th>سوالات</th>
+                  <th>شرکت‌کنندگان</th>
+                  <th>مدت زمان</th>
+                  <th>وضعیت</th>
+                  <th>عملیات</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  *ngFor="let test of recentTests; let i = index; trackBy: trackByTestId"
+                  class="test-row clickable-row"
+                  [style.animationDelay]="i * 80 + 'ms'"
+                  (click)="navigateToTestDetails(test._id)"
+                >
+                  <td>
+                    <div class="test-title-cell">
+                      <div class="test-avatar" [ngClass]="'avatar-' + (i % 4)">
+                        <mat-icon>description</mat-icon>
+                      </div>
+                      <div class="test-title-info">
+                        <span class="test-name">{{ test.title }}</span>
+                        <span class="test-desc">
+                          {{ (test.description || '') | slice:0:45 }}{{ (test.description?.length ?? 0) > 45 ? '...' : '' }}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge badge-info">
+                      <mat-icon>quiz</mat-icon>
+                      {{ test.questionCount ?? test.questions?.length ?? 0 }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="participants-cell">
+                      <mat-icon>people_outline</mat-icon>
+                      <span>{{ test.participantCount ?? test.participants?.length ?? 0 }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="duration-cell">
+                      <mat-icon>schedule</mat-icon>
+                      <span>{{ test.duration }} دقیقه</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="status-badge" [ngClass]="getTestStatus(test).class">
+                      <span class="status-dot"></span>
+                      {{ getTestStatus(test).label }}
+                    </span>
+                  </td>
+                  <td (click)="$event.stopPropagation()">
+                    <div class="action-buttons-cell">
+                      <button class="icon-btn detail-btn"
+                        (click)="navigateToTestDetails(test._id)"
+                        matTooltip="جزئیات آزمون">
+                        <mat-icon>visibility</mat-icon>
+                      </button>
+                      <button class="icon-btn edit-btn"
+                        (click)="navigateTo('tests/edit/' + test._id)"
+                        matTooltip="ویرایش">
+                        <mat-icon>edit</mat-icon>
+                      </button>
+                      <button class="icon-btn view-btn"
+                        (click)="navigateToResults(test._id)"
+                        matTooltip="نتایج">
+                        <mat-icon>bar_chart</mat-icon>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Footer -->
+            <div class="table-footer" *ngIf="recentTestsPagination">
+              <div class="footer-info">
+                <span class="showing-info">
+                  نمایش <strong>{{ recentTests.length }}</strong>
+                  از <strong>{{ recentTestsPagination.total }}</strong> آزمون
+                </span>
+              </div>
+
+              <div class="pagination-controls"
+                *ngIf="recentTestsPagination.totalPages > 1">
+                <button class="page-btn page-btn-nav"
+                  [disabled]="!recentTestsPagination.hasPrevPage"
+                  (click)="goToPage(1)" matTooltip="صفحه اول">
+                  <mat-icon>last_page</mat-icon>
+                </button>
+                <button class="page-btn page-btn-nav"
+                  [disabled]="!recentTestsPagination.hasPrevPage"
+                  (click)="goToPage(recentTestsPagination.page - 1)"
+                  matTooltip="صفحه قبل">
+                  <mat-icon>chevron_right</mat-icon>
+                </button>
+
+                <ng-container *ngFor="let page of getPageNumbers()">
+                  <span class="page-ellipsis" *ngIf="page === -1">…</span>
+                  <button class="page-btn page-btn-number"
+                    *ngIf="page !== -1"
+                    [class.active]="page === recentTestsPagination.page"
+                    (click)="goToPage(page)">
+                    {{ page }}
+                  </button>
+                </ng-container>
+
+                <button class="page-btn page-btn-nav"
+                  [disabled]="!recentTestsPagination.hasNextPage"
+                  (click)="goToPage(recentTestsPagination.page + 1)"
+                  matTooltip="صفحه بعد">
+                  <mat-icon>chevron_left</mat-icon>
+                </button>
+                <button class="page-btn page-btn-nav"
+                  [disabled]="!recentTestsPagination.hasNextPage"
+                  (click)="goToPage(recentTestsPagination.totalPages)"
+                  matTooltip="صفحه آخر">
+                  <mat-icon>first_page</mat-icon>
+                </button>
+              </div>
+
+              <div class="footer-per-page">
+                <span class="per-page-label">تعداد:</span>
+                <div class="per-page-select-wrapper">
+                  <select class="per-page-select" #perPage
+                    [value]="currentLimit"
+                    (change)="onLimitChange(+perPage.value)">
+                    <option *ngFor="let opt of limitOptions" [value]="opt">
+                      {{ opt }}
+                    </option>
+                  </select>
+                  <mat-icon class="select-arrow">expand_more</mat-icon>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <ng-template #emptyTests>
+            <div class="empty-state">
+              <div class="empty-icon-bg">
+                <mat-icon>inbox</mat-icon>
+              </div>
+              <h3>هنوز آزمونی ثبت نشده است</h3>
+              <p>برای شروع، اولین آزمون خود را بسازید</p>
+              <button class="primary-btn" (click)="navigateTo('tests/new')">
+                <mat-icon>add</mat-icon>
+                ایجاد آزمون
+              </button>
+            </div>
+          </ng-template>
+        </ng-container>
+      </section>
+
+    </div>
+  </main>
+</div>

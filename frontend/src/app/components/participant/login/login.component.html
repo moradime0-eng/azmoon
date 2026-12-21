@@ -1,0 +1,129 @@
+<div class="auth-page">
+  <!-- Animated background -->
+  <div class="bg-decoration">
+    <div class="bg-circle bg-circle-1"></div>
+    <div class="bg-circle bg-circle-2"></div>
+    <div class="bg-circle bg-circle-3"></div>
+    <div class="bg-grid"></div>
+  </div>
+
+  <div class="auth-card-wrapper">
+    <mat-card class="auth-card">
+
+      <!-- Header -->
+      <div class="auth-header">
+        <div class="logo-container">
+          <div class="logo">
+            <mat-icon>school</mat-icon>
+          </div>
+          <div class="logo-ring"></div>
+        </div>
+        <h1>سامانه آزمون آنلاین میهن رایان</h1>
+        <p class="subtitle">ورود شرکت‌کنندگان</p>
+      </div>
+
+      <!-- Info banner -->
+      <div class="info-banner">
+        <mat-icon>info_outline</mat-icon>
+        <span>برای ورود به شماره تلفن و کد ملی یا کد پرسنلی نیاز دارید</span>
+      </div>
+
+      <!-- Form -->
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit(phoneInput.value, codeInput.value)" class="auth-form">
+
+        <!-- شماره تلفن -->
+        <div class="field-wrapper">
+          <mat-form-field appearance="outline" class="full-width custom-field">
+            <mat-label>شماره تلفن همراه</mat-label>
+            <input
+              #phoneInput
+              matInput
+              formControlName="phoneNumber"
+              name="phoneNumber"
+              placeholder="09123456789"
+              maxlength="11"
+              dir="ltr"
+              inputmode="numeric"
+              autocomplete="tel">
+            <mat-icon matPrefix class="field-icon">smartphone</mat-icon>
+            <mat-hint>شماره همراه ۱۱ رقمی با پیش‌شماره ۰۹</mat-hint>
+            <mat-error *ngIf="loginForm.get('phoneNumber')?.hasError('required')">
+              شماره تلفن الزامی است
+            </mat-error>
+            <mat-error *ngIf="loginForm.get('phoneNumber')?.hasError('pattern')">
+              شماره تلفن معتبر نیست — مثال: 09123456789
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <!-- ★ کد ملی یا کد پرسنلی -->
+        <div class="field-wrapper">
+          <mat-form-field appearance="outline" class="full-width custom-field">
+            <mat-label>کد ملی یا کد پرسنلی</mat-label>
+            <input
+              #codeInput
+              matInput
+              formControlName="nationalCode"
+              name="nationalCode"
+              placeholder="کد ملی یا کد پرسنلی خود را وارد کنید"
+              maxlength="15"
+              dir="ltr"
+              inputmode="numeric"
+              autocomplete="off">
+            <mat-icon matPrefix class="field-icon">fingerprint</mat-icon>
+            <mat-hint>کد ملی ۱۰ رقمی یا کد پرسنلی خود را وارد نمایید</mat-hint>
+            <mat-error *ngIf="loginForm.get('nationalCode')?.hasError('required')">
+              کد ملی یا کد پرسنلی الزامی است
+            </mat-error>
+            <mat-error *ngIf="loginForm.get('nationalCode')?.hasError('pattern')">
+              کد ملی باید دقیقاً ۱۰ رقم باشد
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <button
+          type="submit"
+          class="submit-btn"
+          [disabled]="isLoading"
+          [class.loading]="isLoading">
+          <span class="btn-content">
+            <mat-spinner *ngIf="isLoading" diameter="22" class="btn-spinner"></mat-spinner>
+            <mat-icon *ngIf="!isLoading">login</mat-icon>
+            <span>{{ isLoading ? 'در حال ورود...' : 'ورود به آزمون' }}</span>
+          </span>
+          <span class="btn-shimmer"></span>
+        </button>
+
+      </form>
+
+      <!-- Divider + Admin link -->
+      <div class="auth-footer">
+        <div class="divider-row">
+          <span class="divider-line"></span>
+          <span class="divider-text">یا</span>
+          <span class="divider-line"></span>
+        </div>
+
+        <button class="admin-btn" type="button" (click)="goToAdminLogin()">
+          <div class="admin-btn-inner">
+            <div class="admin-icon-wrap">
+              <mat-icon>admin_panel_settings</mat-icon>
+            </div>
+            <div class="admin-btn-text">
+              <span class="admin-title">ورود مدیران</span>
+              <span class="admin-sub">پنل مدیریت سامانه</span>
+            </div>
+            <mat-icon class="admin-arrow">chevron_left</mat-icon>
+          </div>
+        </button>
+      </div>
+
+    </mat-card>
+
+    <!-- Security badge -->
+    <div class="security-badge">
+      <mat-icon>verified_user</mat-icon>
+      <span>اطلاعات شما با رمزنگاری امن منتقل می‌شود</span>
+    </div>
+  </div>
+</div>

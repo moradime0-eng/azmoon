@@ -1,0 +1,567 @@
+@use "sass:color";
+
+// ══════════════════════════════════════════════════════
+// TOKENS
+// ══════════════════════════════════════════════════════
+$primary: #6366f1;
+$primary-d: #4f46e5;
+$primary-l: #eef2ff;
+$purple: #7c3aed;
+$emerald: #10b981;
+$emerald-d: #059669;
+$emerald-l: #ecfdf5;
+$amber: #f59e0b;
+$amber-d: #d97706;
+$amber-l: #fffbeb;
+$sky: #0ea5e9;
+$red: #ef4444;
+$red-l: #fef2f2;
+
+$sl-50: #f8fafc;
+$sl-100: #f1f5f9;
+$sl-200: #e2e8f0;
+$sl-300: #cbd5e1;
+$sl-400: #94a3b8;
+$sl-500: #64748b;
+$sl-600: #475569;
+$sl-700: #334155;
+$sl-800: #1e293b;
+$sl-900: #0f172a;
+
+$r-sm: 6px;
+$r-md: 10px;
+$r-lg: 14px;
+$r-xl: 18px;
+$r-2xl: 24px;
+$r-f: 9999px;
+
+$sh-sm:
+  0 1px 3px rgba(0, 0, 0, 0.07),
+  0 1px 2px rgba(0, 0, 0, 0.04);
+$sh-md:
+  0 4px 6px -1px rgba(0, 0, 0, 0.07),
+  0 2px 4px -1px rgba(0, 0, 0, 0.04);
+$sh-lg:
+  0 10px 15px -3px rgba(0, 0, 0, 0.07),
+  0 4px 6px -2px rgba(0, 0, 0, 0.04);
+$sh-xl:
+  0 20px 25px -5px rgba(0, 0, 0, 0.09),
+  0 10px 10px -5px rgba(0, 0, 0, 0.04);
+
+$sh-primary: 0 4px 16px rgba($primary, 0.28);
+$sh-amber: 0 4px 16px rgba($amber, 0.25);
+$sh-emerald: 0 4px 16px rgba($emerald, 0.25);
+
+$font: 'Vazirmatn', 'Tahoma', 'Arial', sans-serif;
+$ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+// ══════════════════════════════════════════════════════
+// MIXINS
+// ══════════════════════════════════════════════════════
+@mixin flex($a: center, $j: flex-start) {
+  display: flex;
+  align-items: $a;
+  justify-content: $j;
+}
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+@mixin flex-col {
+  display: flex;
+  flex-direction: column;
+}
+@mixin tr {
+  transition: all 0.2s $ease;
+}
+@mixin card {
+  background: white;
+  border-radius: $r-xl;
+  border: 1px solid rgba($sl-200, 0.9);
+  box-shadow: $sh-sm;
+}
+
+// ══════════════════════════════════════════════════════
+// HOST
+// ══════════════════════════════════════════════════════
+:host {
+  display: block;
+  font-family: $font;
+  direction: rtl;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    line-height: 20px;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  button {
+    font-family: $font;
+    cursor: pointer;
+    border: none;
+    outline: none;
+    background: transparent;
+  }
+  input {
+    font-family: $font;
+  }
+  a {
+    text-decoration: none;
+    font-family: $font;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// PAGE WRAPPER
+// ══════════════════════════════════════════════════════
+.profile-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px;
+  @include flex-col;
+  gap: 24px;
+
+  @media (max-width: 768px) {
+    padding: 16px;
+    gap: 18px;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// PAGE HEADER
+// ══════════════════════════════════════════════════════
+.page-header {
+  @include flex(center, flex-start);
+  gap: 16px;
+}
+
+.page-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: $r-lg;
+  background: linear-gradient(135deg, $primary, $purple);
+  @include flex-center;
+  flex-shrink: 0;
+  box-shadow: $sh-primary;
+  mat-icon {
+    color: white;
+    font-size: 26px;
+    width: 26px;
+    height: 26px;
+  }
+}
+
+.page-title-group {
+  @include flex-col;
+  gap: 3px;
+  h1 {
+    font-size: 22px;
+    font-weight: 900;
+    color: $sl-800;
+    line-height: 1.2;
+  }
+  p {
+    font-size: 13px;
+    font-weight: 500;
+    color: $sl-400;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// INFO CARD
+// ══════════════════════════════════════════════════════
+.info-card {
+  @include card;
+  padding: 28px;
+}
+
+.card-head {
+  @include flex(center, flex-start);
+  gap: 14px;
+  margin-bottom: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid $sl-100;
+}
+
+.card-head-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: $r-lg;
+  @include flex-center;
+  flex-shrink: 0;
+  mat-icon {
+    color: white;
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+  }
+
+  &.indigo {
+    background: linear-gradient(135deg, $primary, $purple);
+    box-shadow: $sh-primary;
+  }
+  &.amber {
+    background: linear-gradient(135deg, $amber, #f97316);
+    box-shadow: $sh-amber;
+  }
+  &.emerald {
+    background: linear-gradient(135deg, $emerald, #14b8a6);
+    box-shadow: $sh-emerald;
+  }
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 900;
+  color: $sl-800;
+  margin-bottom: 4px;
+}
+.card-sub {
+  font-size: 13px;
+  font-weight: 500;
+  color: $sl-400;
+}
+
+// ── Info grid ──────────────────────────────────────
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+
+  @media (max-width: 520px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.info-field {
+  @include flex(center, flex-start);
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: $r-lg;
+  background: $sl-50;
+  border: 1px solid $sl-100;
+  transition:
+    border-color 0.2s $ease,
+    box-shadow 0.2s $ease;
+
+  &:hover {
+    border-color: rgba($primary, 0.2);
+    box-shadow: 0 0 0 3px rgba($primary, 0.05);
+  }
+}
+
+.field-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: $r-md;
+  background: $primary-l;
+  @include flex-center;
+  flex-shrink: 0;
+  mat-icon {
+    color: $primary;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.field-body {
+  @include flex-col;
+  gap: 3px;
+  min-width: 0;
+
+  .field-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: $sl-400;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .field-value {
+    font-size: 14px;
+    font-weight: 800;
+    color: $sl-800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &.mono {
+      font-family: 'Courier New', monospace;
+      letter-spacing: 1px;
+      font-size: 13px;
+      direction: ltr;
+      text-align: right;
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// PASSWORD CARD
+// ══════════════════════════════════════════════════════
+.password-card {
+  @include card;
+  padding: 28px;
+}
+
+// ── Custom form fields ─────────────────────────────
+.form-group {
+  @include flex-col;
+  gap: 7px;
+  margin-bottom: 20px;
+}
+
+.field-label-form {
+  @include flex(center, flex-start);
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: $sl-700;
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: $primary;
+  }
+}
+
+.input-wrap {
+  @include flex(center, flex-start);
+  border: 2px solid $sl-200;
+  border-radius: $r-lg;
+  background: white;
+  overflow: hidden;
+  @include tr;
+
+  &:focus-within {
+    border-color: $primary;
+    box-shadow: 0 0 0 4px rgba($primary, 0.1);
+  }
+
+  &.error {
+    border-color: $red;
+    box-shadow: 0 0 0 3px rgba($red, 0.08);
+  }
+}
+
+.custom-input {
+  flex: 1;
+  padding: 13px 16px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  color: $sl-800;
+  direction: ltr;
+  text-align: right;
+
+  &::placeholder {
+    color: $sl-300;
+    font-weight: 500;
+  }
+}
+
+.eye-btn {
+  width: 44px;
+  height: 44px;
+  @include flex-center;
+  flex-shrink: 0;
+  @include tr;
+
+  &:hover {
+    background: $sl-50;
+  }
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: $sl-400;
+  }
+}
+
+.field-error {
+  @include flex(center, flex-start);
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: $red;
+  animation: shake 0.3s $ease;
+
+  mat-icon {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// SUBMIT BUTTON
+// ══════════════════════════════════════════════════════
+.submit-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: $r-xl;
+  border: none !important;
+  background: linear-gradient(135deg, $primary, $purple) !important;
+  color: white !important;
+  font-size: 15px;
+  font-weight: 800;
+  font-family: $font;
+  @include flex-center;
+  gap: 8px;
+  box-shadow: $sh-lg, $sh-primary;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition:
+    transform 0.2s $ease,
+    box-shadow 0.2s $ease,
+    opacity 0.2s $ease;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: $sh-xl, $sh-primary;
+    background: linear-gradient(
+      135deg,
+      $primary-d,
+      color.adjust($purple, $lightness: -5%)
+    ) !important;
+  }
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none !important;
+    background: linear-gradient(135deg, $primary, $purple) !important;
+  }
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: white !important;
+  }
+  span {
+    color: white !important;
+  }
+
+  mat-spinner ::ng-deep {
+    svg {
+      width: 20px !important;
+      height: 20px !important;
+    }
+    circle {
+      stroke: white !important;
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// ACCOUNT STATS (optional row below info card)
+// ══════════════════════════════════════════════════════
+.account-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+
+  @media (max-width: 520px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.account-stat-card {
+  @include card;
+  padding: 18px 16px;
+  @include flex-col;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  @include tr;
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: $sh-md;
+  }
+}
+
+.ast-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: $r-lg;
+  @include flex-center;
+  mat-icon {
+    color: white;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  &.indigo {
+    background: linear-gradient(135deg, $primary, $purple);
+  }
+  &.emerald {
+    background: linear-gradient(135deg, $emerald, #14b8a6);
+  }
+  &.amber {
+    background: linear-gradient(135deg, $amber, #f97316);
+  }
+}
+
+.ast-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: $sl-400;
+}
+.ast-value {
+  font-size: 13px;
+  font-weight: 800;
+  color: $sl-700;
+
+  &.active {
+    color: $emerald;
+    background: $emerald-l;
+    padding: 3px 10px;
+    border-radius: $r-f;
+    border: 1px solid rgba($emerald, 0.2);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// ANIMATIONS
+// ══════════════════════════════════════════════════════
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}

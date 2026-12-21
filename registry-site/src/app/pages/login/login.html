@@ -1,0 +1,165 @@
+<div class="auth-page" dir="rtl">
+  <!-- ══════════ LEFT PANEL ══════════ -->
+  <div class="auth-side">
+    <div class="side-inner">
+      <div class="side-bg">
+        <span class="bg-circle c1"></span>
+        <span class="bg-circle c2"></span>
+        <span class="bg-circle c3"></span>
+        <span class="bg-grid"></span>
+      </div>
+
+      <div class="side-content">
+        <div class="logo-box">
+          <img src="assets/logo.svg" alt="لوگو سامانه آزمون" class="logo-img" width="30" height="30" />
+        </div>
+
+        <h2 class="side-title">سامانه ثبت‌نام آزمون</h2>
+        <p class="side-desc">
+          با ورود به سامانه، به تمامی آزمون‌ها دسترسی داشته باشید و فرآیند ثبت‌نام را به سادگی انجام
+          دهید
+        </p>
+
+        <div class="side-features">
+          <div class="feature-item">
+            <div class="feature-icon"><mat-icon>event_available</mat-icon></div>
+            <div class="feature-text">
+              <span class="feature-title">ثبت‌نام آسان</span>
+              <span class="feature-sub">در چند ثانیه در آزمون ثبت‌نام کنید</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon"><mat-icon>calendar_month</mat-icon></div>
+            <div class="feature-text">
+              <span class="feature-title">تقویم آزمون‌ها</span>
+              <span class="feature-sub">مشاهده تمام آزمون‌های برنامه‌ریزی شده</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon"><mat-icon>trending_up</mat-icon></div>
+            <div class="feature-text">
+              <span class="feature-title">پیگیری وضعیت</span>
+              <span class="feature-sub">مدیریت و پیگیری آزمون‌های ثبت‌نام شده</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon"><mat-icon>security</mat-icon></div>
+            <div class="feature-text">
+              <span class="feature-title">امنیت بالا</span>
+              <span class="feature-sub">اطلاعات شما به صورت امن ذخیره می‌شود</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ RIGHT PANEL ══════════ -->
+  <div class="auth-main">
+    <div class="auth-card">
+      <!-- Mobile logo -->
+      <div class="mobile-logo">
+        <div class="mobile-logo-icon"><img src="assets/logo.svg" alt="لوگو سامانه آزمون" class="logo-img" width="20" height="20" /></div>
+        <div class="mobile-logo-text">
+          <span class="mobile-logo-title">سامانه آزمون</span>
+          <span class="mobile-logo-sub">ثبت‌نام و مدیریت</span>
+        </div>
+      </div>
+
+      <!-- Header -->
+      <div class="auth-header">
+        <div class="header-icon">
+          <mat-icon>login</mat-icon>
+        </div>
+        <h1 class="header-title">ورود به حساب کاربری</h1>
+        <p class="header-sub">کد ملی و رمز عبور خود را وارد کنید</p>
+      </div>
+
+      <!-- Form -->
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="auth-form" novalidate>
+        <!-- National code -->
+        <div class="form-field">
+          <label class="field-label"> <mat-icon>fingerprint</mat-icon>کد ملی </label>
+          <div class="input-wrap" [class.error]="isFieldInvalid('nationalCode')">
+            <div class="input-icon"><mat-icon>credit_card</mat-icon></div>
+            <input
+              type="text"
+              formControlName="nationalCode"
+              placeholder="۰۰۱۲۳۴۵۶۷۸"
+              class="custom-input ltr-input"
+              maxlength="10"
+              autocomplete="username"
+            />
+          </div>
+          <div class="field-errors">
+            <p class="field-error" *ngIf="hasError('nationalCode', 'required')">
+              <mat-icon>error_outline</mat-icon>کد ملی الزامی است
+            </p>
+            <p class="field-error" *ngIf="hasError('nationalCode', 'pattern')">
+              <mat-icon>error_outline</mat-icon>کد ملی باید ۱۰ رقم باشد
+            </p>
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="form-field">
+          <label class="field-label"> <mat-icon>lock</mat-icon>رمز عبور </label>
+          <div class="input-wrap" [class.error]="isFieldInvalid('password')">
+            <div class="input-icon"><mat-icon>key</mat-icon></div>
+            <input
+              [type]="hidePassword ? 'password' : 'text'"
+              formControlName="password"
+              placeholder="رمز عبور خود را وارد کنید"
+              class="custom-input"
+              autocomplete="current-password"
+            />
+            <button type="button" class="eye-btn" (click)="hidePassword = !hidePassword">
+              <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </div>
+          <div class="field-errors">
+            <p class="field-error" *ngIf="hasError('password', 'required')">
+              <mat-icon>error_outline</mat-icon>رمز عبور الزامی است
+            </p>
+            <p class="field-error" *ngIf="hasError('password', 'minlength')">
+              <mat-icon>error_outline</mat-icon>رمز عبور باید حداقل ۶ کاراکتر باشد
+            </p>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="submit-btn" [disabled]="isLoading" matRipple>
+          <mat-spinner *ngIf="isLoading" diameter="20"></mat-spinner>
+          <ng-container *ngIf="!isLoading"> <mat-icon>login</mat-icon>ورود به حساب </ng-container>
+          <span *ngIf="isLoading">لطفاً صبر کنید...</span>
+        </button>
+      </form>
+
+      <!-- Divider -->
+      <div class="auth-divider"><span>یا</span></div>
+
+      <!-- Footer -->
+      <div class="auth-footer">
+        <p class="footer-text">هنوز حساب کاربری ندارید؟</p>
+        <a class="register-btn" routerLink="/register" matRipple>
+          <mat-icon>person_add</mat-icon>ایجاد حساب جدید
+        </a>
+      </div>
+    </div>
+
+    <p class="copyright">© سامانه ثبت‌نام آزمون — تمامی حقوق محفوظ است</p>
+  </div>
+
+  <!-- ══════════ TOASTS ══════════ -->
+  <div class="toast-container">
+    <div *ngFor="let t of toasts" class="toast" [class]="'toast-' + t.type">
+      <mat-icon *ngIf="t.type === 'success'">check_circle</mat-icon>
+      <mat-icon *ngIf="t.type === 'error'">error</mat-icon>
+      <mat-icon *ngIf="t.type === 'info'">info</mat-icon>
+      <span>{{ t.message }}</span>
+      <button class="toast-close" (click)="removeToast(t.id)">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </div>
+</div>

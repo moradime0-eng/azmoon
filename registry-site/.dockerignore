@@ -1,0 +1,47 @@
+# Dependencies
+node_modules
+npm-debug.log*
+
+# Build output
+dist
+build
+
+# IDE / editor files
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Git
+.git
+.gitignore
+
+# Docker
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# Environment files (may contain secrets)
+.env
+.env.*
+!.env.example
+
+# Test files
+coverage
+*.spec.ts
+karma.conf.js
+
+# Misc
+README.md
+LICENSE
+*.md
+.editorconfig
+.eslintrc*
+.prettierrc*
+.husky
+

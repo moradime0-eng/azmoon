@@ -1,0 +1,356 @@
+.music-player {
+  position: fixed;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border-radius: 100px;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.18),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+  direction: ltr;
+
+  animation: player-in 320ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  &--bottom-left {
+    bottom: max(24px, env(safe-area-inset-bottom));
+    left: max(24px, env(safe-area-inset-left));
+  }
+  &--bottom-right {
+    bottom: max(24px, env(safe-area-inset-bottom));
+    right: max(24px, env(safe-area-inset-right));
+  }
+  &--top-left {
+    top: max(24px, env(safe-area-inset-top));
+    left: max(24px, env(safe-area-inset-left));
+  }
+  &--top-right {
+    top: max(24px, env(safe-area-inset-top));
+    right: max(24px, env(safe-area-inset-right));
+  }
+
+  &--playing {
+    box-shadow:
+      0 8px 32px rgba(0, 0, 0, 0.18),
+      0 0 0 1px rgba(255, 255, 255, 0.06),
+      0 0 20px rgba(16, 185, 129, 0.12);
+  }
+
+  .music-player__controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover .music-player__controls {
+      max-width: 180px;
+      opacity: 1;
+      padding-right: 4px;
+    }
+    &:hover .music-player__handle {
+      background: rgba(255, 255, 255, 0.15);
+    }
+  }
+
+  &--expanded .music-player__controls {
+    max-width: 180px;
+    opacity: 1;
+    padding-right: 4px;
+  }
+
+  &__toggle {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+    overflow: hidden;
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:not(:disabled) {
+        transform: scale(1.1);
+        box-shadow: 0 4px 18px rgba(99, 102, 241, 0.45);
+      }
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+    &:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    &--playing {
+      background: linear-gradient(135deg, #10b981, #059669);
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          box-shadow: 0 4px 18px rgba(16, 185, 129, 0.45) !important;
+        }
+      }
+    }
+  }
+
+  &__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 2;
+  }
+
+  &__eq {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    display: flex;
+    align-items: flex-end;
+    gap: 1.5px;
+    height: 8px;
+    z-index: 1;
+  }
+
+  &__eq-bar {
+    width: 2px;
+    border-radius: 1px;
+    background: rgba(255, 255, 255, 0.7);
+
+    &--1 {
+      animation: eqBar 0.7s ease-in-out infinite;
+    }
+    &--2 {
+      animation: eqBar 0.7s ease-in-out infinite 0.2s;
+    }
+    &--3 {
+      animation: eqBar 0.7s ease-in-out infinite 0.35s;
+    }
+  }
+
+  &__handle {
+    position: relative;
+    width: 18px;
+    height: 40px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.55);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition:
+      color 0.2s,
+      transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -6px -8px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        color: rgba(255, 255, 255, 0.9);
+      }
+    }
+    &:active {
+      transform: scale(0.9);
+    }
+  }
+
+  &__chevron {
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  &--expanded &__chevron {
+    transform: rotate(90deg);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover &__chevron {
+      transform: rotate(90deg);
+    }
+  }
+
+  &__mute-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.7);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: rgba(255, 255, 255, 0.15);
+        color: #fff;
+      }
+    }
+    &:active {
+      transform: scale(0.92);
+    }
+  }
+
+  &__slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 70px;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.15);
+    outline: none;
+    cursor: pointer;
+    transition: height 0.15s;
+    // Extra vertical padding so the thin track still has a generous
+    // touch height on mobile without visually growing.
+    padding-block: 10px;
+    background-clip: content-box;
+    box-sizing: content-box;
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        height: 5px;
+      }
+    }
+
+    &::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &::-webkit-slider-thumb:hover {
+        transform: scale(1.25);
+      }
+    }
+
+    &::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      border: none;
+      cursor: pointer;
+    }
+  }
+
+  &__vol-label {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.5);
+    min-width: 28px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  &__toggle:focus-visible,
+  &__handle:focus-visible,
+  &__mute-btn:focus-visible,
+  &__slider:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+}
+
+@keyframes player-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes eqBar {
+  0%,
+  100% {
+    height: 2px;
+  }
+  50% {
+    height: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-player {
+    animation: none;
+  }
+  .music-player__eq-bar {
+    animation: none;
+    height: 5px;
+  }
+}
+
+@media (max-width: 640px) {
+  .music-player {
+    &--bottom-left {
+      bottom: 16px;
+      left: 16px;
+    }
+    &--bottom-right {
+      bottom: 16px;
+      right: 16px;
+    }
+    &--top-left {
+      top: 16px;
+      left: 16px;
+    }
+    &--top-right {
+      top: 16px;
+      right: 16px;
+    }
+
+    &__toggle {
+      width: 36px;
+      height: 36px;
+    }
+
+    &__mute-btn {
+      width: 32px;
+      height: 32px;
+    }
+    &__handle {
+      width: 22px;
+    }
+    &__slider {
+      width: 56px;
+    }
+    &__vol-label {
+      display: none;
+    }
+  }
+}

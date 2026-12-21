@@ -1,0 +1,25 @@
+<div class="mtm-intro" dir="rtl" [style.background]="gradientBg">
+  <div class="mtm-intro__content">
+    <div class="mtm-intro__icon">{{ icon }}</div>
+    <div class="mtm-intro__badge">بخش دوم</div>
+    <h1 class="mtm-intro__title">{{ title }}</h1>
+
+    <div class="mtm-intro__body" *ngIf="text">
+      <p *ngFor="let line of text.split('\n')">{{ line }}</p>
+    </div>
+
+    <div class="mtm-intro__info">
+      <div class="info-chip"><span>❓</span>{{ totalMTM }} سؤال</div>
+      <div class="info-chip"><span>⚡</span>پاسخ سریع</div>
+      <div class="info-chip"><span>🎯</span>دو مرحله‌ای</div>
+    </div>
+
+    <button class="btn-start" (click)="startMTM()">
+      {{ buttonText }}
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2.5">
+        <path d="M19 12H5M12 5l-7 7 7 7"/>
+      </svg>
+    </button>
+  </div>
+</div>

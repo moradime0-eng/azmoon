@@ -1,0 +1,1278 @@
+<!-- ══ Loading ══════════════════════════════════════════════ -->
+<div class="loading-overlay" *ngIf="isLoading">
+  <div class="loading-box">
+    <div class="spinner-wrapper">
+      <div class="spinner-ring"></div>
+      <div class="spinner-ring ring2"></div>
+      <mat-icon class="spinner-icon">quiz</mat-icon>
+    </div>
+    <p class="loading-text">در حال پردازش...</p>
+  </div>
+</div>
+
+<div class="page-wrapper">
+  <!-- ══ Top Bar ════════════════════════════════════════════ -->
+  <header class="top-bar">
+    <div class="top-bar-right">
+      <button
+        mat-icon-button
+        class="back-btn"
+        type="button"
+        (click)="goBack()"
+        matTooltip="بازگشت"
+      >
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+      <div class="top-bar-info">
+        <h1>{{ isEditMode ? "ویرایش آزمون" : "تعریف آزمون جدید" }}</h1>
+        <nav class="breadcrumb">
+          <span class="crumb" (click)="goBack()">
+            <mat-icon>grid_view</mat-icon>آزمون‌ها
+          </span>
+          <mat-icon class="sep">chevron_left</mat-icon>
+          <span class="crumb active">{{ isEditMode ? "ویرایش" : "جدید" }}</span>
+        </nav>
+      </div>
+    </div>
+    <div class="top-bar-actions">
+      <button class="btn-ghost" type="button" (click)="goBack()">
+        <mat-icon>close</mat-icon>انصراف
+      </button>
+      <button
+        class="btn-primary"
+        type="button"
+        (click)="onSubmit()"
+        [disabled]="isLoading"
+      >
+        <mat-spinner *ngIf="isLoading" diameter="16"></mat-spinner>
+        <mat-icon *ngIf="!isLoading">{{
+          isEditMode ? "save" : "rocket_launch"
+        }}</mat-icon>
+        {{ isEditMode ? "ذخیره تغییرات" : "ایجاد آزمون" }}
+      </button>
+    </div>
+  </header>
+
+  <!-- ══ Stepper ═══════════════════════════════════════════ -->
+  <div class="stepper-wrapper">
+    <div class="stepper">
+      <ng-container *ngFor="let tab of stepLabels; let i = index">
+        <button
+          class="step"
+          [class.active]="activeTab === i"
+          [class.done]="isStepDone(i) && activeTab !== i"
+          [class.future]="!isStepDone(i) && activeTab !== i"
+          (click)="activeTab = i"
+          type="button"
+        >
+          <div class="step-bubble">
+            <mat-icon *ngIf="isStepDone(i) && activeTab !== i">check</mat-icon>
+            <span *ngIf="!isStepDone(i) || activeTab === i">{{ i + 1 }}</span>
+          </div>
+          <div class="step-label">
+            <span class="step-title">{{ tab.label }}</span>
+            <span class="step-sub">{{ tab.sub(testForm.value) }}</span>
+          </div>
+        </button>
+        <div
+          class="step-line"
+          *ngIf="i < stepLabels.length - 1"
+          [class.filled]="isStepDone(i)"
+        ></div>
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- ══ Form ══════════════════════════════════════════════ -->
+  <form [formGroup]="testForm" (ngSubmit)="onSubmit()">
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- TAB 0 – اطلاعات پایه                                   -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <section class="tab-panel" *ngIf="activeTab === 0">
+      <!-- ── Card 1: اطلاعات اصلی ─────────────────────────── -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-head-icon" style="--c: #6366f1">
+            <mat-icon>edit_note</mat-icon>
+          </div>
+          <div>
+            <h2 class="card-head-title">اطلاعات اصلی آزمون</h2>
+            <p class="card-head-sub">
+              مشخصات پایه و زمان‌بندی آزمون را وارد کنید
+            </p>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <!-- ردیف ۱: عنوان (تمام عرض) -->
+          <div class="field full">
+            <label class="field-label">
+              <mat-icon>title</mat-icon>عنوان آزمون<span class="req">*</span>
+            </label>
+            <mat-form-field appearance="outline" class="w100">
+              <input
+                matInput
+                formControlName="title"
+                placeholder="مثال: آزمون جامع ریاضی پایه دهم"
+              />
+              <mat-error *ngIf="testForm.get('title')?.hasError('required')">
+                عنوان الزامی است
+              </mat-error>
+              <mat-error *ngIf="testForm.get('title')?.hasError('minlength')">
+                حداقل ۳ کاراکتر
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <!-- ردیف ۲: سازمان + گروه آزمون -->
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label">
+                <mat-icon>business</mat-icon>سازمان
+                <span class="opt-tag">اختیاری</span>
+              </label>
+              <mat-form-field appearance="outline" class="w100">
+                <input
+                  matInput
+                  formControlName="organization"
+                  placeholder="نام سازمان یا مؤسسه"
+                />
+              </mat-form-field>
+            </div>
+
+            <div class="field">
+              <label class="field-label">
+                <mat-icon>folder_special</mat-icon>گروه آزمون
+                <span class="opt-tag">اختیاری</span>
+              </label>
+
+              <div class="field-with-action">
+                <mat-form-field appearance="outline" class="flex-grow">
+                  <mat-select
+                    formControlName="testGroupId"
+                    placeholder="انتخاب گروه"
+                  >
+                    <mat-select-trigger *ngIf="selectedTestGroupId">
+                      <div class="group-trigger">
+                        <mat-icon>folder_special</mat-icon>
+                        <span class="group-trigger-text">{{
+                          selectedTestGroupLabel
+                        }}</span>
+                      </div>
+                    </mat-select-trigger>
+
+                    <mat-option [value]="null">— بدون گروه —</mat-option>
+
+                    <mat-option
+                      *ngFor="let g of testGroups"
+                      [value]="g._id"
+                      class="group-option"
+                    >
+                      <div class="group-option-inner">
+                        <span class="group-option-label">
+                          {{ g.name }}
+                          <small *ngIf="g.organization" class="group-org">
+                            ({{ g.organization }})
+                          </small>
+                        </span>
+
+                        <button
+                          class="option-delete-btn"
+                          type="button"
+                          [disabled]="deletingGroupId === g._id"
+                          (click)="
+                            $event.preventDefault();
+                            $event.stopPropagation();
+                            openDeleteTestGroupDialog(g)
+                          "
+                          matTooltip="حذف گروه آزمون"
+                        >
+                          <mat-spinner
+                            *ngIf="deletingGroupId === g._id"
+                            diameter="14"
+                          ></mat-spinner>
+
+                          <mat-icon *ngIf="deletingGroupId !== g._id"
+                            >delete</mat-icon
+                          >
+                        </button>
+                      </div>
+                    </mat-option>
+                  </mat-select>
+
+                  <mat-hint *ngIf="isTestGroupsLoading"
+                    >در حال بارگذاری...</mat-hint
+                  >
+                </mat-form-field>
+
+                <button
+                  class="add-group-btn"
+                  type="button"
+                  (click)="openCreateTestGroupDialog()"
+                  matTooltip="ساخت گروه جدید"
+                >
+                  <mat-icon>add</mat-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ردیف ۳: بانک سوال (تمام عرض) -->
+          <div class="field full">
+            <label class="field-label">
+              <mat-icon>library_books</mat-icon>بانک سوال
+              <span class="opt-tag">اختیاری</span>
+            </label>
+            <mat-form-field appearance="outline" class="w100">
+              <mat-select
+                formControlName="testBankId"
+                (selectionChange)="onTestBankChange($event.value)"
+                placeholder="انتخاب بانک سوال (سوالات خودکار بارگذاری می‌شوند)"
+              >
+                <mat-option value="">بدون بانک سوال</mat-option>
+                <mat-option *ngFor="let bank of testBanks" [value]="bank._id">
+                  {{ bank.title }} — {{ bank.testType }}
+                </mat-option>
+              </mat-select>
+              <mat-hint *ngIf="isTestBanksLoading">در حال بارگذاری...</mat-hint>
+            </mat-form-field>
+          </div>
+
+          <!-- ردیف ۳-ب: کد آزمون (تمام عرض) -->
+          <div class="field full">
+            <label class="field-label">
+              <mat-icon>tag</mat-icon>کد آزمون
+              <span class="opt-tag">اختیاری</span>
+              <span class="field-hint-inline"
+                >کدی که سرپرست در جلسه اعلام می‌کند تا شرکت‌کننده وارد آزمون
+                شود</span
+              >
+            </label>
+            <mat-form-field appearance="outline" class="w100">
+              <input
+                matInput
+                formControlName="testCode"
+                placeholder="مثال: MATH10"
+                style="text-transform: uppercase"
+                maxlength="50"
+              />
+            </mat-form-field>
+          </div>
+
+          <!-- ردیف ۴: توضیحات داخلی (تمام عرض) -->
+          <div class="field full">
+            <label class="field-label">
+              <mat-icon>description</mat-icon>توضیحات داخلی
+              <span class="req">*</span>
+              <span class="field-hint-inline">شرکت‌کننده در آزمون می‌بیند</span>
+            </label>
+            <mat-form-field appearance="outline" class="w100">
+              <textarea
+                matInput
+                formControlName="description"
+                rows="3"
+                placeholder="هدف، سرفصل‌ها و یادداشت‌های داخلی آزمون"
+              ></textarea>
+              <mat-error
+                *ngIf="testForm.get('description')?.hasError('required')"
+              >
+                توضیحات الزامی است
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <!-- ─── Divider: زمان‌بندی ─── -->
+          <div class="section-divider">
+            <div class="section-divider-line"></div>
+            <div class="section-divider-label">
+              <mat-icon>schedule</mat-icon>زمان‌بندی
+            </div>
+            <div class="section-divider-line"></div>
+          </div>
+
+          <!-- ردیف اول: تاریخ + ساعت شروع -->
+          <div class="grid-2" style="margin-bottom: 16px">
+            <div class="field">
+              <label class="field-label">
+                <mat-icon>event</mat-icon>تاریخ آزمون<span class="req">*</span>
+              </label>
+              <mat-form-field appearance="outline" class="w100">
+                <input
+                  matInput
+                  [matDatepicker]="dp"
+                  formControlName="testDate"
+                  placeholder="انتخاب تاریخ"
+                  readonly
+                />
+                <mat-datepicker-toggle
+                  matSuffix
+                  [for]="dp"
+                ></mat-datepicker-toggle>
+                <mat-datepicker #dp></mat-datepicker>
+                <mat-error
+                  *ngIf="testForm.get('testDate')?.hasError('required')"
+                >
+                  تاریخ الزامی است
+                </mat-error>
+              </mat-form-field>
+            </div>
+
+            <div class="field">
+              <label class="field-label">
+                <mat-icon>schedule</mat-icon>ساعت شروع<span class="req">*</span>
+              </label>
+              <mat-form-field appearance="outline" class="w100">
+                <input matInput type="time" formControlName="startTime" />
+                <mat-error
+                  *ngIf="testForm.get('startTime')?.hasError('required')"
+                >
+                  ساعت شروع الزامی است
+                </mat-error>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <!-- ردیف دوم: مدت زمان + تاخیر شروع -->
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label">
+                <mat-icon>hourglass_top</mat-icon>مدت زمان
+                <span class="req">*</span>
+              </label>
+              <mat-form-field appearance="outline" class="w100">
+                <input
+                  matInput
+                  type="number"
+                  formControlName="duration"
+                  min="1"
+                />
+                <span matSuffix class="suf">دقیقه</span>
+                <mat-error
+                  *ngIf="testForm.get('duration')?.hasError('required')"
+                >
+                  مدت زمان الزامی است
+                </mat-error>
+                <mat-error
+                  *ngIf="testForm.get('duration')?.hasError('min')"
+                >
+                  مدت زمان باید حداقل ۱ دقیقه باشد
+                </mat-error>
+              </mat-form-field>
+            </div>
+
+            <div class="field">
+              <label class="field-label">
+                <mat-icon>timer</mat-icon>تاخیر شروع
+                <span class="opt-tag">اختیاری</span>
+              </label>
+              <mat-form-field appearance="outline" class="w100">
+                <input
+                  matInput
+                  type="number"
+                  formControlName="delayMinutes"
+                  min="0"
+                  max="120"
+                  placeholder="۰"
+                />
+                <span matSuffix class="suf">دقیقه</span>
+                <mat-hint>آزمون دیرتر شروع می‌شود</mat-hint>
+                <mat-error
+                  *ngIf="testForm.get('delayMinutes')?.hasError('min')"
+                >
+                  منفی نمی‌شود
+                </mat-error>
+                <mat-error
+                  *ngIf="testForm.get('delayMinutes')?.hasError('max')"
+                >
+                  حداکثر ۱۲۰
+                </mat-error>
+              </mat-form-field>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Card 2: تنظیمات عمومی و ثبت‌نام ─────────────── -->
+      <div class="card mt-card">
+        <div class="card-head">
+          <div class="card-head-icon" style="--c: #f97316">
+            <mat-icon>language</mat-icon>
+          </div>
+          <div>
+            <h2 class="card-head-title">تنظیمات عمومی و ثبت‌نام</h2>
+            <p class="card-head-sub">
+              نحوه نمایش و دسترسی به آزمون را مشخص کنید
+            </p>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <!-- دو toggle کنار هم -->
+          <div class="toggles-row">
+            <div class="toggle-card">
+              <div class="toggle-icon" style="--c: #6366f1; --bg: #eef2ff">
+                <mat-icon>visibility</mat-icon>
+              </div>
+              <div class="toggle-text">
+                <span class="toggle-title">نمایش در سایت</span>
+                <span class="toggle-desc">
+                  آزمون در تقویم عمومی دیده می‌شود
+                </span>
+              </div>
+              <mat-slide-toggle
+                formControlName="isPublic"
+                color="primary"
+              ></mat-slide-toggle>
+            </div>
+
+            <div class="toggle-card">
+              <div class="toggle-icon" style="--c: #10b981; --bg: #ecfdf5">
+                <mat-icon>how_to_reg</mat-icon>
+              </div>
+              <div class="toggle-text">
+                <span class="toggle-title">ثبت‌نام آزاد</span>
+                <span class="toggle-desc">کاربران خودشان ثبت‌نام کنند</span>
+              </div>
+              <mat-slide-toggle
+                formControlName="allowSelfRegistration"
+                color="primary"
+              ></mat-slide-toggle>
+            </div>
+          </div>
+
+          <!-- توضیحات عمومی -->
+          <div class="public-desc-section">
+            <div class="public-desc-header">
+              <mat-icon>public</mat-icon>
+              <span>توضیحات نمایشی در سایت</span>
+              <span class="req-badge">الزامی</span>
+            </div>
+            <div class="public-desc-hint">
+              <mat-icon>info_outline</mat-icon>
+              <p>
+                این متن در کارت آزمون روی سایت عمومی به داوطلبان نمایش داده
+                می‌شود.
+              </p>
+            </div>
+            <mat-form-field appearance="outline" class="w100">
+              <textarea
+                matInput
+                formControlName="publicDescription"
+                rows="4"
+                placeholder="شرایط شرکت، سرفصل‌ها، نکات مهم..."
+              ></textarea>
+              <mat-hint align="end">
+                {{ testForm.get("publicDescription")?.value?.length || 0 }}
+                کاراکتر
+              </mat-hint>
+              <mat-error
+                *ngIf="
+                  testForm.get('publicDescription')?.hasError('required') &&
+                  testForm.get('publicDescription')?.touched
+                "
+              >
+                توضیحات عمومی الزامی است
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <!-- فیلدهای ثبت‌نام آزاد -->
+          <div class="reg-fields" *ngIf="isSelfRegistrationEnabled">
+            <div class="reg-divider">
+              <span>تنظیمات ثبت‌نام آزاد</span>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label">
+                  <mat-icon>sell</mat-icon>دسته‌بندی
+                </label>
+                <mat-form-field appearance="outline" class="w100">
+                  <input
+                    matInput
+                    formControlName="category"
+                    placeholder="مثلاً: ریاضی، فیزیک"
+                  />
+                </mat-form-field>
+              </div>
+
+              <div class="field">
+                <label class="field-label">
+                  <mat-icon>group</mat-icon>ظرفیت
+                  <span class="opt-tag">اختیاری</span>
+                </label>
+                <mat-form-field appearance="outline" class="w100">
+                  <input
+                    matInput
+                    type="number"
+                    formControlName="maxCapacity"
+                    min="1"
+                    placeholder="بدون محدودیت"
+                  />
+                  <span matSuffix class="suf">نفر</span>
+                </mat-form-field>
+              </div>
+
+              <div class="field">
+                <label class="field-label">
+                  <mat-icon>event_available</mat-icon>شروع ثبت‌نام
+                  <span class="opt-tag">اختیاری</span>
+                </label>
+                <mat-form-field appearance="outline" class="w100">
+                  <input
+                    matInput
+                    [matDatepicker]="rsp"
+                    formControlName="registrationStartDate"
+                    placeholder="از الان"
+                    readonly
+                  />
+                  <mat-datepicker-toggle
+                    matSuffix
+                    [for]="rsp"
+                  ></mat-datepicker-toggle>
+                  <mat-datepicker #rsp></mat-datepicker>
+                </mat-form-field>
+              </div>
+
+              <div class="field">
+                <label class="field-label">
+                  <mat-icon>event_busy</mat-icon>پایان ثبت‌نام
+                  <span class="req">*</span>
+                </label>
+                <mat-form-field appearance="outline" class="w100">
+                  <input
+                    matInput
+                    [matDatepicker]="rep"
+                    formControlName="registrationEndDate"
+                    placeholder="آخرین روز"
+                    readonly
+                  />
+                  <mat-datepicker-toggle
+                    matSuffix
+                    [for]="rep"
+                  ></mat-datepicker-toggle>
+                  <mat-datepicker #rep></mat-datepicker>
+                  <mat-error
+                    *ngIf="
+                      testForm.get('registrationEndDate')?.touched &&
+                      !testForm.get('registrationEndDate')?.value
+                    "
+                  >
+                    تاریخ پایان ثبت‌نام الزامی است
+                  </mat-error>
+                </mat-form-field>
+              </div>
+            </div>
+
+            <div class="info-note">
+              <mat-icon>auto_awesome</mat-icon>
+              <p>
+                با فعال بودن ثبت‌نام آزاد، شرکت‌کنندگان از سایت عمومی به صورت
+                خودکار اضافه می‌شوند.
+              </p>
+            </div>
+          </div>
+
+          <!-- بنر گروه -->
+          <div class="group-info-banner" *ngIf="selectedTestGroupId">
+            <div class="group-info-icon">
+              <mat-icon>folder_special</mat-icon>
+            </div>
+            <div class="group-info-body">
+              <strong>
+                این آزمون در گروه «{{ getTestGroupName(selectedTestGroupId) }}»
+                قرار دارد
+              </strong>
+              <p>اعضای این گروه به آزمون دسترسی خواهند داشت.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-foot">
+          <span class="foot-note">
+            <mat-icon>star</mat-icon>فیلدهای ستاره‌دار الزامی هستند
+          </span>
+          <button
+            class="btn-primary"
+            type="button"
+            [disabled]="!isStepDone(0)"
+            (click)="activeTab = 1"
+          >
+            مرحله بعد<mat-icon>arrow_back</mat-icon>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- TAB 1 – سوالات                                         -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <section class="tab-panel" *ngIf="activeTab === 1">
+      <div class="toolbar-card">
+        <div class="toolbar-right">
+          <div class="toolbar-icon" style="--c: #8b5cf6">
+            <mat-icon>quiz</mat-icon>
+          </div>
+          <div>
+            <h2 class="toolbar-title">سوالات آزمون</h2>
+            <p class="toolbar-sub">
+              <span class="count-badge purple"
+                >{{ questions.length }} سوال</span
+              >
+            </p>
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <button
+            class="btn-outline"
+            type="button"
+            (click)="downloadQuestionsTemplate()"
+          >
+            <mat-icon>download</mat-icon><span>قالب</span>
+          </button>
+          <button class="btn-outline" type="button" (click)="qf.click()">
+            <mat-icon>upload_file</mat-icon><span>وارد کردن از اکسل</span>
+          </button>
+          <input
+            #qf
+            type="file"
+            accept=".xlsx,.xls"
+            (change)="importQuestions($event)"
+            hidden
+          />
+          <button class="btn-primary" type="button" (click)="addQuestion()">
+            <mat-icon>add</mat-icon>افزودن سوال
+          </button>
+        </div>
+      </div>
+
+      <!-- لیست سوالات -->
+      <div class="questions-list" *ngIf="questions.length > 0">
+        <div
+          class="q-card"
+          *ngFor="let q of questionsDataSource; let i = index"
+          [attr.data-type]="
+            isTest(getQuestionRealIndex(i))
+              ? 'test'
+              : isDescriptive(getQuestionRealIndex(i))
+                ? 'desc'
+                : 'num'
+          "
+        >
+          <div class="q-side"></div>
+          <div class="q-num">{{ getQuestionRealIndex(i) + 1 }}</div>
+
+          <div class="q-content">
+            <p
+              class="q-text"
+              [innerHTML]="
+                getQuestionHtml(getQuestionRealIndex(i)) || 'سوال بدون عنوان'
+              "
+            ></p>
+
+            <div class="q-tags">
+              <span
+                class="tag"
+                [attr.data-type]="
+                  isTest(getQuestionRealIndex(i))
+                    ? 'test'
+                    : isDescriptive(getQuestionRealIndex(i))
+                      ? 'desc'
+                      : 'num'
+                "
+              >
+                <mat-icon>
+                  {{
+                    isDescriptive(getQuestionRealIndex(i))
+                      ? "short_text"
+                      : isNumerical(getQuestionRealIndex(i))
+                        ? "calculate"
+                        : "radio_button_checked"
+                  }}
+                </mat-icon>
+                {{
+                  isDescriptive(getQuestionRealIndex(i))
+                    ? "تشریحی"
+                    : isNumerical(getQuestionRealIndex(i))
+                      ? "عددی"
+                      : "تستی"
+                }}
+              </span>
+              <span class="tag weight">
+                <mat-icon>fitness_center</mat-icon>
+                بارم: {{ $any(q).get("weight")?.value || 1 }}
+              </span>
+            </div>
+          </div>
+
+          <div class="q-btns">
+            <button
+              mat-icon-button
+              class="icon-btn edit"
+              type="button"
+              (click)="editQuestion(i)"
+              matTooltip="ویرایش"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              class="icon-btn del"
+              type="button"
+              (click)="deleteQuestion(i)"
+              matTooltip="حذف"
+            >
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagination سوالات -->
+      <div class="p-pagination" *ngIf="questionTotalPages > 1">
+        <button
+          class="page-btn"
+          type="button"
+          [disabled]="questionPage === 1"
+          (click)="goToQuestionPage(questionPage - 1)"
+        >
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+        <button
+          class="page-num"
+          type="button"
+          *ngFor="let n of questionPageNumbers"
+          [class.active]="n === questionPage"
+          (click)="goToQuestionPage(n)"
+        >
+          {{ n }}
+        </button>
+        <button
+          class="page-btn"
+          type="button"
+          [disabled]="questionPage === questionTotalPages"
+          (click)="goToQuestionPage(questionPage + 1)"
+        >
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+
+        <select
+          class="page-size"
+          (change)="onQuestionPageSizeChange(+$any($event.target).value)"
+        >
+          <option
+            *ngFor="let s of questionSizes"
+            [value]="s"
+            [selected]="s === questionPageSize"
+          >
+            {{ s }} ردیف
+          </option>
+        </select>
+      </div>
+
+      <!-- Empty -->
+      <div class="empty-box" *ngIf="questions.length === 0">
+        <div class="empty-icon purple"><mat-icon>quiz</mat-icon></div>
+        <h3>هنوز سوالی اضافه نشده</h3>
+        <p>از دکمه افزودن سوال یا وارد کردن از اکسل استفاده کنید</p>
+        <button class="btn-primary" type="button" (click)="addQuestion()">
+          <mat-icon>add</mat-icon>اولین سوال را اضافه کنید
+        </button>
+      </div>
+
+      <div class="step-nav">
+        <button
+          class="btn-ghost nav-prev"
+          type="button"
+          (click)="activeTab = 0"
+        >
+          <mat-icon>arrow_forward</mat-icon>مرحله قبل
+        </button>
+        <button
+          class="btn-primary"
+          type="button"
+          (click)="activeTab = 2"
+          [disabled]="questions.length === 0"
+        >
+          مرحله بعد<mat-icon>arrow_back</mat-icon>
+        </button>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- TAB 2 – شرکت‌کنندگان                                   -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <section class="tab-panel" *ngIf="activeTab === 2">
+      <!-- Toolbar -->
+      <div class="toolbar-card">
+        <div class="toolbar-right">
+          <div class="toolbar-icon" style="--c: #10b981">
+            <mat-icon>group</mat-icon>
+          </div>
+          <div>
+            <h2 class="toolbar-title">شرکت‌کنندگان</h2>
+            <p class="toolbar-sub">
+              <span class="count-badge green"
+                >{{ participants.length }} نفر</span
+              >
+              <span class="count-badge purple" *ngIf="hasDatasets">
+                {{ availableDatasets.length }} دیتاست
+              </span>
+              <span
+                class="count-badge amber"
+                *ngIf="
+                  participantSearch &&
+                  filteredParticipantItems.length !== participants.length
+                "
+              >
+                {{ filteredParticipantItems.length }} یافت شده
+              </span>
+            </p>
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <button
+            class="btn-outline"
+            type="button"
+            (click)="downloadParticipantsTemplate()"
+          >
+            <mat-icon>download</mat-icon><span>قالب</span>
+          </button>
+          <button class="btn-outline" type="button" (click)="pf.click()">
+            <mat-icon>upload_file</mat-icon><span>وارد کردن از اکسل</span>
+          </button>
+          <input
+            #pf
+            type="file"
+            accept=".xlsx,.xls"
+            (change)="importParticipants($event)"
+            hidden
+          />
+          <button class="btn-primary" type="button" (click)="addParticipant()">
+            <mat-icon>person_add</mat-icon>افزودن
+          </button>
+        </div>
+      </div>
+
+      <!-- Self Registration Notice -->
+      <div class="notice info" *ngIf="isSelfRegistrationEnabled">
+        <div class="notice-icon"><mat-icon>auto_awesome</mat-icon></div>
+        <div class="notice-body">
+          <strong>ثبت‌نام آزاد فعال است</strong>
+          <p>
+            شرکت‌کنندگانی که از سایت ثبت‌نام می‌کنند به صورت خودکار اضافه
+            می‌شوند.
+          </p>
+        </div>
+      </div>
+
+      <!-- Dataset Assignment Panel -->
+      <div class="dataset-panel" *ngIf="hasDatasets && participants.length > 0">
+        <div class="dataset-panel-head">
+          <div class="dataset-panel-icon"><mat-icon>dataset</mat-icon></div>
+          <div class="dataset-panel-info">
+            <h3>انتساب دیتاست</h3>
+            <p>
+              هر شرکت‌کننده می‌تواند دیتاست اختصاصی برای تصحیح آزمون داشته باشد
+            </p>
+          </div>
+          <div class="dataset-stats">
+            <div class="dstat">
+              <span class="dstat-num">{{ assignedCount }}</span>
+              <span class="dstat-lbl">انتساب‌شده</span>
+            </div>
+            <div class="dstat-div"></div>
+            <div class="dstat">
+              <span class="dstat-num">
+                {{ participants.length - assignedCount }}
+              </span>
+              <span class="dstat-lbl">بدون دیتاست</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bulk Assignment -->
+        <div class="bulk-bar" *ngIf="selectedCount > 0">
+          <div class="bulk-selected">
+            <div class="bulk-check"><mat-icon>check_circle</mat-icon></div>
+            <span
+              ><strong>{{ selectedCount }}</strong> نفر انتخاب شده</span
+            >
+          </div>
+          <div class="bulk-controls">
+            <mat-form-field appearance="outline" class="bulk-select">
+              <mat-label>انتخاب دیتاست</mat-label>
+              <mat-select [(value)]="bulkDatasetId">
+                <mat-option value="">— بدون دیتاست —</mat-option>
+                <mat-option
+                  *ngFor="let ds of availableDatasets"
+                  [value]="ds._id"
+                >
+                  <div class="ds-option">
+                    <mat-icon>dataset</mat-icon>{{ ds.title }}
+                  </div>
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+            <button
+              class="btn-assign"
+              type="button"
+              [disabled]="!bulkDatasetId"
+              (click)="assignDatasetToSelected()"
+            >
+              <mat-icon>done_all</mat-icon>اعمال
+            </button>
+            <button
+              class="btn-clear-sel"
+              type="button"
+              (click)="clearSelection()"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        </div>
+
+        <div
+          class="bulk-hint"
+          *ngIf="selectedCount === 0 && participants.length > 0"
+        >
+          <mat-icon>touch_app</mat-icon>
+          برای انتساب گروهی، شرکت‌کنندگان مورد نظر را از جدول زیر انتخاب کنید
+        </div>
+      </div>
+
+      <!-- Participants Search -->
+      <div class="p-search-wrap" *ngIf="participants.length > 0">
+        <mat-form-field appearance="outline" class="p-search-field">
+          <mat-icon matPrefix>search</mat-icon>
+          <input
+            matInput
+            class="p-search-input"
+            [value]="participantSearch"
+            (input)="onParticipantSearchChange($any($event.target).value)"
+            placeholder="جستجو بر اساس نام، شماره تلفن یا کد ملی..."
+          />
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            class="p-search-clear"
+            *ngIf="participantSearch"
+            (click)="clearParticipantSearch()"
+            matTooltip="پاک کردن جستجو"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </mat-form-field>
+      </div>
+
+      <!-- Participants Table -->
+      <div class="p-table-wrap" *ngIf="participants.length > 0">
+        <ng-container *ngIf="filteredParticipantItems.length > 0">
+          <table class="p-table">
+            <thead>
+              <tr>
+                <th class="col-check" *ngIf="hasDatasets">
+                  <mat-checkbox
+                    color="primary"
+                    [checked]="isAllOnPageSelected"
+                    [indeterminate]="selectedCount > 0 && !isAllOnPageSelected"
+                    (change)="toggleSelectAll()"
+                  ></mat-checkbox>
+                </th>
+                <th class="col-num">#</th>
+                <th class="col-name">نام و نام خانوادگی</th>
+                <th class="col-phone">شماره تلفن</th>
+                <th class="col-code">کد ملی</th>
+                <th class="col-dataset" *ngIf="hasDatasets">دیتاست</th>
+                <th class="col-actions">عملیات</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let p of participantsDataSource; let i = index"
+                [class.row-selected]="isParticipantSelected(i)"
+                [class.row-has-dataset]="
+                  hasDatasets && $any(p).control.get('datasetId')?.value
+                "
+              >
+                <td class="col-check" *ngIf="hasDatasets">
+                  <mat-checkbox
+                    color="primary"
+                    [checked]="isParticipantSelected(i)"
+                    (change)="toggleParticipantSelection(i)"
+                  ></mat-checkbox>
+                </td>
+
+                <td class="col-num">
+                  <span class="row-num">
+                    {{ (participantPage - 1) * participantPageSize + i + 1 }}
+                  </span>
+                </td>
+
+                <td class="col-name">
+                  <div class="name-cell">
+                    <div
+                      class="avatar"
+                      [style.background]="
+                        getAvatarColor($any(p).control.get('fullName')?.value)
+                      "
+                    >
+                      {{ ($any(p).control.get("fullName")?.value || "؟")[0] }}
+                    </div>
+                    <span class="name-text">
+                      {{ $any(p).control.get("fullName")?.value }}
+                    </span>
+                  </div>
+                </td>
+
+                <td class="col-phone">
+                  <code class="code-text">
+                    {{ $any(p).control.get("phoneNumber")?.value }}
+                  </code>
+                </td>
+
+                <td class="col-code">
+                  <code class="code-text">
+                    {{ $any(p).control.get("nationalCode")?.value }}
+                  </code>
+                </td>
+
+                <td class="col-dataset" *ngIf="hasDatasets">
+                  <div class="dataset-cell">
+                    <div
+                      class="ds-current"
+                      *ngIf="$any(p).control.get('datasetId')?.value"
+                      (click)="openDatasetPicker(i)"
+                      matTooltip="کلیک برای تغییر"
+                    >
+                      <mat-icon class="ds-dot">fiber_manual_record</mat-icon>
+                      <span>
+                        {{
+                          getDatasetTitle(
+                            $any(p).control.get("datasetId")?.value
+                          )
+                        }}
+                      </span>
+                      <mat-icon class="ds-edit">edit</mat-icon>
+                    </div>
+                    <button
+                      class="ds-assign-btn"
+                      type="button"
+                      *ngIf="!$any(p).control.get('datasetId')?.value"
+                      (click)="openDatasetPicker(i)"
+                    >
+                      <mat-icon>add</mat-icon>انتساب
+                    </button>
+                  </div>
+                </td>
+
+                <td class="col-actions">
+                  <div class="action-btns">
+                    <button
+                      mat-icon-button
+                      class="icon-btn edit"
+                      type="button"
+                      (click)="editParticipant(i)"
+                      matTooltip="ویرایش"
+                    >
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                    <button
+                      mat-icon-button
+                      class="icon-btn del"
+                      type="button"
+                      (click)="deleteParticipant(i)"
+                      matTooltip="حذف"
+                    >
+                      <mat-icon>delete_outline</mat-icon>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Pagination شرکت‌کنندگان -->
+          <div class="p-pagination" *ngIf="participantTotalPages > 1">
+            <button
+              class="page-btn"
+              type="button"
+              [disabled]="participantPage === 1"
+              (click)="goToParticipantPage(participantPage - 1)"
+            >
+              <mat-icon>chevron_right</mat-icon>
+            </button>
+            <button
+              class="page-num"
+              type="button"
+              *ngFor="let n of participantPageNumbers"
+              [class.active]="n === participantPage"
+              (click)="goToParticipantPage(n)"
+            >
+              {{ n }}
+            </button>
+            <button
+              class="page-btn"
+              type="button"
+              [disabled]="participantPage === participantTotalPages"
+              (click)="goToParticipantPage(participantPage + 1)"
+            >
+              <mat-icon>chevron_left</mat-icon>
+            </button>
+            <select
+              class="page-size"
+              (change)="onParticipantPageSizeChange(+$any($event.target).value)"
+            >
+              <option
+                *ngFor="let s of participantSizes"
+                [value]="s"
+                [selected]="s === participantPageSize"
+              >
+                {{ s }} ردیف
+              </option>
+            </select>
+          </div>
+        </ng-container>
+
+        <div
+          class="empty-box search-empty"
+          *ngIf="participantSearch && filteredParticipantItems.length === 0"
+        >
+          <div class="empty-icon green"><mat-icon>search_off</mat-icon></div>
+          <h3>شرکت‌کننده‌ای یافت نشد</h3>
+          <p>هیچ شرکت‌کننده‌ای با عبارت جستجو شده مطابقت ندارد.</p>
+          <button
+            class="btn-primary"
+            type="button"
+            (click)="clearParticipantSearch()"
+          >
+            <mat-icon>close</mat-icon>پاک کردن جستجو
+          </button>
+        </div>
+      </div>
+
+      <!-- Dataset Quick Picker Modal -->
+      <div
+        class="ds-picker-overlay"
+        *ngIf="showDatasetPicker"
+        (click)="closeDatasetPicker()"
+      >
+        <div class="ds-picker-modal" (click)="$event.stopPropagation()">
+          <div class="ds-picker-head">
+            <h4>انتخاب دیتاست</h4>
+            <button
+              class="icon-btn"
+              type="button"
+              (click)="closeDatasetPicker()"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+          <div class="ds-picker-body">
+            <div
+              class="ds-option-card"
+              *ngFor="let ds of availableDatasets"
+              [class.selected]="pickerDatasetId === ds._id"
+              (click)="pickerDatasetId = ds._id || ''"
+            >
+              <div class="ds-opt-icon"><mat-icon>dataset</mat-icon></div>
+              <div class="ds-opt-info">
+                <span class="ds-opt-title">{{ ds.title }}</span>
+                <span class="ds-opt-sub" *ngIf="ds.description">
+                  {{ ds.description }}
+                </span>
+
+                <span class="ds-opt-count">
+                  {{ $any(ds).answers?.length || $any(ds).stats?.answeredQuestions || 0 }} پاسخ
+                </span>
+              </div>
+              <mat-icon class="ds-opt-check" *ngIf="pickerDatasetId === ds._id">
+                check_circle
+              </mat-icon>
+            </div>
+
+            <!-- None option -->
+            <div
+              class="ds-option-card none-option"
+              [class.selected]="pickerDatasetId === ''"
+              (click)="pickerDatasetId = ''"
+            >
+              <div class="ds-opt-icon gray">
+                <mat-icon>remove_circle_outline</mat-icon>
+              </div>
+              <div class="ds-opt-info">
+                <span class="ds-opt-title">بدون دیتاست</span>
+                <span class="ds-opt-sub">حذف انتساب دیتاست</span>
+              </div>
+              <mat-icon class="ds-opt-check" *ngIf="pickerDatasetId === ''">
+                check_circle
+              </mat-icon>
+            </div>
+          </div>
+          <div class="ds-picker-foot">
+            <button
+              class="btn-ghost"
+              type="button"
+              (click)="closeDatasetPicker()"
+            >
+              انصراف
+            </button>
+            <button
+              class="btn-primary"
+              type="button"
+              (click)="confirmDatasetPicker()"
+            >
+              <mat-icon>check</mat-icon>تأیید
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty -->
+      <div class="empty-box" *ngIf="participants.length === 0">
+        <div class="empty-icon green"><mat-icon>group_add</mat-icon></div>
+        <h3>
+          {{
+            isSelfRegistrationEnabled
+              ? "شرکت‌کنندگان خودکار اضافه می‌شوند"
+              : "هنوز شرکت‌کننده‌ای نیست"
+          }}
+        </h3>
+        <p>
+          {{
+            isSelfRegistrationEnabled
+              ? "ثبت‌نام آزاد فعال است. می‌توانید دستی هم اضافه کنید."
+              : "از دکمه افزودن یا وارد کردن از اکسل استفاده کنید"
+          }}
+        </p>
+        <button class="btn-primary" type="button" (click)="addParticipant()">
+          <mat-icon>person_add</mat-icon>افزودن شرکت‌کننده
+        </button>
+      </div>
+
+      <!-- Step Nav -->
+      <div class="step-nav">
+        <button
+          class="btn-ghost nav-prev"
+          type="button"
+          (click)="activeTab = 1"
+        >
+          <mat-icon>arrow_forward</mat-icon>مرحله قبل
+        </button>
+        <button
+          class="btn-primary submit-btn"
+          type="button"
+          (click)="onSubmit()"
+          [disabled]="isLoading"
+        >
+          <mat-spinner *ngIf="isLoading" diameter="18"></mat-spinner>
+          <mat-icon *ngIf="!isLoading">{{
+            isEditMode ? "save" : "rocket_launch"
+          }}</mat-icon>
+          {{ isEditMode ? "ذخیره تغییرات" : "ایجاد آزمون" }}
+        </button>
+      </div>
+    </section>
+  </form>
+</div>

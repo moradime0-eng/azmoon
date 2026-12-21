@@ -1,0 +1,27 @@
+.pb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  &__track {
+    flex: 1;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  &__fill {
+    height: 100%;
+    border-radius: 100px;
+    transition: width 500ms;
+  }
+
+  &__label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+    min-width: 36px;
+    text-align: left;
+  }
+}

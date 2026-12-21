@@ -1,0 +1,737 @@
+<!-- ══ Skeleton ════════════════════════════════════════ -->
+<div class="skeleton-page" *ngIf="isLoading" dir="rtl">
+  <div class="skeleton-header">
+    <div class="skel skel-back"></div>
+    <div class="skel-header-mid">
+      <div class="skel skel-title"></div>
+      <div class="skel skel-chip"></div>
+    </div>
+    <div class="skel skel-btn"></div>
+  </div>
+  <div class="skeleton-card">
+    <div class="skeleton-card-body">
+      <div class="skeleton-info-row">
+        <div class="skel skel-info" *ngFor="let i of [1, 2, 3, 4]"></div>
+      </div>
+    </div>
+  </div>
+  <div class="skeleton-stats">
+    <div class="skel skel-stat" *ngFor="let i of [1, 2, 3]"></div>
+  </div>
+  <div class="skeleton-card">
+    <div class="skel skel-tabs"></div>
+    <div class="skeleton-card-body">
+      <div class="skel skel-q" *ngFor="let i of [1, 2, 3, 4]"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Page ════════════════════════════════════════════ -->
+<div class="page" *ngIf="!isLoading" dir="rtl">
+
+  <!-- Not Found -->
+  <div class="not-found-wrap" *ngIf="notFound" @fadeIn>
+    <div class="nf-card">
+      <div class="nf-icon"><mat-icon>search_off</mat-icon></div>
+      <h2>آزمون یافت نشد</h2>
+      <p>آزمون مورد نظر وجود ندارد یا حذف شده است.</p>
+      <button class="nf-btn" (click)="goBack()">
+        <mat-icon>arrow_forward</mat-icon>بازگشت به لیست
+      </button>
+    </div>
+  </div>
+
+  <ng-container *ngIf="!notFound && test">
+
+    <!-- ══ Header ══════════════════════════════════════ -->
+    <header class="page-header" @fadeIn>
+      <div class="ph-top">
+        <button class="back-btn" (click)="goBack()">
+          <mat-icon>arrow_forward</mat-icon>
+          <span>بازگشت</span>
+        </button>
+        <div class="ph-actions">
+          <button class="action-btn ab-refresh" (click)="refreshData()" matTooltip="بروزرسانی">
+            <mat-icon>refresh</mat-icon><span>بروزرسانی</span>
+          </button>
+          <button class="action-btn ab-edit" (click)="editTest()">
+            <mat-icon>edit</mat-icon><span>ویرایش</span>
+          </button>
+          <button class="action-btn ab-results" (click)="viewResults()">
+            <mat-icon>assessment</mat-icon><span>نتایج</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="ph-title-row">
+        <h1>{{ test.title }}</h1>
+        <span class="status-chip" [ngClass]="getStatusClass()">
+          <span class="sc-dot"></span>
+          <mat-icon>{{ getStatusIcon() }}</mat-icon>
+          {{ getStatusLabel() }}
+        </span>
+        <span class="live-indicator" *ngIf="isExamOngoing">
+          <span class="live-dot"></span>
+          {{ participantStatusCounts.in_progress }} نفر در حال آزمون
+        </span>
+      </div>
+
+      <!-- ══ Test Code Banner ══════════════════════════ -->
+      <div class="test-code-banner" *ngIf="testCode" @fadeIn>
+        <div class="tcb-inner">
+          <div class="tcb-icon">
+            <mat-icon>confirmation_number</mat-icon>
+          </div>
+          <div class="tcb-body">
+            <span class="tcb-label">کد آزمون</span>
+            <span class="tcb-hint">
+              این کد توسط سرپرست جلسه برای شرکت‌کنندگان اعلام می‌شود
+            </span>
+          </div>
+          <div class="tcb-code-wrap">
+            <span class="tcb-code">{{ testCode }}</span>
+            <button
+              class="tcb-copy-btn"
+              (click)="copyTestCode()"
+              [class.copied]="codeCopied"
+              [matTooltip]="codeCopied ? 'کپی شد!' : 'کپی کد'"
+            >
+              <mat-icon>{{ codeCopied ? "check" : "content_copy" }}</mat-icon>
+              <span>{{ codeCopied ? "کپی شد" : "کپی" }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ph-meta">
+        <div class="pm-item">
+          <mat-icon>calendar_today</mat-icon>
+          <span>{{ formatDate(test.startTime) }}</span>
+        </div>
+        <span class="pm-dot">·</span>
+        <div class="pm-item">
+          <mat-icon>schedule</mat-icon>
+          <span>{{ formatTime(test.startTime) }}</span>
+        </div>
+        <span class="pm-dot">·</span>
+        <div class="pm-item">
+          <mat-icon>timer</mat-icon>
+          <span>{{ test.duration }} دقیقه</span>
+        </div>
+        <ng-container *ngIf="test.organization">
+          <span class="pm-dot">·</span>
+          <div class="pm-item">
+            <mat-icon>business</mat-icon>
+            <span>{{ test.organization }}</span>
+          </div>
+        </ng-container>
+        <ng-container *ngIf="test.passThreshold !== undefined">
+          <span class="pm-dot">·</span>
+          <div class="pm-item">
+            <mat-icon>grade</mat-icon>
+            <span>قبولی {{ test.passThreshold }}٪</span>
+          </div>
+        </ng-container>
+      </div>
+    </header>
+
+    <!-- Description -->
+    <div class="desc-block" *ngIf="test.description" @fadeIn>
+      <mat-icon>info_outline</mat-icon>
+      <p>{{ test.description }}</p>
+    </div>
+
+    <!-- ══ Quick Stats ══════════════════════════════════ -->
+    <div class="quick-stats" *ngIf="statistics" @fadeIn>
+      <div class="qs-item">
+        <div class="qs-icon qs-purple"><mat-icon>quiz</mat-icon></div>
+        <div class="qs-body">
+          <span class="qs-val">{{ statistics.totalQuestions }}</span>
+          <span class="qs-lbl">سوال</span>
+        </div>
+      </div>
+      <div class="qs-sep"></div>
+      <div class="qs-item">
+        <div class="qs-icon qs-blue"><mat-icon>people</mat-icon></div>
+        <div class="qs-body">
+          <span class="qs-val">{{ statistics.totalParticipants }}</span>
+          <span class="qs-lbl">شرکت‌کننده</span>
+        </div>
+      </div>
+      <div class="qs-sep"></div>
+      <div class="qs-item">
+        <div class="qs-icon qs-amber"><mat-icon>hourglass_top</mat-icon></div>
+        <div class="qs-body">
+          <span class="qs-val">{{ statistics.inProgressParticipants || 0 }}</span>
+          <span class="qs-lbl">در حال آزمون</span>
+        </div>
+      </div>
+      <div class="qs-sep"></div>
+      <div class="qs-item">
+        <div class="qs-icon qs-green"><mat-icon>check_circle</mat-icon></div>
+        <div class="qs-body">
+          <span class="qs-val">{{ statistics.completedParticipants }}</span>
+          <span class="qs-lbl">تکمیل‌شده</span>
+        </div>
+      </div>
+      <div class="qs-sep"></div>
+      <div class="qs-item">
+        <div class="qs-icon qs-orange"><mat-icon>percent</mat-icon></div>
+        <div class="qs-body">
+          <span class="qs-val">{{ getProgressPercentage() }}٪</span>
+          <span class="qs-lbl">نرخ تکمیل</span>
+        </div>
+      </div>
+      <ng-container *ngIf="results">
+        <div class="qs-sep"></div>
+        <div class="qs-item">
+          <div class="qs-icon qs-teal"><mat-icon>insights</mat-icon></div>
+          <div class="qs-body">
+            <span class="qs-val">{{ results.averageScore }}٪</span>
+            <span class="qs-lbl">میانگین</span>
+          </div>
+        </div>
+      </ng-container>
+    </div>
+
+    <!-- ══ Tabs ════════════════════════════════════════ -->
+    <div class="tabs-wrapper" @fadeIn>
+      <nav class="tabs-nav">
+        <button
+          class="tab-btn"
+          [class.active]="activeTab === 'questions'"
+          (click)="setTab('questions')"
+        >
+          <mat-icon>quiz</mat-icon>
+          <span class="tb-label">سوالات</span>
+          <span class="tb-count">{{ questions.length }}</span>
+        </button>
+
+        <button
+          class="tab-btn"
+          [class.active]="activeTab === 'participants'"
+          (click)="setTab('participants')"
+        >
+          <mat-icon>people</mat-icon>
+          <span class="tb-label">شرکت‌کنندگان</span>
+          <span class="tb-count">{{ participants.length }}</span>
+          <span class="tb-live" *ngIf="participantStatusCounts.in_progress > 0">
+            {{ participantStatusCounts.in_progress }}
+          </span>
+        </button>
+
+        <button
+          class="tab-btn"
+          [class.active]="activeTab === 'results'"
+          (click)="setTab('results')"
+          *ngIf="results"
+        >
+          <mat-icon>leaderboard</mat-icon>
+          <span class="tb-label">تحلیل نتایج</span>
+        </button>
+      </nav>
+
+      <!-- ════ Questions Tab ════════════════════════════ -->
+      <div class="tab-panel" *ngIf="activeTab === 'questions'" @fadeInFast>
+
+        <!-- Filters -->
+        <div class="filter-row">
+          <div class="search-input">
+            <mat-icon class="si-icon">search</mat-icon>
+            <input
+              type="text"
+              [(ngModel)]="questionSearch"
+              (ngModelChange)="onQuestionFilterChange()"
+              placeholder="جستجو در سوالات..."
+            />
+            <button
+              class="si-clear"
+              *ngIf="questionSearch"
+              (click)="questionSearch = ''; onQuestionFilterChange()"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+
+          <div class="filter-chips">
+            <button
+              class="chip"
+              [class.active]="questionTypeFilter === 'all'"
+              (click)="questionTypeFilter = 'all'; onQuestionFilterChange()"
+            >
+              همه <span class="chip-n">{{ questionTypeCounts.all }}</span>
+            </button>
+            <button
+              class="chip ch-blue"
+              [class.active]="questionTypeFilter === 'test'"
+              (click)="questionTypeFilter = 'test'; onQuestionFilterChange()"
+              *ngIf="questionTypeCounts.test > 0"
+            >
+              <mat-icon>radio_button_checked</mat-icon>
+              چند گزینه‌ای
+              <span class="chip-n">{{ questionTypeCounts.test }}</span>
+            </button>
+            <button
+              class="chip ch-purple"
+              [class.active]="questionTypeFilter === 'descriptive'"
+              (click)="questionTypeFilter = 'descriptive'; onQuestionFilterChange()"
+              *ngIf="questionTypeCounts.descriptive > 0"
+            >
+              <mat-icon>edit_note</mat-icon>
+              تشریحی
+              <span class="chip-n">{{ questionTypeCounts.descriptive }}</span>
+            </button>
+            <button
+              class="chip ch-orange"
+              [class.active]="questionTypeFilter === 'numerical'"
+              (click)="questionTypeFilter = 'numerical'; onQuestionFilterChange()"
+              *ngIf="questionTypeCounts.numerical > 0"
+            >
+              <mat-icon>pin</mat-icon>
+              عددی
+              <span class="chip-n">{{ questionTypeCounts.numerical }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="active-filters" *ngIf="hasActiveFilters" @fadeInFast>
+          <mat-icon>filter_alt</mat-icon>
+          <span>{{ filteredQuestions.length }} نتیجه از {{ questions.length }}</span>
+          <button (click)="clearQuestionFilters()">
+            <mat-icon>clear</mat-icon> پاک کردن
+          </button>
+        </div>
+
+        <div class="pg-info-row" *ngIf="filteredQuestions.length > 0">
+          <span class="pg-info-text">
+            نمایش {{ questionRangeStart }} تا {{ questionRangeEnd }} از
+            {{ filteredQuestions.length }} سوال
+          </span>
+          <div class="pg-size-select">
+            <label>تعداد در صفحه:</label>
+            <select [ngModel]="questionPageSize" (ngModelChange)="onQuestionPageSizeChange($event)">
+              <option *ngFor="let s of questionPageSizeOptions" [ngValue]="s">{{ s }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Question list -->
+        <div
+          class="q-list"
+          *ngIf="filteredQuestions.length > 0; else noQuestions"
+          [@listStagger]="pagedQuestions.length"
+        >
+          <div
+            class="q-card"
+            *ngFor="let q of pagedQuestions; let i = index; trackBy: trackByQuestionId"
+            [class.q-open]="expandedQuestionIndex === questionGlobalIndex + i"
+          >
+            <!-- Header row -->
+            <div class="q-head" (click)="toggleQuestion(questionGlobalIndex + i)">
+              <div class="q-num" [ngClass]="getQuestionTypeClass(q.questionType)">
+                {{ questionGlobalIndex + i + 1 }}
+              </div>
+              <div class="q-mid">
+                <div class="q-type" [ngClass]="getQuestionTypeClass(q.questionType)">
+                  <mat-icon>{{ getQuestionTypeIcon(q.questionType) }}</mat-icon>
+                  {{ getQuestionTypeLabel(q.questionType) }}
+                </div>
+                <!-- ✅ پیش‌نمایش با فرمت‌بندی -->
+                <p
+                  class="q-preview"
+                  [innerHTML]="renderQuestionHtml(q.questionText)"
+                ></p>
+              </div>
+              <div class="q-end">
+                <div class="q-weight" *ngIf="q.weight !== undefined">
+                  <mat-icon>star</mat-icon>
+                  <span>{{ q.weight }}</span>
+                </div>
+                <div
+                  class="q-chevron"
+                  [class.rotated]="expandedQuestionIndex === questionGlobalIndex + i"
+                >
+                  <mat-icon>keyboard_arrow_down</mat-icon>
+                </div>
+              </div>
+            </div>
+
+            <!-- Expanded body -->
+            <div
+              class="q-body"
+              *ngIf="expandedQuestionIndex === questionGlobalIndex + i"
+              @slideDown
+            >
+              <!-- ✅ متن کامل سوال با فرمت‌بندی -->
+              <div class="q-full">
+                <mat-icon>help_outline</mat-icon>
+                <p [innerHTML]="renderQuestionHtml(q.questionText)"></p>
+              </div>
+
+              <div class="q-weight-detail" *ngIf="q.weight !== undefined">
+                <mat-icon>star</mat-icon>
+                <span>بارم این سوال: <strong>{{ q.weight }} نمره</strong></span>
+              </div>
+
+              <!-- Options (test type) -->
+              <div class="q-opts" *ngIf="q.questionType === 'test' && q.options?.length">
+                <div
+                  class="q-opt"
+                  *ngFor="let opt of q.options; let oi = index"
+                  [class.correct]="q.correctAnswer === oi"
+                >
+                  <div class="qo-marker">
+                    <span *ngIf="q.correctAnswer !== oi">{{ persianLetters[oi] }}</span>
+                    <mat-icon *ngIf="q.correctAnswer === oi">check</mat-icon>
+                  </div>
+                  <span class="qo-txt">{{ opt.text }}</span>
+                  <span class="qo-badge" *ngIf="q.correctAnswer === oi">✓ صحیح</span>
+                </div>
+              </div>
+
+              <!-- Answer hint (non-test types) -->
+              <div class="q-ans" *ngIf="q.questionType !== 'test'">
+                <mat-icon>lightbulb</mat-icon>
+                <div>
+                  <small>پاسخ صحیح</small>
+                  <strong>{{ getCorrectAnswerText(q) }}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination-bar" *ngIf="filteredQuestions.length > 0 && questionTotalPages > 1">
+          <button
+            class="pg-btn"
+            [disabled]="questionPage === 1"
+            (click)="goToQuestionPage(questionPage - 1)"
+          >
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+          <ng-container *ngFor="let p of questionPageNumbers">
+            <span class="pg-ellipsis" *ngIf="p === -1">…</span>
+            <button
+              class="pg-btn pg-num"
+              *ngIf="p !== -1"
+              [class.pg-active]="p === questionPage"
+              (click)="goToQuestionPage(p)"
+            >
+              {{ p }}
+            </button>
+          </ng-container>
+          <button
+            class="pg-btn"
+            [disabled]="questionPage === questionTotalPages"
+            (click)="goToQuestionPage(questionPage + 1)"
+          >
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+        </div>
+
+        <ng-template #noQuestions>
+          <div class="empty" @fadeIn>
+            <mat-icon>{{ hasActiveFilters ? "search_off" : "quiz" }}</mat-icon>
+            <h3>{{ hasActiveFilters ? "نتیجه‌ای یافت نشد" : "سوالی ثبت نشده" }}</h3>
+            <p>{{ hasActiveFilters ? "فیلترها را تغییر دهید." : "هنوز سوالی تعریف نشده است." }}</p>
+            <button *ngIf="hasActiveFilters" (click)="clearQuestionFilters()">
+              <mat-icon>refresh</mat-icon> پاک کردن فیلترها
+            </button>
+          </div>
+        </ng-template>
+      </div>
+
+      <!-- ════ Participants Tab ═════════════════════════ -->
+      <div class="tab-panel" *ngIf="activeTab === 'participants'" @fadeInFast>
+
+        <!-- Filters -->
+        <div class="filter-row">
+          <div class="search-input">
+            <mat-icon class="si-icon">search</mat-icon>
+            <input
+              type="text"
+              [(ngModel)]="participantSearch"
+              (ngModelChange)="onParticipantFilterChange()"
+              placeholder="نام، تلفن یا کد ملی..."
+            />
+            <button
+              class="si-clear"
+              *ngIf="participantSearch"
+              (click)="participantSearch = ''; onParticipantFilterChange()"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+
+          <div class="filter-chips">
+            <button
+              class="chip"
+              [class.active]="participantStatusFilter === 'all'"
+              (click)="participantStatusFilter = 'all'; onParticipantFilterChange()"
+            >
+              همه <span class="chip-n">{{ participantStatusCounts.all }}</span>
+            </button>
+            <button
+              class="chip ch-green"
+              [class.active]="participantStatusFilter === 'completed'"
+              (click)="participantStatusFilter = 'completed'; onParticipantFilterChange()"
+              *ngIf="participantStatusCounts.completed > 0"
+            >
+              <mat-icon>check_circle</mat-icon>
+              تکمیل‌شده
+              <span class="chip-n">{{ participantStatusCounts.completed }}</span>
+            </button>
+            <button
+              class="chip ch-amber"
+              [class.active]="participantStatusFilter === 'in_progress'"
+              (click)="participantStatusFilter = 'in_progress'; onParticipantFilterChange()"
+              *ngIf="participantStatusCounts.in_progress > 0"
+            >
+              <mat-icon>hourglass_top</mat-icon>
+              در حال آزمون
+              <span class="chip-n">{{ participantStatusCounts.in_progress }}</span>
+            </button>
+            <button
+              class="chip ch-blue"
+              [class.active]="participantStatusFilter === 'timed_out'"
+              (click)="participantStatusFilter = 'timed_out'; onParticipantFilterChange()"
+              *ngIf="participantStatusCounts.timed_out > 0"
+            >
+              <mat-icon>timer_off</mat-icon>
+              زمان تمام شده
+              <span class="chip-n">{{ participantStatusCounts.timed_out }}</span>
+            </button>
+            <button
+              class="chip ch-purple"
+              [class.active]="participantStatusFilter === 'force_submitted'"
+              (click)="participantStatusFilter = 'force_submitted'; onParticipantFilterChange()"
+              *ngIf="participantStatusCounts.force_submitted > 0"
+            >
+              <mat-icon>send</mat-icon>
+              تحویل اجباری
+              <span class="chip-n">{{ participantStatusCounts.force_submitted }}</span>
+            </button>
+            <button
+              class="chip ch-gray"
+              [class.active]="participantStatusFilter === 'not_taken'"
+              (click)="participantStatusFilter = 'not_taken'; onParticipantFilterChange()"
+              *ngIf="participantStatusCounts.not_taken > 0"
+            >
+              <mat-icon>radio_button_unchecked</mat-icon>
+              شرکت‌نکرده
+              <span class="chip-n">{{ participantStatusCounts.not_taken }}</span>
+            </button>
+
+            <span class="chip-separator"></span>
+
+            <button
+              class="chip ch-export"
+              (click)="exportParticipantsToExcel(participantStatusFilter)"
+              matTooltip="خروجی اکسل شرکت‌کنندگان"
+            >
+              <mat-icon>file_download</mat-icon>
+              <span>خروجی اکسل</span>
+              <span class="chip-n">{{ filteredParticipants.length }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="active-filters" *ngIf="hasActiveParticipantFilters" @fadeInFast>
+          <mat-icon>filter_alt</mat-icon>
+          <span>{{ filteredParticipants.length }} نفر از {{ participants.length }}</span>
+          <button (click)="clearParticipantFilters()">
+            <mat-icon>clear</mat-icon> پاک کردن
+          </button>
+        </div>
+
+        <div class="pg-info-row" *ngIf="filteredParticipants.length > 0">
+          <span class="pg-info-text">
+            نمایش {{ participantRangeStart }} تا {{ participantRangeEnd }} از
+            {{ filteredParticipants.length }} نفر
+          </span>
+          <div class="pg-size-select">
+            <label>تعداد در صفحه:</label>
+            <select [ngModel]="participantPageSize" (ngModelChange)="onParticipantPageSizeChange($event)">
+              <option *ngFor="let s of participantPageSizeOptions" [ngValue]="s">{{ s }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Participant list -->
+        <div
+          class="p-list"
+          *ngIf="filteredParticipants.length > 0; else noParticipants"
+          [@listStagger]="pagedParticipants.length"
+        >
+          <div
+            class="p-row"
+            *ngFor="let p of pagedParticipants; trackBy: trackByParticipantId"
+          >
+            <div class="p-avatar" [ngClass]="getParticipantStatusClass(p.participationStatus)">
+              <mat-icon>person</mat-icon>
+            </div>
+            <div class="p-info">
+              <div class="p-name-line">
+                <h4>{{ p.fullName }}</h4>
+                <span class="p-tag" [ngClass]="getParticipantStatusClass(p.participationStatus)">
+                  <mat-icon>{{ getParticipantStatusIcon(p.participationStatus) }}</mat-icon>
+                  {{ getParticipantStatusLabel(p.participationStatus) }}
+                </span>
+                <span
+                  class="p-live-dot"
+                  *ngIf="p.hasActiveSession"
+                  matTooltip="آنلاین — در حال آزمون‌دهی"
+                ></span>
+              </div>
+              <div class="p-meta">
+                <span><mat-icon>phone</mat-icon>{{ p.phoneNumber }}</span>
+                <span class="pm-dot">·</span>
+                <span><mat-icon>badge</mat-icon>{{ p.nationalCode }}</span>
+              </div>
+            </div>
+            <div
+              class="p-score"
+              *ngIf="p.participationStatus === 'completed' || p.participationStatus === 'timed_out'"
+            >
+              <div
+                class="p-score-circle"
+                [class.good]="(p.percentage || 0) >= 50"
+                [class.bad]="(p.percentage || 0) < 50"
+              >
+                <svg viewBox="0 0 44 44">
+                  <circle cx="22" cy="22" r="17" fill="none" stroke="currentColor"
+                    stroke-width="3.5" opacity="0.15"/>
+                  <circle cx="22" cy="22" r="17" fill="none" stroke="currentColor"
+                    stroke-width="3.5" stroke-linecap="round"
+                    [attr.stroke-dasharray]="106.8"
+                    [attr.stroke-dashoffset]="106.8 - (106.8 * (p.percentage || 0)) / 100"
+                    transform="rotate(-90 22 22)"/>
+                </svg>
+                <span>{{ p.percentage }}٪</span>
+              </div>
+              <small>{{ p.score }} نمره</small>
+            </div>
+            <div class="p-in-progress" *ngIf="p.participationStatus === 'in_progress'">
+              <div class="p-progress-anim">
+                <span></span><span></span><span></span>
+              </div>
+              <small>در حال آزمون</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        <div
+          class="pagination-bar"
+          *ngIf="filteredParticipants.length > 0 && participantTotalPages > 1"
+        >
+          <button
+            class="pg-btn"
+            [disabled]="participantPage === 1"
+            (click)="goToParticipantPage(participantPage - 1)"
+          >
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+          <ng-container *ngFor="let p of participantPageNumbers">
+            <span class="pg-ellipsis" *ngIf="p === -1">…</span>
+            <button
+              class="pg-btn pg-num"
+              *ngIf="p !== -1"
+              [class.pg-active]="p === participantPage"
+              (click)="goToParticipantPage(p)"
+            >
+              {{ p }}
+            </button>
+          </ng-container>
+          <button
+            class="pg-btn"
+            [disabled]="participantPage === participantTotalPages"
+            (click)="goToParticipantPage(participantPage + 1)"
+          >
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+        </div>
+
+        <ng-template #noParticipants>
+          <div class="empty" @fadeIn>
+            <mat-icon>{{ hasActiveParticipantFilters ? "search_off" : "people_outline" }}</mat-icon>
+            <h3>{{ hasActiveParticipantFilters ? "نتیجه‌ای یافت نشد" : "شرکت‌کننده‌ای نیست" }}</h3>
+            <p>{{ hasActiveParticipantFilters ? "فیلترها را تغییر دهید." : "هنوز کسی ثبت‌نام نکرده." }}</p>
+            <button *ngIf="hasActiveParticipantFilters" (click)="clearParticipantFilters()">
+              <mat-icon>refresh</mat-icon> پاک کردن فیلترها
+            </button>
+          </div>
+        </ng-template>
+      </div>
+
+      <!-- ════ Results Tab ══════════════════════════════ -->
+      <div class="tab-panel" *ngIf="activeTab === 'results' && results" @fadeInFast>
+        <div class="results-view">
+          <div class="rv-top">
+            <div class="rv-circle-wrap">
+              <svg viewBox="0 0 160 160">
+                <circle cx="80" cy="80" r="65" fill="none" stroke="#f0f0f5" stroke-width="10"/>
+                <circle
+                  cx="80" cy="80" r="65" fill="none"
+                  [attr.stroke]="getScoreColor(results.averageScore)"
+                  stroke-width="10" stroke-linecap="round"
+                  [attr.stroke-dasharray]="408.4"
+                  [attr.stroke-dashoffset]="408.4 - (408.4 * (results.averageScore || 0)) / 100"
+                  transform="rotate(-90 80 80)"
+                />
+              </svg>
+              <div class="rv-circle-text">
+                <span class="rv-num" [style.color]="getScoreColor(results.averageScore)">
+                  {{ results.averageScore }}
+                </span>
+                <span class="rv-pct">٪</span>
+                <span class="rv-lbl">میانگین</span>
+              </div>
+            </div>
+
+            <div class="rv-side-stats">
+              <div class="rv-ss high">
+                <mat-icon>arrow_upward</mat-icon>
+                <div>
+                  <span class="rv-ss-val">{{ results.highestScore }}٪</span>
+                  <span class="rv-ss-lbl">بیشترین</span>
+                </div>
+              </div>
+              <div class="rv-ss low">
+                <mat-icon>arrow_downward</mat-icon>
+                <div>
+                  <span class="rv-ss-val">{{ results.lowestScore }}٪</span>
+                  <span class="rv-ss-lbl">کمترین</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rv-pass-section">
+            <h3><mat-icon>how_to_reg</mat-icon> قبول / مردود</h3>
+            <div class="rv-pass-bar">
+              <div class="rvpb-fill pass" [style.width.%]="getPassRate()">
+                <span *ngIf="getPassRate() > 15">{{ getPassRate() }}٪</span>
+              </div>
+              <div class="rvpb-fill fail" [style.width.%]="100 - getPassRate()">
+                <span *ngIf="100 - getPassRate() > 15">{{ 100 - getPassRate() }}٪</span>
+              </div>
+            </div>
+            <div class="rv-pass-legend">
+              <div class="rv-pl pass">
+                <mat-icon>thumb_up</mat-icon>
+                <span>{{ results.passedParticipants }} نفر قبول</span>
+              </div>
+              <div class="rv-pl fail">
+                <mat-icon>thumb_down</mat-icon>
+                <span>{{ results.failedParticipants }} نفر مردود</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /tabs-wrapper -->
+  </ng-container>
+</div>

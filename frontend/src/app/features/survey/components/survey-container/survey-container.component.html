@@ -1,0 +1,178 @@
+<!-- src/app/features/survey/components/survey-container/survey-container.component.html -->
+<div class="survey-wrapper" dir="rtl">
+
+  <!-- Loading -->
+  <ng-container *ngIf="isLoading">
+    <div class="survey-loading">
+      <div class="spinner"></div>
+      <p>در حال بارگذاری پرسشنامه...</p>
+    </div>
+  </ng-container>
+
+  <!-- Error -->
+  <ng-container *ngIf="!isLoading && loadError">
+    <div class="survey-error">
+      <div class="error-icon">⚠️</div>
+      <h2>خطا در بارگذاری</h2>
+      <p>{{ loadError }}</p>
+    </div>
+  </ng-container>
+
+  <!-- Main Content -->
+  <ng-container *ngIf="!isLoading && !loadError && template">
+
+    <!-- Resume Dialog -->
+    <div class="overlay" *ngIf="showResumeDialog">
+      <div class="dialog">
+        <div class="dialog__icon">🔄</div>
+        <h2 class="dialog__title">ادامه پرسشنامه</h2>
+        <p class="dialog__desc">
+          شما قبلاً این پرسشنامه را تا مرحله
+          <strong>{{ resumeStepLabel }}</strong>
+          تکمیل کرده‌اید.
+          آیا می‌خواهید ادامه دهید؟
+        </p>
+        <div class="dialog__actions">
+          <button class="btn btn--primary" (click)="onResume()">
+            ادامه از همین جا
+          </button>
+          <button class="btn btn--ghost" (click)="onStartFresh()">
+            شروع مجدد
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Login Dialog -->
+    <div class="overlay" *ngIf="showLoginDialog" (click)="onLoginCancel()">
+      <div class="dialog login-dialog" (click)="$event.stopPropagation()">
+
+        <button class="dialog__close" (click)="onLoginCancel()" type="button">
+          ✕
+        </button>
+
+        <div class="dialog__header">
+          <div class="dialog__icon">🔐</div>
+          <h2 class="dialog__title">{{ loginTitle }}</h2>
+          <p class="dialog__desc">{{ loginSubtitle }}</p>
+        </div>
+
+        <form class="login-form" (ngSubmit)="onLoginSubmit()" #lf="ngForm">
+          <div class="form-group">
+            <label class="form-label" for="lPhone">شماره تلفن</label>
+            <input
+              id="lPhone"
+              type="tel"
+              class="form-control"
+              placeholder="09121234567"
+              [(ngModel)]="loginPhone"
+              name="loginPhone"
+              [disabled]="loginLoading"
+              autocomplete="tel"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="lCode">کد پرسنلی</label>
+            <input
+              id="lCode"
+              type="text"
+              class="form-control"
+              placeholder="کد پرسنلی خود را وارد کنید"
+              [(ngModel)]="loginCode"
+              name="loginCode"
+              [disabled]="loginLoading"
+              autocomplete="off"
+              required
+            />
+          </div>
+
+          <div class="alert alert--error" *ngIf="loginError">
+            <span>⚠️</span>
+            <span>{{ loginError }}</span>
+          </div>
+
+          <div class="form-actions">
+            <button
+              type="submit"
+              class="btn btn--primary btn--full"
+              [disabled]="loginLoading || !loginPhone.trim() || !loginCode.trim()"
+            >
+              <span class="btn-spinner" *ngIf="loginLoading"></span>
+              <span>{{ loginLoading ? 'در حال بررسی...' : loginButtonText }}</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn btn--ghost btn--full"
+              (click)="onLoginCancel()"
+              [disabled]="loginLoading"
+            >
+              انصراف
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Survey Steps -->
+    <ng-container [ngSwitch]="currentStep">
+
+      <!-- Landing -->
+      <ng-container *ngSwitchCase="'landing'">
+        <app-survey-landing
+          [template]="template"
+          (start)="startNewSurvey()"
+        ></app-survey-landing>
+      </ng-container>
+
+      <!-- Demographics -->
+      <ng-container *ngSwitchCase="'demographics'">
+        <app-survey-demographics
+          [template]="template"
+        ></app-survey-demographics>
+      </ng-container>
+
+      <!-- Main Questions -->
+      <ng-container *ngSwitchCase="'main_questions'">
+        <app-survey-questions
+          [template]="template"
+        ></app-survey-questions>
+      </ng-container>
+
+      <!-- MTM Intro -->
+      <ng-container *ngSwitchCase="'mtm_intro'">
+        <app-survey-mtm-intro
+          [template]="template"
+        ></app-survey-mtm-intro>
+      </ng-container>
+
+      <!-- MTM Questions -->
+      <ng-container *ngSwitchCase="'mtm_questions'">
+        <app-survey-mtm-questions
+          [template]="template"
+        ></app-survey-mtm-questions>
+      </ng-container>
+
+<!-- Completion -->
+<ng-container *ngSwitchCase="'completion'">
+  <app-survey-completion
+    [template]="template"
+  ></app-survey-completion>
+</ng-container>
+
+<ng-container *ngSwitchCase="'submitted'">
+  <app-survey-completion
+    [template]="template"
+  ></app-survey-completion>
+</ng-container>
+
+    </ng-container>
+
+    <!-- ★ Music Player — floating above everything -->
+    <app-survey-music-player *ngIf="hasMusicEnabled"></app-survey-music-player>
+
+  </ng-container>
+
+</div>

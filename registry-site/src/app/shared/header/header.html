@@ -1,0 +1,167 @@
+<header class="app-header" dir="rtl">
+  <div class="header-inner">
+
+    <!-- Logo -->
+    <a class="header-logo" routerLink="/dashboard">
+      <div class="logo-icon">
+        <mat-icon>school</mat-icon>
+      </div>
+      <div class="logo-text">
+        <span class="logo-title">سامانه آزمون</span>
+        <span class="logo-sub">ثبت‌نام و مدیریت</span>
+      </div>
+    </a>
+
+    <!-- Desktop Nav -->
+    <nav class="header-nav" *ngIf="auth.isLoggedIn()">
+<a class="nav-link" routerLink="/landing" routerLinkActive="active">
+        <mat-icon>home</mat-icon>
+        <span>کاتالوگ آزمون ها</span>
+      </a>
+      <a
+        class="nav-link"
+        routerLink="/dashboard"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <mat-icon>dashboard</mat-icon>
+        <span>داشبورد</span>
+      </a>
+      <a class="nav-link" routerLink="/calendar" routerLinkActive="active">
+        <mat-icon>calendar_month</mat-icon>
+        <span>تقویم آزمون‌ها</span>
+      </a>
+      <a class="nav-link" routerLink="/my-registrations" routerLinkActive="active">
+        <mat-icon>assignment</mat-icon>
+        <span>ثبت‌نام‌های من</span>
+      </a>
+    </nav>
+
+    <!-- User Actions -->
+    <div class="header-actions" *ngIf="auth.isLoggedIn(); else guestActions">
+      <div class="user-menu-wrapper">
+
+        <!-- User Button -->
+        <button
+          class="user-btn"
+          (click)="toggleDropdown($event)"
+          aria-label="منوی کاربر"
+        >
+          <div class="avatar">{{ userInitials }}</div>
+          <span class="user-name">{{ userName }}</span>
+          <mat-icon class="chevron" [class.rotated]="isDropdownOpen">
+            expand_more
+          </mat-icon>
+        </button>
+
+        <!-- DESKTOP DROPDOWN -->
+        <div class="desktop-dropdown" [class.open]="isDropdownOpen">
+          <div class="dropdown-user-info">
+            <div class="dropdown-avatar">{{ userInitials }}</div>
+            <div class="dropdown-user-text">
+              <p class="dropdown-user-name">{{ userName }}</p>
+              <p class="dropdown-user-role">کاربر سامانه</p>
+            </div>
+          </div>
+
+          <div class="dropdown-divider"></div>
+
+          <a class="dropdown-item" routerLink="/profile" (click)="closeDropdown()">
+            <mat-icon>manage_accounts</mat-icon>
+            <span>پروفایل من</span>
+          </a>
+          <a class="dropdown-item" routerLink="/my-registrations" (click)="closeDropdown()">
+            <mat-icon>assignment</mat-icon>
+            <span>ثبت‌نام‌های من</span>
+          </a>
+
+          <div class="dropdown-divider"></div>
+
+          <button class="dropdown-item logout-item" (click)="logout()">
+            <mat-icon>logout</mat-icon>
+            <span>خروج از سامانه</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Guest -->
+    <ng-template #guestActions>
+      <div class="header-actions">
+        <a class="btn-ghost" routerLink="/login">ورود</a>
+        <a class="btn-primary" routerLink="/register">ثبت‌نام</a>
+      </div>
+    </ng-template>
+
+  </div>
+</header>
+
+<!-- MOBILE BOTTOM SHEET -->
+<div class="mobile-backdrop" [class.open]="isDropdownOpen" (click)="closeDropdown()" *ngIf="auth.isLoggedIn()"></div>
+
+<div class="mobile-bottom-sheet" [class.open]="isDropdownOpen" *ngIf="auth.isLoggedIn()">
+  <div class="sheet-handle"><div class="handle-bar"></div></div>
+
+  <div class="sheet-user-info">
+    <div class="sheet-avatar">{{ userInitials }}</div>
+    <div class="sheet-user-text">
+      <p class="sheet-user-name">{{ userName }}</p>
+      <p class="sheet-user-role">کاربر سامانه</p>
+    </div>
+  </div>
+
+  <div class="sheet-divider"></div>
+
+<a class="sheet-item" routerLink="/landing" (click)="closeDropdown()">
+    <mat-icon>home</mat-icon>
+    <span> آزمون‌ها</span>
+  </a>
+  <a class="sheet-item" routerLink="/profile" (click)="closeDropdown()">
+    <mat-icon>manage_accounts</mat-icon>
+    <span>پروفایل من</span>
+  </a>
+  <a class="sheet-item" routerLink="/my-registrations" (click)="closeDropdown()">
+    <mat-icon>assignment</mat-icon>
+    <span>ثبت‌نام‌های من</span>
+  </a>
+  <a class="sheet-item" routerLink="/dashboard" (click)="closeDropdown()">
+    <mat-icon>dashboard</mat-icon>
+    <span>داشبورد</span>
+  </a>
+  <a class="sheet-item" routerLink="/calendar" (click)="closeDropdown()">
+    <mat-icon>calendar_month</mat-icon>
+    <span>تقویم آزمون‌ها</span>
+  </a>
+
+  <div class="sheet-divider"></div>
+
+  <button class="sheet-item sheet-logout" (click)="logout()">
+    <mat-icon>logout</mat-icon>
+    <span>خروج از سامانه</span>
+  </button>
+</div>
+
+<!-- MOBILE BOTTOM NAVIGATION -->
+<nav class="mobile-bottom-nav" *ngIf="auth.isLoggedIn()">
+<a class="bottom-nav-item" routerLink="/landing" routerLinkActive="active">
+    <mat-icon>home</mat-icon>
+    <span>آزمون ها  </span>
+  </a>
+  <a class="bottom-nav-item" routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+    <mat-icon>dashboard</mat-icon>
+    <span>داشبورد</span>
+  </a>
+  <a class="bottom-nav-item" routerLink="/calendar" routerLinkActive="active">
+    <mat-icon>calendar_month</mat-icon>
+    <span>تقویم</span>
+  </a>
+  <a class="bottom-nav-item" routerLink="/my-registrations" routerLinkActive="active">
+    <mat-icon>assignment</mat-icon>
+    <span>ثبت‌نام‌ها</span>
+  </a>
+  <a class="bottom-nav-item" routerLink="/profile" routerLinkActive="active">
+    <mat-icon>person</mat-icon>
+    <span>پروفایل</span>
+  </a>
+</nav>

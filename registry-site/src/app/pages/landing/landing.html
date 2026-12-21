@@ -1,0 +1,604 @@
+<div class="landing-page" dir="rtl">
+  <app-header *ngIf="showHeader"></app-header>
+
+  <!-- ═══════ HERO ═══════ -->
+  <section class="hero">
+    <div class="hero-inner">
+      <h1>
+        سامانه
+        <span class="hero-accent">آزمون آنلاین</span>
+      </h1>
+      <p class="hero-desc">مشاهده و ثبت‌نام در آزمون‌های پیش‌رو</p>
+      <div class="hero-actions">
+        <!-- TODO: دکمه مشاهده آزمون‌ها فعلاً غیرفعال
+        <button class="hero-btn" (click)="scrollToTests()">
+          <mat-icon>arrow_downward</mat-icon>
+          مشاهده آزمون‌ها
+        </button>
+        -->
+        <button class="hero-btn-ghost" *ngIf="!isLoggedIn" (click)="goToLogin()">
+          <mat-icon>login</mat-icon>
+          ورود به حساب
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TODO: لاگین بنر فعلاً غیرفعال
+  <div class="login-banner" *ngIf="!isLoggedIn">
+    <div class="banner-inner">
+      <mat-icon>info_outline</mat-icon>
+      <p>برای ثبت‌نام در آزمون‌ها، ابتدا وارد حساب کاربری خود شوید.</p>
+      <div class="banner-btns">
+        <button class="btn-primary-sm" (click)="goToLogin()"><mat-icon>login</mat-icon>ورود</button>
+        <button class="btn-outline-sm" (click)="goToRegister()">
+          <mat-icon>person_add</mat-icon>ثبت‌نام
+        </button>
+      </div>
+    </div>
+  </div>
+  -->
+
+  <!-- ═══════ MAIN ═══════ -->
+  <main class="main-section" id="tests-section">
+    <!-- Filter -->
+    <div class="filter-card">
+      <div class="filter-row">
+        <div class="search-input-wrap">
+          <mat-icon class="si-icon">search</mat-icon>
+          <input
+            type="text"
+            placeholder="جستجوی آزمون، سازمان، دسته‌بندی..."
+            [(ngModel)]="searchQuery"
+            (input)="onSearchInput()"
+          />
+          <button class="si-clear" *ngIf="searchQuery" (click)="clearSearch()">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <!-- TODO: مرتب‌سازی فعلاً غیرفعال
+        <div class="sort-wrap">
+          <mat-icon>sort</mat-icon>
+          <select [(ngModel)]="selectedSort" (change)="setSort(selectedSort)">
+            <option value="date_asc">نزدیک‌ترین</option>
+            <option value="date_desc">دورترین</option>
+            <option value="capacity">بیشترین ظرفیت</option>
+            <option value="title">عنوان</option>
+          </select>
+        </div>
+        -->
+
+        <!-- <label class="toggle-row">
+          <input type="checkbox" [(ngModel)]="showOnlyAvailable" (change)="applyFilters()" />
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          <span class="toggle-text">فقط قابل ثبت‌نام</span>
+        </label> -->
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs-row">
+      <button class="tab" [class.active]="activeTab === 'all'" (click)="setTab('all')">
+        <mat-icon>list</mat-icon><span>همه</span>
+        <span class="tab-badge">{{ toPersianDigits(allTests.length) }}</span>
+      </button>
+      <button class="tab" [class.active]="activeTab === 'available'" (click)="setTab('available')">
+        <mat-icon>how_to_reg</mat-icon><span>قابل ثبت‌نام</span>
+        <span class="tab-badge">{{ toPersianDigits(availableTests.length) }}</span>
+      </button>
+      <button
+        class="tab"
+        [class.active]="activeTab === 'registered'"
+        (click)="setTab('registered')"
+        *ngIf="isLoggedIn"
+      >
+        <mat-icon>task_alt</mat-icon><span>ثبت‌نام شده</span>
+        <span class="tab-badge green">{{ toPersianDigits(registeredTests.length) }}</span>
+      </button>
+      <button
+        class="tab"
+        [class.active]="activeTab === 'groups'"
+        (click)="setTab('groups')"
+        *ngIf="isLoggedIn && testGroups.length > 0"
+      >
+        <mat-icon>folder_special</mat-icon><span>گروه‌ها</span>
+        <span class="tab-badge">{{ toPersianDigits(testGroups.length) }}</span>
+      </button>
+    </div>
+
+    <!-- Categories -->
+    <div class="cat-row" *ngIf="categories.length > 0 && activeTab !== 'groups'">
+      <button
+        class="cat-chip"
+        [class.active]="selectedCategory === 'all'"
+        (click)="setCategory('all')"
+      >
+        <mat-icon>apps</mat-icon>همه
+      </button>
+      <button
+        *ngFor="let c of categories"
+        class="cat-chip"
+        [class.active]="selectedCategory === c"
+        (click)="setCategory(c)"
+      >
+        {{ c }}
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div class="state-center" *ngIf="isLoadingTests">
+      <mat-spinner diameter="44"></mat-spinner>
+      <p>در حال بارگذاری آزمون‌ها...</p>
+    </div>
+
+    <!-- ═══════ ALL / AVAILABLE / REGISTERED ═══════ -->
+    <ng-container *ngIf="!isLoadingTests && activeTab !== 'groups'">
+      <div class="state-center" *ngIf="filteredTests.length === 0">
+        <div class="empty-circle"><mat-icon>search_off</mat-icon></div>
+        <h3>آزمونی یافت نشد</h3>
+        <p *ngIf="searchQuery">نتیجه‌ای برای "{{ searchQuery }}" پیدا نشد</p>
+        <p *ngIf="!searchQuery && activeTab === 'registered'">شما هنوز ثبت‌نام نکرده‌اید</p>
+        <p *ngIf="!searchQuery && activeTab === 'available'">آزمون قابل ثبت‌نامی وجود ندارد</p>
+        <button class="btn-outline-sm" (click)="clearSearch(); setTab('all'); setCategory('all')">
+          <mat-icon>refresh</mat-icon>نمایش همه
+        </button>
+      </div>
+
+      <!-- Cards -->
+      <div class="cards-grid" *ngIf="filteredTests.length > 0">
+        <div
+          *ngFor="let test of filteredTests; trackBy: trackByTestId"
+          class="test-card"
+          [class.registered]="test.isRegistered"
+          [class.full]="test.isFull && !test.isRegistered"
+          [class.blocked]="test.blockedByGroup && !test.isRegistered"
+          (click)="openModal(test)"
+        >
+          <div class="card-strip" [ngClass]="getStatusClass(test)"></div>
+
+          <div class="card-head">
+            <div class="card-badges">
+              <span class="badge-cat">{{ test.category }}</span>
+              <span class="badge-st" [ngClass]="getStatusClass(test)">
+                <mat-icon *ngIf="test.isRegistered">check_circle</mat-icon>
+                <mat-icon *ngIf="test.isFull && !test.isRegistered">do_not_disturb</mat-icon>
+                <mat-icon *ngIf="test.blockedByGroup && !test.isRegistered && !test.isFull"
+                  >lock</mat-icon
+                >
+                <mat-icon *ngIf="test.canRegister && !test.isRegistered">how_to_reg</mat-icon>
+                {{ getStatusLabel(test) }}
+              </span>
+            </div>
+            <h3>{{ test.title }}</h3>
+            <p class="card-desc" *ngIf="test.publicDescription">{{ test.publicDescription }}</p>
+          </div>
+
+          <div class="card-body">
+            <div class="group-tag" *ngIf="test.testGroup">
+              <mat-icon>folder_special</mat-icon>
+              <span>{{ test.testGroup.name }}</span>
+            </div>
+
+            <div class="info-row">
+              <div class="info-cell">
+                <mat-icon>calendar_today</mat-icon>
+                <span>{{ formatShortDate(test.testDate || test.startTime) }}</span>
+              </div>
+              <div class="info-cell">
+                <mat-icon>schedule</mat-icon>
+                <span>
+                  {{ formatTime(test.actualStartTime || test.startTime) }}
+                  <small class="delay-note" *ngIf="test.delayMinutes && test.delayMinutes > 0">
+                    ({{ formatDelay(test.delayMinutes) }})
+                  </small>
+                </span>
+              </div>
+              <div class="info-cell">
+                <mat-icon>timer</mat-icon>
+                <span>{{ formatDuration(test.duration) }}</span>
+              </div>
+              <div class="info-cell" *ngIf="test.organization">
+                <mat-icon>business</mat-icon>
+                <span>{{ test.organization }}</span>
+              </div>
+            </div>
+
+            <div class="cap-section" *ngIf="test.maxCapacity">
+              <div class="cap-top">
+                <span class="cap-lbl"><mat-icon>groups</mat-icon>ظرفیت</span>
+                <span class="cap-nums">
+                  {{ toPersianDigits(test.maxCapacity - (test.remainingCapacity ?? 0)) }} /
+                  {{ toPersianDigits(test.maxCapacity) }}
+                </span>
+              </div>
+              <div class="cap-track">
+                <div
+                  class="cap-bar"
+                  [style.width.%]="getCardCapacityPercent(test)"
+                  [class.high]="getCardCapacityPercent(test) >= 90"
+                  [class.medium]="
+                    getCardCapacityPercent(test) >= 60 && getCardCapacityPercent(test) < 90
+                  "
+                ></div>
+              </div>
+              <span class="cap-rem" *ngIf="test.remainingCapacity != null">
+                {{ toPersianDigits(test.remainingCapacity) }} نفر باقی‌مانده
+              </span>
+            </div>
+
+            <span class="es-chip" *ngIf="test.examStatus" [ngClass]="'es-' + test.examStatus">
+              <mat-icon *ngIf="test.examStatus === 'upcoming'">hourglass_empty</mat-icon>
+              <mat-icon *ngIf="test.examStatus === 'in_progress'">play_circle</mat-icon>
+              <mat-icon *ngIf="test.examStatus === 'finished'">check_circle_outline</mat-icon>
+              {{ getExamStatusLabel(test.examStatus) }}
+            </span>
+
+            <div class="blocked-note" *ngIf="test.blockedByGroup && !test.isRegistered">
+              <mat-icon>info_outline</mat-icon>
+              <span>شما در گروه این آزمون ثبت‌نام کرده‌اید</span>
+            </div>
+          </div>
+
+          <div class="card-foot">
+            <button
+              class="btn-reg"
+              *ngIf="test.canRegister && !test.isRegistered && !test.isFull"
+              [disabled]="registeringId === test._id"
+              (click)="registerForTest(test._id); $event.stopPropagation()"
+            >
+              <mat-spinner *ngIf="registeringId === test._id" diameter="16"></mat-spinner>
+              <mat-icon *ngIf="registeringId !== test._id">how_to_reg</mat-icon>
+              <span>{{ registeringId === test._id ? 'در حال...' : 'ثبت‌نام' }}</span>
+            </button>
+
+            <button
+              class="btn-cancel-card"
+              *ngIf="test.isRegistered && isLoggedIn"
+              [disabled]="cancellingId === test._id"
+              (click)="cancelRegistration(test._id); $event.stopPropagation()"
+            >
+              <mat-icon>cancel</mat-icon><span>لغو</span>
+            </button>
+
+            <button
+              class="btn-login-card"
+              *ngIf="!isLoggedIn && !test.isFull"
+              (click)="goToLogin(); $event.stopPropagation()"
+            >
+              <mat-icon>login</mat-icon><span>ورود</span>
+            </button>
+
+            <span class="foot-full" *ngIf="test.isFull && !test.isRegistered">
+              <mat-icon>do_not_disturb</mat-icon>تکمیل ظرفیت
+            </span>
+
+            <button class="btn-detail" (click)="openModal(test); $event.stopPropagation()">
+              <mat-icon>info_outline</mat-icon><span>جزئیات</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ═══════ GROUPS ═══════ -->
+    <ng-container *ngIf="activeTab === 'groups' && isLoggedIn">
+      <div class="state-center" *ngIf="isLoadingGroups">
+        <mat-spinner diameter="40"></mat-spinner>
+        <p>در حال بارگذاری گروه‌ها...</p>
+      </div>
+      <div class="state-center" *ngIf="!isLoadingGroups && testGroups.length === 0">
+        <div class="empty-circle"><mat-icon>folder_open</mat-icon></div>
+        <h3>گروه آزمونی یافت نشد</h3>
+      </div>
+
+      <div class="groups-list" *ngIf="!isLoadingGroups && testGroups.length > 0">
+        <div
+          *ngFor="let group of testGroups; trackBy: trackByGroupId"
+          class="group-card"
+          [class.has-reg]="groupHasRegisteredTest(group)"
+        >
+          <div class="grp-head">
+            <div class="grp-icon"><mat-icon>folder_special</mat-icon></div>
+            <div class="grp-info">
+              <h3>{{ group.name }}</h3>
+              <p class="grp-org"><mat-icon>business</mat-icon>{{ group.organization }}</p>
+              <p class="grp-desc" *ngIf="group.description">{{ group.description }}</p>
+            </div>
+            <div class="grp-badges">
+              <span class="grp-badge excl" *ngIf="group.exclusiveRegistration">
+                <mat-icon>lock</mat-icon>انحصاری
+              </span>
+              <span class="grp-badge regged" *ngIf="groupHasRegisteredTest(group)">
+                <mat-icon>check_circle</mat-icon>ثبت‌نام شده
+              </span>
+            </div>
+          </div>
+
+          <div
+            class="excl-notice"
+            *ngIf="group.exclusiveRegistration && groupHasRegisteredTest(group)"
+          >
+            <mat-icon>info</mat-icon>
+            <span>
+              شما در آزمون "<strong>{{ getRegisteredTestInGroup(group)?.title }}</strong
+              >" ثبت‌نام کرده‌اید. برای ثبت‌نام در آزمون دیگر، ابتدا لغو کنید.
+            </span>
+          </div>
+
+          <div class="grp-tests">
+            <div
+              *ngFor="let test of group.tests; trackBy: trackByTestId"
+              class="grp-test-row"
+              [class.registered]="test.isRegistered"
+              [class.blocked]="test.blockedByGroup && !test.isRegistered"
+              [class.full]="test.isFull"
+              (click)="openModal(test)"
+            >
+              <div class="gtr-left">
+                <div class="gtr-dot" [ngClass]="getStatusClass(test)"></div>
+                <div class="gtr-info">
+                  <h4>{{ test.title }}</h4>
+                  <div class="gtr-meta">
+                    <span>
+                      <mat-icon>calendar_today</mat-icon>
+                      {{ formatShortDate(test.testDate || test.startTime) }}
+                    </span>
+                    <span>
+                      <mat-icon>schedule</mat-icon>
+                      {{ formatTime(test.actualStartTime || test.startTime) }}
+                    </span>
+                    <span>
+                      <mat-icon>timer</mat-icon>
+                      {{ formatDuration(test.duration) }}
+                    </span>
+                    <span *ngIf="test.remainingCapacity != null">
+                      <mat-icon>groups</mat-icon>
+                      {{ toPersianDigits(test.remainingCapacity) }} نفر
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div class="gtr-right">
+                <button
+                  class="btn-reg sm"
+                  *ngIf="test.canRegister && !test.isRegistered && !test.isFull"
+                  [disabled]="registeringId === test._id"
+                  (click)="registerForTest(test._id); $event.stopPropagation()"
+                >
+                  <mat-spinner *ngIf="registeringId === test._id" diameter="14"></mat-spinner>
+                  <mat-icon *ngIf="registeringId !== test._id">how_to_reg</mat-icon>
+                  <span>ثبت‌نام</span>
+                </button>
+                <button
+                  class="btn-cancel-card sm"
+                  *ngIf="test.isRegistered"
+                  [disabled]="cancellingId === test._id"
+                  (click)="cancelRegistration(test._id); $event.stopPropagation()"
+                >
+                  <mat-icon>cancel</mat-icon><span>لغو</span>
+                </button>
+                <span class="sm-badge-full" *ngIf="test.isFull && !test.isRegistered">تکمیل</span>
+                <span
+                  class="sm-badge-block"
+                  *ngIf="test.blockedByGroup && !test.isRegistered && !test.isFull"
+                >
+                  <mat-icon>lock</mat-icon>مسدود
+                </span>
+                <mat-icon class="gtr-arrow">chevron_left</mat-icon>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </main>
+
+  <!-- ═══════ MODAL ═══════ -->
+  <div class="modal-overlay" *ngIf="isModalOpen" (click)="closeModal()">
+    <div class="modal-panel" (click)="$event.stopPropagation()" *ngIf="selectedTest">
+      <div class="modal-head" [ngClass]="getStatusClass(selectedTest)">
+        <button class="modal-x" (click)="closeModal()">
+          <mat-icon>close</mat-icon>
+        </button>
+        <div class="modal-badge-row">
+          <span class="mb-cat">{{ selectedTest.category }}</span>
+          <span class="mb-st" [ngClass]="getStatusClass(selectedTest)">
+            {{ getStatusLabel(selectedTest) }}
+          </span>
+          <span
+            class="mb-es"
+            *ngIf="selectedTest.examStatus"
+            [ngClass]="'es-' + selectedTest.examStatus"
+          >
+            {{ getExamStatusLabel(selectedTest.examStatus) }}
+          </span>
+        </div>
+        <h2>{{ selectedTest.title }}</h2>
+        <div class="modal-grp" *ngIf="selectedTest.testGroup">
+          <mat-icon>folder_special</mat-icon>
+          <span>{{ selectedTest.testGroup.name }}</span>
+          <span *ngIf="selectedTest.testGroup.organization">
+            — {{ selectedTest.testGroup.organization }}
+          </span>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-desc" *ngIf="selectedTest.publicDescription">
+          <div class="md-label"><mat-icon>info_outline</mat-icon><span>توضیحات</span></div>
+          <p>{{ selectedTest.publicDescription }}</p>
+        </div>
+
+        <div class="modal-grid">
+          <div class="mg-item">
+            <mat-icon>calendar_today</mat-icon>
+            <div>
+              <span class="mg-lbl">تاریخ</span>
+              <span class="mg-val">
+                {{ formatFullDate(selectedTest.testDate || selectedTest.startTime) }}
+              </span>
+            </div>
+          </div>
+          <div class="mg-item">
+            <mat-icon>schedule</mat-icon>
+            <div>
+              <span class="mg-lbl">ساعت شروع</span>
+              <span class="mg-val">
+                {{ formatTime(selectedTest.actualStartTime || selectedTest.startTime) }}
+                <span
+                  class="delay-chip"
+                  *ngIf="selectedTest.delayMinutes && selectedTest.delayMinutes > 0"
+                >
+                  <mat-icon>update</mat-icon>
+                  {{ formatDelay(selectedTest.delayMinutes) }}
+                </span>
+              </span>
+            </div>
+          </div>
+          <div class="mg-item">
+            <mat-icon>timer</mat-icon>
+            <div>
+              <span class="mg-lbl">مدت</span>
+              <span class="mg-val">{{ formatDuration(selectedTest.duration) }}</span>
+            </div>
+          </div>
+          <div class="mg-item" *ngIf="selectedTest.organization">
+            <mat-icon>business</mat-icon>
+            <div>
+              <span class="mg-lbl">سازمان</span>
+              <span class="mg-val">{{ selectedTest.organization }}</span>
+            </div>
+          </div>
+          <div class="mg-item" *ngIf="selectedTest.registrationStartDate">
+            <mat-icon>event_available</mat-icon>
+            <div>
+              <span class="mg-lbl">شروع ثبت‌نام</span>
+              <span class="mg-val">
+                {{ formatShortDate(selectedTest.registrationStartDate) }}
+              </span>
+            </div>
+          </div>
+          <div class="mg-item" *ngIf="selectedTest.registrationEndDate">
+            <mat-icon>event_busy</mat-icon>
+            <div>
+              <span class="mg-lbl">پایان ثبت‌نام</span>
+              <span class="mg-val">
+                {{ formatShortDate(selectedTest.registrationEndDate) }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-cap" *ngIf="selectedTest.maxCapacity">
+          <div class="mc-top">
+            <span class="mc-lbl"><mat-icon>groups</mat-icon>ظرفیت</span>
+            <span class="mc-nums">
+              {{
+                toPersianDigits(selectedTest.maxCapacity - (selectedTest.remainingCapacity ?? 0))
+              }}
+              / {{ toPersianDigits(selectedTest.maxCapacity) }} نفر
+            </span>
+          </div>
+          <div class="mc-track">
+            <div
+              class="mc-bar"
+              [ngClass]="getCapacityColorClass()"
+              [style.width.%]="capacityPercent"
+            ></div>
+          </div>
+          <p class="mc-rem" *ngIf="selectedTest.remainingCapacity != null">
+            <mat-icon>person_add</mat-icon>
+            {{ toPersianDigits(selectedTest.remainingCapacity) }} نفر باقی‌مانده
+          </p>
+        </div>
+
+        <div
+          class="modal-blocked"
+          *ngIf="selectedTest.blockedByGroup && !selectedTest.isRegistered"
+        >
+          <mat-icon>lock</mat-icon>
+          <p>
+            شما در آزمون دیگری از گروه
+            <strong>{{ selectedTest.testGroup?.name }}</strong>
+            ثبت‌نام کرده‌اید.
+          </p>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button
+          class="btn-reg-modal"
+          *ngIf="
+            selectedTest.canRegister &&
+            !selectedTest.isRegistered &&
+            !selectedTest.isFull &&
+            isLoggedIn
+          "
+          [disabled]="registeringId === selectedTest._id"
+          (click)="registerForTest(selectedTest._id)"
+        >
+          <mat-spinner *ngIf="registeringId === selectedTest._id" diameter="18"></mat-spinner>
+          <mat-icon *ngIf="registeringId !== selectedTest._id">how_to_reg</mat-icon>
+          <span>{{
+            registeringId === selectedTest._id ? 'در حال ثبت‌نام...' : 'ثبت‌نام در آزمون'
+          }}</span>
+        </button>
+
+        <button
+          class="btn-cancel-modal"
+          *ngIf="selectedTest.isRegistered && isLoggedIn"
+          [disabled]="cancellingId === selectedTest._id"
+          (click)="cancelRegistration(selectedTest._id)"
+        >
+          <mat-spinner *ngIf="cancellingId === selectedTest._id" diameter="18"></mat-spinner>
+          <mat-icon *ngIf="cancellingId !== selectedTest._id">cancel</mat-icon>
+          <span>{{ cancellingId === selectedTest._id ? 'در حال لغو...' : 'لغو ثبت‌نام' }}</span>
+        </button>
+
+        <button
+          class="btn-login-modal"
+          *ngIf="!isLoggedIn && !selectedTest.isFull"
+          (click)="goToLogin()"
+        >
+          <mat-icon>login</mat-icon><span>ورود برای ثبت‌نام</span>
+        </button>
+
+        <div class="mf-badge registered" *ngIf="selectedTest.isRegistered">
+          <mat-icon>check_circle</mat-icon>ثبت‌نام شده
+        </div>
+        <div class="mf-badge full" *ngIf="selectedTest.isFull && !selectedTest.isRegistered">
+          <mat-icon>do_not_disturb</mat-icon>ظرفیت تکمیل
+        </div>
+        <div
+          class="mf-badge blocked"
+          *ngIf="selectedTest.blockedByGroup && !selectedTest.isRegistered && !selectedTest.isFull"
+        >
+          <mat-icon>lock</mat-icon>مسدود
+        </div>
+
+        <button class="btn-close-modal" (click)="closeModal()">
+          <mat-icon>close</mat-icon>بستن
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ TOASTS ═══════ -->
+  <div class="toast-stack">
+    <div
+      *ngFor="let toast of toasts; trackBy: trackByToastId"
+      class="toast"
+      [ngClass]="'toast-' + toast.type"
+    >
+      <mat-icon *ngIf="toast.type === 'success'">check_circle</mat-icon>
+      <mat-icon *ngIf="toast.type === 'error'">error</mat-icon>
+      <mat-icon *ngIf="toast.type === 'info'">info</mat-icon>
+      <mat-icon *ngIf="toast.type === 'warning'">warning</mat-icon>
+      <span>{{ toast.message }}</span>
+      <button class="toast-x" (click)="removeToast(toast.id)">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </div>
+</div>

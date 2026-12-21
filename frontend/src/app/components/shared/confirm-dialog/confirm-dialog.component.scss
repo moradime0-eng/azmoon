@@ -1,0 +1,281 @@
+// ══════════════════════════════════════════════════════
+// Variables
+// ══════════════════════════════════════════════════════
+$danger     : #ef4444;
+$danger-bg  : #fef2f2;
+$danger-lt  : #fee2e2;
+
+$warning    : #f59e0b;
+$warning-bg : #fffbeb;
+$warning-lt : #fef3c7;
+
+$info       : #3b82f6;
+$info-bg    : #eff6ff;
+$info-lt    : #dbeafe;
+
+$gray-50    : #f8fafc;
+$gray-100   : #f1f5f9;
+$gray-200   : #e2e8f0;
+$gray-500   : #64748b;
+$gray-700   : #334155;
+$gray-800   : #1e293b;
+
+$r-sm       : 8px;
+$r-md       : 12px;
+$r-lg       : 16px;
+
+$shadow-sm  : 0 1px 3px rgba(0, 0, 0, .08), 0 1px 2px rgba(0, 0, 0, .05);
+$shadow-md  : 0 4px 16px rgba(0, 0, 0, .10), 0 2px 6px rgba(0, 0, 0, .06);
+
+// ══════════════════════════════════════════════════════
+// Host / Wrapper
+// ══════════════════════════════════════════════════════
+:host {
+  display: block;
+}
+
+.confirm-dialog {
+  width          : 420px;
+  max-width      : 95vw;
+  border-radius  : $r-lg;
+  overflow       : hidden;
+  display        : flex;
+  flex-direction : column;
+  background     : #ffffff;
+  box-shadow     : $shadow-md;
+}
+
+// ══════════════════════════════════════════════════════
+// Header
+// ══════════════════════════════════════════════════════
+.confirm-header {
+  padding         : 36px 28px 28px;
+  display         : flex;
+  justify-content : center;
+  align-items     : center;
+  position        : relative;
+
+  // Subtle wave / curve at the bottom
+  &::after {
+    content       : '';
+    position      : absolute;
+    bottom        : -1px;
+    left          : 0;
+    right         : 0;
+    height        : 20px;
+    background    : #ffffff;
+    border-radius : 50% 50% 0 0 / 100% 100% 0 0;
+  }
+
+  &.header-danger  { background: $danger-bg;  }
+  &.header-warning { background: $warning-bg; }
+  &.header-info    { background: $info-bg;    }
+}
+
+// ── Icon Circle ──────────────────────────────────────
+.confirm-icon {
+  width          : 72px;
+  height         : 72px;
+  border-radius  : 50%;
+  display        : flex;
+  align-items    : center;
+  justify-content: center;
+  position       : relative;
+  z-index        : 1;
+  box-shadow     : $shadow-sm;
+
+  // Pulse ring
+  &::before {
+    content       : '';
+    position      : absolute;
+    inset         : -6px;
+    border-radius : 50%;
+    opacity       : .25;
+  }
+
+  mat-icon {
+    font-size : 34px;
+    width     : 34px;
+    height    : 34px;
+    line-height: 34px;
+  }
+
+  &.icon-danger {
+    background : $danger-lt;
+    &::before  { background: $danger; }
+    mat-icon   { color: $danger; }
+  }
+
+  &.icon-warning {
+    background : $warning-lt;
+    &::before  { background: $warning; }
+    mat-icon   { color: $warning; }
+  }
+
+  &.icon-info {
+    background : $info-lt;
+    &::before  { background: $info; }
+    mat-icon   { color: $info; }
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// Body
+// ══════════════════════════════════════════════════════
+.confirm-body {
+  padding    : 8px 32px 28px;
+  text-align : center;
+
+  h2 {
+    margin      : 0 0 10px;
+    font-size   : 19px;
+    font-weight : 700;
+    color       : $gray-800;
+    line-height : 1.3;
+    letter-spacing: -.3px;
+  }
+
+  p {
+    margin      : 0;
+    font-size   : 14px;
+    color       : $gray-500;
+    line-height : 1.75;
+    max-width   : 320px;
+    margin-inline: auto;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// Footer
+// ══════════════════════════════════════════════════════
+.confirm-footer {
+  display         : flex;
+  justify-content : flex-end;
+  align-items     : center;
+  gap             : 10px;
+  padding         : 16px 24px;
+  border-top      : 1px solid $gray-100;
+  background      : $gray-50;
+}
+
+// ── Cancel Button ─────────────────────────────────────
+.cancel-btn {
+  color        : $gray-500;
+  font-size    : 13px;
+  font-weight  : 500;
+  border-radius: $r-sm;
+  padding      : 0 18px;
+  height       : 38px;
+  transition   : color .2s, background .2s;
+  line-height  : 38px;
+
+  &:hover {
+    color      : $gray-800;
+    background : $gray-100;
+  }
+}
+
+// ── Confirm Button ────────────────────────────────────
+.confirm-btn {
+  border-radius : $r-sm;
+  font-weight   : 600;
+  font-size     : 13px;
+  height        : 38px;
+  padding       : 0 22px;
+  line-height   : 38px;
+  letter-spacing: .2px;
+  transition    : opacity .2s, transform .15s, box-shadow .2s;
+  border        : none;
+
+  &:hover {
+    opacity    : .92;
+    box-shadow : 0 4px 12px rgba(0, 0, 0, .18);
+  }
+
+  &:active {
+    transform  : scale(.97);
+    opacity    : 1;
+    box-shadow : none;
+  }
+
+  &.btn-danger {
+    background : $danger;
+    color      : #ffffff;
+  }
+
+  &.btn-warning {
+    background : $warning;
+    color      : #ffffff;
+  }
+
+  &.btn-info {
+    background : $info;
+    color      : #ffffff;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// Material Dialog Container Override
+// ══════════════════════════════════════════════════════
+::ng-deep .confirm-dialog-panel {
+
+  .mat-mdc-dialog-container {
+    border-radius : $r-lg !important;
+    padding       : 0 !important;
+    overflow      : hidden !important;
+    box-shadow    : $shadow-md !important;
+  }
+
+  .mdc-dialog__surface {
+    border-radius : $r-lg !important;
+    overflow      : hidden !important;
+    padding       : 0 !important;  // removes default MDC padding
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// Responsive — Mobile
+// ══════════════════════════════════════════════════════
+@media (max-width: 480px) {
+
+  .confirm-dialog {
+    width  : 100%;
+    border-radius: $r-md;
+  }
+
+  .confirm-header {
+    padding: 28px 20px 24px;
+  }
+
+  .confirm-icon {
+    width  : 60px;
+    height : 60px;
+
+    mat-icon {
+      font-size: 28px;
+      width    : 28px;
+      height   : 28px;
+    }
+  }
+
+  .confirm-body {
+    padding : 8px 20px 22px;
+
+    h2 { font-size: 17px; }
+    p  { font-size: 13px; }
+  }
+
+  .confirm-footer {
+    padding        : 14px 16px;
+    flex-direction : column-reverse;
+    align-items    : stretch;
+    gap            : 8px;
+
+    .cancel-btn,
+    .confirm-btn {
+      width          : 100%;
+      justify-content: center;
+      text-align     : center;
+    }
+  }
+}
