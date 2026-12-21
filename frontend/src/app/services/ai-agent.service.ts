@@ -12,6 +12,8 @@ import {
   KnowledgeDocument,
   KnowledgeSearchResult,
   ConversationContext,
+  CapabilitiesResponse,
+  OverviewResponse,
 } from "../models/ai-agent.model";
 import { AILanguage } from "../models/ai.model";
 
@@ -137,9 +139,32 @@ export class AiAgentService {
   }
 
   getUploadStatus(jobKey: string): Observable<AgentUploadResponse> {
-  const key = encodeURIComponent(jobKey);
-  return this.api.get<AgentUploadResponse>(
-    `${this.base}/upload-status/${key}`
-  );
-}
+    const key = encodeURIComponent(jobKey);
+    return this.api.get<AgentUploadResponse>(
+      `${this.base}/upload-status/${key}`,
+    );
+  }
+
+  // ─── Overview & capabilities (new chat page) ──────────
+
+  getOverview(): Observable<OverviewResponse> {
+    return this.api.get<OverviewResponse>(`${this.base}/overview`);
+  }
+
+  getCapabilities(): Observable<CapabilitiesResponse> {
+    return this.api.get<CapabilitiesResponse>(`${this.base}/capabilities`);
+  }
+
+  /** Download a previously generated Excel (base64 payload from chat). */
+  exportGenerated(
+    bufferBase64: string,
+    filename?: string,
+    title?: string,
+  ): Observable<Blob> {
+    return this.api.postBlob(`${this.base}/export-generated`, {
+      bufferBase64,
+      filename,
+      title,
+    });
+  }
 }

@@ -20,6 +20,9 @@ import {
   AIModelsResponse,
   ChatRequest,
   ChatResponse,
+  AIGeneratedQuestion,
+  AIQuestionType,
+  AILanguage,
 } from "../models/ai.model";
 
 @Injectable({ providedIn: "root" })
@@ -138,5 +141,55 @@ export class AiService {
   // ── Models ────────────────────────────────────────────
   getAvailableModels(): Observable<AIModelsResponse> {
     return this.api.get<AIModelsResponse>("/ai/models");
+  }
+
+  // ── Grading / analysis / extraction (new endpoints) ────
+  gradeDescriptiveAnswer(request: {
+    question: AIGeneratedQuestion;
+    userAnswer: string;
+    maxScore?: number;
+    rubric?: string;
+    language?: AILanguage;
+    model?: string;
+  }): Observable<{
+    success: boolean;
+    score: number;
+    maxScore: number;
+    feedback: string;
+    strengths: string[];
+    weaknesses: string[];
+    suggestions: string[];
+  }> {
+    return this.api.post("/ai/grade-descriptive", request);
+  }
+
+  analyzeResults(request: {
+    results: any[];
+    examTitle?: string;
+    language?: AILanguage;
+    model?: string;
+  }): Observable<{
+    success: boolean;
+    stats: any;
+    summary: string;
+    insights: string[];
+    recommendations: string[];
+    risks: string[];
+  }> {
+    return this.api.post("/ai/analyze-results", request);
+  }
+
+  extractQuestions(request: {
+    text: string;
+    language?: AILanguage;
+    count?: number;
+    topic?: string;
+    questionType?: AIQuestionType;
+    model?: string;
+  }): Observable<GenerateQuestionsResponse> {
+    return this.api.post<GenerateQuestionsResponse>(
+      "/ai/extract-questions",
+      request,
+    );
   }
 }

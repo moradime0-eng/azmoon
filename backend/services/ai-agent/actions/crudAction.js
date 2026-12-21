@@ -760,7 +760,7 @@ async function listResults({ examId, limit = 20 } = {}) {
  * @returns {Promise<object>}
  */
 async function getSystemOverview() {
-  const [banks, datasets, exams, activeExams, groups, participants, results] =
+  const [banks, datasets, exams, activeExams, groups, participants, results, surveys, surveyResponses] =
     await Promise.all([
       TestBank.countDocuments(),
       Dataset.countDocuments(),
@@ -769,6 +769,23 @@ async function getSystemOverview() {
       TestGroup.countDocuments(),
       Participant.countDocuments(),
       TestResult.countDocuments(),
+      // SurveyTemplate may not be registered yet in some boot orders — lazy.
+      (async () => {
+        try {
+          const SurveyTemplate = require("../../../models/SurveyTemplate");
+          return await SurveyTemplate.countDocuments();
+        } catch {
+          return 0;
+        }
+      })(),
+      (async () => {
+        try {
+          const SurveyResponse = require("../../../models/SurveyResponse");
+          return await SurveyResponse.countDocuments();
+        } catch {
+          return 0;
+        }
+      })(),
     ]);
 
   return ok({
@@ -780,8 +797,170 @@ async function getSystemOverview() {
       testGroups: groups,
       participants,
       results,
+      surveys,
+      surveyResponses,
     },
   });
+}
+
+// ═══════════════════════════════════════════════════════════
+// افزودن / حذف سوال تکی داخل بانک — قابلیت جدید برای ایجنت
+// ═══════════════════════════════════════════════════════════
+
+function _normalizeBankQuestion(raw) {
+  const q = raw && typeof raw === "object" ? raw : {};
+  const questionType = ["test", "descriptive", "numerical"].includes(
+    q.questionType
+  )
+    ? q.questionType
+    : "test";
+  const options = Array.isArray(q.options)
+    ? q.options
+        .map((o) =>
+          typeof o === "string"
+            ? { text: o.trim(), isCorrect: false }
+            : {
+                text: String(o?.text || "").trim(),
+                isCorrect: !!o?.isCorrect,
+              }
+        )
+        .filter((o) => o.text)
+    : [];
+  if (questionType === "test") {
+    if (options.length < 2)
+      throw new Error("برای سوال تستی حداقل ۲ گزینه لازم است.");
+    if (!options.some((o) => o.isCorrect)) options[0].isCorrect = true;
+    const correctCount = options.filter((o) => o.isCorrect).length;
+    if (correctCount > 1) {
+      let seen = false;
+      options.forEach((o) => {
+        if (o.isCorrect && seen) o.isCorrect = false;
+        if (o.isCorrect) seen = true;
+      });
+    }
+  }
+  return {
+    questionText: String(q.questionText || q.text || "").trim(),
+    questionType,
+    options: questionType === "test" ? options : [],
+    weight: Number(q.weight) > 0 ? Number(q.weight) : 1,
+    order: Number.isFinite(Number(q.order)) ? Number(q.order) : 0,
+    unit: q.unit ? String(q.unit).trim() : "",
+  };
+}
+
+async function addQuestionToTestBank({ testBankId, question }) {
+  const _id = assertId(testBankId, "شناسه بانک سوال");
+  const normalized = _normalizeBankQuestion(question);
+  if (!normalized.questionText) throw new Error("متن سوال الزامی است.");
+  const bank = await TestBank.findById(_id);
+  if (!bank) throw new Error("بانک سوال یافت نشد.");
+  normalized.order = (bank.questions || []).length;
+  bank.questions.push(normalized);
+  await bank.save();
+  return ok(
+    {
+      resourceType: "testbank",
+      resourceId: String(bank._id),
+      title: bank.title,
+      questionCount: bank.questions.length,
+      addedQuestion: normalized.questionText,
+    },
+    `سوال جدید به بانک «${bank.title}» اضافه شد. تعداد سوالات: ${bank.questions.length}`
+  );
+}
+
+async function removeQuestionFromTestBank({ testBankId, questionId, index }) {
+  const _id = assertId(testBankId, "شناسه بانک سوال");
+  const bank = await TestBank.findById(_id);
+  if (!bank) throw new Error("بانک سوال یافت نشد.");
+  let removedText = "";
+  if (questionId && isValidId(questionId)) {
+    const q = bank.questions.id
+      ? bank.questions.id(String(questionId))
+      : (bank.questions || []).find(
+          (x) => String(x._id) === String(questionId)
+        );
+    if (!q) throw new Error("سوال موردنظر در این بانک یافت نشد.");
+    removedText = q.questionText;
+    bank.questions.pull(new mongoose.Types.ObjectId(String(questionId)));
+  } else if (Number.isFinite(Number(index))) {
+    const i = Number(index) - 1; // users refer to questions 1-based in chat
+    if (i < 0 || i >= bank.questions.length)
+      throw new Error(
+        `شماره سوال نامعتبر است. بانک ${bank.questions.length} سوال دارد.`
+      );
+    removedText = bank.questions[i].questionText;
+    bank.questions.splice(i, 1);
+  } else {
+    throw new Error("برای حذف سوال، شماره سوال یا شناسه سوال لازم است.");
+  }
+  bank.questions.forEach((q, i) => {
+    q.order = i;
+  });
+  await bank.save();
+  return ok(
+    {
+      resourceType: "testbank",
+      resourceId: String(bank._id),
+      title: bank.title,
+      questionCount: bank.questions.length,
+      removedQuestion: removedText,
+    },
+    `سوال حذف شد. تعداد باقی‌مانده: ${bank.questions.length}`
+  );
+}
+
+async function updateParticipant({
+  id,
+  fullName,
+  phoneNumber,
+  nationalCode,
+  isActive,
+}) {
+  const _id = assertId(id, "شناسه شرکت‌کننده");
+  const {
+    normalizePhoneNumber,
+    validatePhoneNumber,
+    normalizeNationalCode,
+    validateNationalCode,
+  } = require("../../../utils/validators");
+  const update = {};
+  if (fullName !== undefined) update.fullName = String(fullName).trim();
+  if (phoneNumber !== undefined) {
+    const phone = normalizePhoneNumber(phoneNumber);
+    if (!validatePhoneNumber(phone))
+      throw new Error(`شماره تلفن نامعتبر است: ${phoneNumber}`);
+    update.phoneNumber = phone;
+  }
+  if (
+    nationalCode !== undefined &&
+    nationalCode !== null &&
+    nationalCode !== ""
+  ) {
+    const code = normalizeNationalCode(nationalCode);
+    if (!validateNationalCode(code))
+      throw new Error(`کد ملی نامعتبر است: ${nationalCode}`);
+    update.nationalCode = code;
+  }
+  if (isActive !== undefined) update.isActive = !!isActive;
+  if (Object.keys(update).length === 0)
+    throw new Error("هیچ فیلدی برای بروزرسانی مشخص نشد.");
+  const p = await Participant.findByIdAndUpdate(
+    _id,
+    { $set: update },
+    { new: true, runValidators: true }
+  ).lean();
+  if (!p) throw new Error("شرکت‌کننده یافت نشد.");
+  return ok(
+    {
+      resourceType: "participant",
+      resourceId: String(p._id),
+      title: p.fullName,
+      updatedFields: Object.keys(update),
+    },
+    `شرکت‌کننده «${p.fullName}» بروزرسانی شد.`
+  );
 }
 
 module.exports = {
@@ -790,6 +969,8 @@ module.exports = {
   getTestBank,
   updateTestBank,
   deleteTestBank,
+  addQuestionToTestBank,
+  removeQuestionFromTestBank,
   // Dataset
   listDatasets,
   getDataset,
@@ -803,6 +984,7 @@ module.exports = {
   // Participants
   listParticipants,
   addParticipant,
+  updateParticipant,
   removeParticipant,
   // TestGroup
   listTestGroups,

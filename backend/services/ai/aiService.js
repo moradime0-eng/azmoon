@@ -10,6 +10,9 @@ const {
   buildExplainQuestionPrompt,
   buildTestBankGenerationPrompt,
   buildChatPrompt,
+  buildGradeDescriptivePrompt,
+  buildAnalyzeResultsPrompt,
+  buildExtractQuestionsPrompt,
 } = require("./promptBuilder");
 const {
   parseAIResponse,
@@ -18,6 +21,8 @@ const {
   validateTranslation,
   validateDifficultyAdjustment,
   validateExplanation,
+  validateGrading,
+  validateAnalysis,
 } = require("./responseValidator");
 
 // ════════════════════════════════════════════════════════
@@ -451,18 +456,212 @@ async function getAvailableModels() {
   return fetchModels();
 }
 
-// ── STUBS ─────────────────────────────────────────────────
-async function gradeDescriptiveAnswer() {
-  throw new Error("Not yet implemented");
+// ── GRADE DESCRIPTIVE ANSWER ──────────────────────────────
+// Previously a stub that threw "Not yet implemented".
+async function gradeDescriptiveAnswer(params = {}) {
+  const question = params.question;
+  if (!question || typeof question !== "object") {
+    throw Object.assign(new Error("question object is required"), {
+      statusCode: 400,
+    });
+  }
+  const userAnswer =
+    params.userAnswer ?? params.answer ?? params.studentAnswer ?? "";
+  if (!String(userAnswer).trim()) {
+    throw Object.assign(new Error("userAnswer is required"), {
+      statusCode: 400,
+    });
+  }
+  const language = normalizeLanguage(params.language);
+  const maxScore =
+    Number(params.maxScore) > 0
+      ? Number(params.maxScore)
+      : Number(question.weight) > 0
+        ? Number(question.weight)
+        : 20;
+  const rubric =
+    params.rubric || question.answerGuide || question.rubric || "";
+  const userContent = buildGradeDescriptivePrompt({
+    question,
+    userAnswer,
+    maxScore,
+    rubric,
+    language,
+  });
+  const overrides = { maxTokens: 2048 };
+  if (params.model) overrides.model = params.model;
+  const raw = await chatCompletionText(buildMessages(userContent), overrides);
+  let parsed;
+  try {
+    parsed = parseAIResponse(raw);
+  } catch (_) {
+    // Lenient fallback: grading should still return a usable result.
+    parsed = { score: 0, feedback: String(raw || "").slice(0, 1000) };
+  }
+  return validateGrading(parsed, maxScore);
 }
-async function analyzeTestResults() {
-  throw new Error("Not yet implemented");
+
+// ── ANALYZE TEST RESULTS ────────────────────────────────────
+// Deterministic stats are computed locally; the LLM only adds insight.
+function _computeResultStats(results) {
+  const rows = Array.isArray(results) ? results : [];
+  const pcts = rows
+    .map((r) => {
+      if (r && Number.isFinite(Number(r.percentage)))
+        return Number(r.percentage);
+      if (r && Number.isFinite(Number(r.percent))) return Number(r.percent);
+      if (
+        r &&
+        r.score !== undefined &&
+        Number(r.maxScore) > 0
+      )
+        return (Number(r.score) / Number(r.maxScore)) * 100;
+      return null;
+    })
+    .filter((v) => v !== null && Number.isFinite(v));
+  const total = rows.length;
+  const graded = pcts.length;
+  const avg = graded
+    ? pcts.reduce((a, b) => a + b, 0) / graded
+    : null;
+  const sorted = [...pcts].sort((a, b) => a - b);
+  const median = graded
+    ? sorted.length % 2
+      ? sorted[Math.floor(sorted.length / 2)]
+      : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2
+    : null;
+  const passThreshold = 60;
+  const passed = pcts.filter((p) => p >= passThreshold).length;
+  return {
+    total,
+    graded,
+    average: avg === null ? null : Math.round(avg * 100) / 100,
+    median: median === null ? null : Math.round(median * 100) / 100,
+    min: graded ? Math.min(...pcts) : null,
+    max: graded ? Math.max(...pcts) : null,
+    passRate:
+      graded === 0 ? null : Math.round((passed / graded) * 10000) / 100,
+    passed,
+    failed: graded - passed,
+  };
 }
-async function extractQuestionsFromPDF() {
-  throw new Error("Not yet implemented");
+
+async function analyzeTestResults(params = {}) {
+  const results = params.results || params.testResults || [];
+  if (!Array.isArray(results) || results.length === 0) {
+    throw Object.assign(new Error("results array is required"), {
+      statusCode: 400,
+    });
+  }
+  const language = normalizeLanguage(params.language);
+  const stats = _computeResultStats(results);
+  const sample = results.slice(0, 30).map((r) => ({
+    participant:
+      r.participantInfo?.fullName || r.participantName || r.participant || "",
+    score: r.score,
+    maxScore: r.maxScore,
+    percentage: r.percentage ?? r.percent,
+    exam: r.testId?.title || r.examTitle || params.examTitle || "",
+  }));
+  const userContent = buildAnalyzeResultsPrompt({
+    stats,
+    sampleResults: sample,
+    examTitle: params.examTitle || params.title || "",
+    language,
+  });
+  const overrides = { maxTokens: 2048 };
+  if (params.model) overrides.model = params.model;
+  const raw = await chatCompletionText(buildMessages(userContent), overrides);
+  let analysis;
+  try {
+    analysis = validateAnalysis(parseAIResponse(raw));
+  } catch (_) {
+    analysis = {
+      summary: String(raw || "").slice(0, 2000),
+      insights: [],
+      recommendations: [],
+      risks: [],
+    };
+  }
+  return { stats, ...analysis };
 }
-async function extractQuestionsFromWord() {
-  throw new Error("Not yet implemented");
+
+// ── EXTRACT QUESTIONS FROM PDF / WORD / TEXT ────────────────
+// Previously stubs. Now reuses the agent DocumentProcessor for extraction
+// (PDF/DOCX/XLSX/TXT/…) and asks the LLM to structure the questions.
+async function _extractQuestionsFromText(text, params, sourceLabel) {
+  if (!text || !String(text).trim()) {
+    throw Object.assign(new Error("هیچ متنی از فایل استخراج نشد"), {
+      statusCode: 400,
+    });
+  }
+  const language = normalizeLanguage(params.language);
+  const count = clampCount(params.count, 1, 100);
+  const questionType = params.questionType || "mixed";
+  const userContent = buildExtractQuestionsPrompt({
+    text: String(text),
+    language,
+    count,
+    topic: params.topic || "",
+    questionType,
+  });
+  const overrides = { maxTokens: 8192 };
+  if (params.model) overrides.model = params.model;
+  const raw = await chatCompletionText(buildMessages(userContent), overrides);
+  const parsed = parseAIResponse(raw);
+  const result = validateQuestions(parsed, count);
+  return {
+    ...result,
+    source: sourceLabel,
+    textLength: String(text).length,
+  };
+}
+
+async function _extractFromBuffer(buffer, fileName, params = {}) {
+  const DocumentProcessor = require("../ai-agent/documentProcessor");
+  const extracted = await DocumentProcessor.extractText(buffer, fileName);
+  return _extractQuestionsFromText(
+    extracted.text || "",
+    params,
+    fileName || "file"
+  );
+}
+
+async function extractQuestionsFromPDF(bufferOrParams, maybeParams = {}) {
+  // Supports: (buffer, params) | ({ buffer, fileName, ...params }) | ({ text, ... })
+  if (bufferOrParams && Buffer.isBuffer(bufferOrParams)) {
+    return _extractFromBuffer(
+      bufferOrParams,
+      maybeParams.fileName || "document.pdf",
+      maybeParams
+    );
+  }
+  const p = bufferOrParams || {};
+  if (p.text) return _extractQuestionsFromText(p.text, p, p.fileName || "text");
+  if (p.buffer)
+    return _extractFromBuffer(p.buffer, p.fileName || "document.pdf", p);
+  throw Object.assign(
+    new Error("buffer or text is required"),
+    { statusCode: 400 }
+  );
+}
+
+async function extractQuestionsFromWord(bufferOrParams, maybeParams = {}) {
+  if (bufferOrParams && Buffer.isBuffer(bufferOrParams)) {
+    return _extractFromBuffer(
+      bufferOrParams,
+      maybeParams.fileName || "document.docx",
+      maybeParams
+    );
+  }
+  const p = bufferOrParams || {};
+  if (p.text) return _extractQuestionsFromText(p.text, p, p.fileName || "text");
+  if (p.buffer)
+    return _extractFromBuffer(p.buffer, p.fileName || "document.docx", p);
+  throw Object.assign(
+    new Error("buffer or text is required"),
+    { statusCode: 400 }
+  );
 }
 
 module.exports = {

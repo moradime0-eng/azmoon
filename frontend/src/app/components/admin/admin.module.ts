@@ -12,6 +12,7 @@ import { MatInputModule } from "@angular/material/input";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatSnackBarModule } from "@angular/material/snack-bar";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
+import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { MatTableModule } from "@angular/material/table";
 import { MatPaginatorModule } from "@angular/material/paginator";
 import { MatSortModule } from "@angular/material/sort";
@@ -47,6 +48,7 @@ import { TestDetailsComponent } from "./test-details/test-details.component";
 import { ResultDetailComponent } from "./result-detail/result-detail.component";
 import { TestGroupDialogComponent } from "../../dialog/test-group-dialog.component";
 import { AiGeneratorComponent } from "./ai-generator/ai-generator.component";
+import { AiChatComponent } from "./ai-chat/ai-chat.component";
 import { SurveyListComponent } from "./survey-management/survey-list/survey-list.component";
 import { SurveyBuilderComponent } from "./survey-management/survey-builder/survey-builder.component";
 import { SurveyResponsesComponent } from "./survey-management/survey-responses/survey-responses.component";
@@ -82,8 +84,10 @@ const routes: Routes = [
   { path: "surveys/edit/:id", component: SurveyBuilderComponent },
   { path: "surveys/responses/:id", component: SurveyResponsesComponent },
 
-  // AI
-  { path: "ai", component: AiGeneratorComponent },
+  // AI — new professional chat page (primary), legacy generator kept for compatibility
+  { path: "ai", component: AiChatComponent },
+  { path: "ai-generator", component: AiGeneratorComponent },
+  { path: "ai-chat", component: AiChatComponent },
 ];
 
 @NgModule({
@@ -104,6 +108,7 @@ const routes: Routes = [
 
     TestGroupDialogComponent,
     AiGeneratorComponent,
+    AiChatComponent,
 
     // Survey Components
     SurveyListComponent,
@@ -128,6 +133,7 @@ const routes: Routes = [
     MatFormFieldModule,
     MatSnackBarModule,
     MatProgressSpinnerModule,
+    MatProgressBarModule,
     MatTableModule,
     MatPaginatorModule,
     MatSortModule,

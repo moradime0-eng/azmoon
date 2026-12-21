@@ -469,6 +469,110 @@ function buildChatPrompt({ language, fileContext }) {
     .join("\n");
 }
 
+const GRADE_SCHEMA = JSON.stringify({
+  score: 0,
+  maxScore: 0,
+  feedback: "string",
+  strengths: ["string"],
+  weaknesses: ["string"],
+  suggestions: ["string"],
+});
+
+function buildGradeDescriptivePrompt({ question, userAnswer, maxScore, rubric, language }) {
+  const isFa = language === "fa";
+  const max = Number(maxScore) > 0 ? Number(maxScore) : 20;
+  const lines = isFa
+    ? [
+        "شما یک مصحح دقیق و منصف هستید. پاسخ تشریحی زیر را بر اساس سوال، کلید/راهنمای پاسخ و روبریک (در صورت وجود) نمره‌دهی کنید.",
+        "🚫 فقط JSON خروجی دهید. بدون هیچ متن اضافی و بدون نشان دادن تفکر.",
+        `حداکثر نمره: ${max}`,
+        rubric ? `روبریک نمره‌دهی:\n${String(rubric).slice(0, 4000)}` : "",
+        `\nسوال:\n${JSON.stringify(question || {}, null, 2)}`,
+        `\nپاسخ دانش‌آموز:\n${String(userAnswer || "").slice(0, 12000)}`,
+        "\nقوانین:",
+        "- نمره باید عددی بین 0 و حداکثر نمره باشد.",
+        "- اگر پاسخ خالی یا نامرتبط است نمره 0 بدهید و در feedback توضیح دهید.",
+        "- نقاط قوت، ضعف و پیشنهادهای بهبود را کوتاه و فارسی بنویسید.",
+        `- Output ONLY JSON matching this schema:\n${GRADE_SCHEMA}`,
+      ]
+    : [
+        "You are a precise, fair grader. Grade the descriptive answer below against the question, answer guide and rubric (if any).",
+        "🚫 Output ONLY JSON. No extra text, never show thinking.",
+        `Maximum score: ${max}`,
+        rubric ? `Grading rubric:\n${String(rubric).slice(0, 4000)}` : "",
+        `\nQuestion:\n${JSON.stringify(question || {}, null, 2)}`,
+        `\nStudent answer:\n${String(userAnswer || "").slice(0, 12000)}`,
+        "\nRules:",
+        "- score must be a number between 0 and the maximum.",
+        "- Empty/irrelevant answer scores 0 with feedback.",
+        `- Output ONLY JSON matching this schema:\n${GRADE_SCHEMA}`,
+      ];
+  return lines.filter(Boolean).join("\n");
+}
+
+const ANALYSIS_SCHEMA = JSON.stringify({
+  summary: "string",
+  insights: ["string"],
+  recommendations: ["string"],
+  risks: ["string"],
+});
+
+function buildAnalyzeResultsPrompt({ stats, sampleResults, examTitle, language }) {
+  const isFa = language === "fa";
+  const head = isFa
+    ? [
+        "شما تحلیلگر داده‌های آموزشی هستید. آمار آزمون زیر را تحلیل کنید و بینش‌های عملی ارائه دهید.",
+        "🚫 فقط JSON خروجی دهید. بدون متن اضافی و بدون تفکر.",
+        examTitle ? `عنوان آزمون: ${examTitle}` : "",
+        `\nآمار محاسبه‌شده توسط سیستم:\n${JSON.stringify(stats || {}, null, 2)}`,
+        `\nنمونه نتایج (حداکثر ۳۰ مورد):\n${JSON.stringify((sampleResults || []).slice(0, 30), null, 2)}`,
+        "\nقوانین: summary کوتاه فارسی، insights بر اساس اعداد واقعی، recommendations عملی برای مدیر آزمون، risks در صورت وجود.",
+        `- Output ONLY JSON matching this schema:\n${ANALYSIS_SCHEMA}`,
+      ]
+    : [
+        "You are an educational data analyst. Analyze the exam statistics below and give actionable insights.",
+        "🚫 Output ONLY JSON. No extra text, never show thinking.",
+        examTitle ? `Exam title: ${examTitle}` : "",
+        `\nSystem-computed stats:\n${JSON.stringify(stats || {}, null, 2)}`,
+        `\nSample results (max 30):\n${JSON.stringify((sampleResults || []).slice(0, 30), null, 2)}`,
+        `- Output ONLY JSON matching this schema:\n${ANALYSIS_SCHEMA}`,
+      ];
+  return head.filter(Boolean).join("\n");
+}
+
+function buildExtractQuestionsPrompt({ text, language, count, topic, questionType }) {
+  const isFa = language === "fa";
+  const schemaByType = {
+    test: MC_SCHEMA,
+    descriptive: DESCRIPTIVE_SCHEMA,
+    numerical: NUMERICAL_SCHEMA,
+    mixed: MIXED_SCHEMA,
+  };
+  const schema = schemaByType[questionType] || MIXED_SCHEMA;
+  const lines = isFa
+    ? [
+        "سوالات موجود در متن زیر را دقیقاً استخراج کنید. اگر متن سوال ناقص است آن را کامل نکن؛ فقط سوال‌های کامل را برگردان.",
+        "🚫 فقط JSON خروجی دهید. بدون هیچ متن اضافی.",
+        topic ? `موضوع: ${topic}` : "",
+        count ? `حداکثر تعداد سوال: ${count}` : "",
+        `نوع سوالات مورد انتظار: ${questionType || "mixed"}`,
+        `- Output ONLY JSON matching this schema:\n${schema}`,
+        "\nمتن منبع:",
+        String(text || "").slice(0, 60000),
+      ]
+    : [
+        "Extract the questions contained in the text below exactly as written. Do not invent missing parts; return only complete questions.",
+        "🚫 Output ONLY JSON. No extra text.",
+        topic ? `Topic: ${topic}` : "",
+        count ? `Maximum questions: ${count}` : "",
+        `Expected question type: ${questionType || "mixed"}`,
+        `- Output ONLY JSON matching this schema:\n${schema}`,
+        "\nSource text:",
+        String(text || "").slice(0, 60000),
+      ];
+  return lines.filter(Boolean).join("\n");
+}
+
 module.exports = {
   systemPrompt,
   buildGenerateQuestionsPrompt,
@@ -478,4 +582,7 @@ module.exports = {
   buildExplainQuestionPrompt,
   buildTestBankGenerationPrompt,
   buildChatPrompt,
+  buildGradeDescriptivePrompt,
+  buildAnalyzeResultsPrompt,
+  buildExtractQuestionsPrompt,
 };

@@ -81,6 +81,19 @@ const aiSessionSchema = new mongoose.Schema(
       default: null,
     },
     lastExamTitle: { type: String, default: null },
+    lastSurveyId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "SurveyTemplate",
+      default: null,
+    },
+    lastSurveyTitle: { type: String, default: null },
+    lastSurveySlug: { type: String, default: null },
+    lastTestGroupId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "TestGroup",
+      default: null,
+    },
+    lastTestGroupTitle: { type: String, default: null },
     lastParticipantCount: { type: Number, default: 0 },
     activeWorkflowId: {
       type: mongoose.Schema.Types.ObjectId,

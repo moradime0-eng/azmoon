@@ -36,6 +36,8 @@ export interface ConversationResourceRef {
     | "testbank"
     | "dataset"
     | "exam"
+    | "survey"
+    | "testgroup"
     | "participant_group"
     | "knowledge_document";
   id: string;
@@ -169,6 +171,7 @@ export interface AgentMessageResponse {
   result?: AgentResult;
   error?: string;
   export?: AgentExportInfo; // ✅ NEW
+  metadata?: any;
 }
 export interface AgentResult {
   resourceType?: string;
@@ -178,6 +181,14 @@ export interface AgentResult {
   participantCount?: number;
   startTimeJalali?: string;
   startTimeISO?: string;
+  testCode?: string;
+  slug?: string;
+  stageCount?: number;
+  answerCount?: number;
+  updatedFields?: string[];
+  deletedResults?: number;
+  deletedResponses?: number;
+  deletedDatasets?: number;
   items?: any[];
   count?: number;
   overview?: SystemOverview;
@@ -194,6 +205,32 @@ export interface SystemOverview {
   testGroups: number;
   participants: number;
   results: number;
+  surveys?: number;
+  surveyResponses?: number;
+}
+
+// ─── Capabilities catalogue (GET /api/ai/agent/capabilities) ──
+export interface AgentCapability {
+  id: string;
+  icon: string;
+  color: string;
+  category: string;
+  titleFa: string;
+  titleEn: string;
+  exampleFa: string;
+  exampleEn: string;
+  sendable: boolean;
+}
+
+export interface CapabilitiesResponse {
+  success: boolean;
+  capabilities: AgentCapability[];
+  count: number;
+}
+
+export interface OverviewResponse {
+  success: boolean;
+  overview: SystemOverview;
 }
 
 export interface AgentUploadResponse {
@@ -202,6 +239,15 @@ export interface AgentUploadResponse {
   reply: string;
   action: AgentActionType;
   sessionId: string;
+  // Background-processing flow (202 + polling)
+  processing?: boolean;
+  jobKey?: string;
+  cached?: boolean;
+  status?: string;
+  intent?: string | null;
+  wizard?: WizardInfo;
+  result?: AgentResult;
+  elapsed?: number;
   metadata?: {
     filename: string;
     category: string;
@@ -209,6 +255,7 @@ export interface AgentUploadResponse {
     chunks?: number;
     structure?: any;
   };
+  [key: string]: any;
 }
 
 // ─── Session State ────────────────────────────────────────

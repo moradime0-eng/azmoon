@@ -33,7 +33,8 @@ function safeContext(raw) {
     ctx.slots = {};
     const allowedSlots = [
       "testBankId", "testBankTitle", "datasetId", "datasetTitle",
-      "examId", "examTitle", "description", "topics", "count",
+      "examId", "examTitle", "surveyId", "surveyTitle",
+      "testGroupId", "testGroupTitle", "description", "topics", "count",
       "difficulty", "questionMode",
     ];
     for (const key of allowedSlots) {
@@ -54,7 +55,7 @@ function safeContext(raw) {
       }));
   }
 
-  const refFields = ["lastTestBank", "lastDataset", "lastExam"];
+  const refFields = ["lastTestBank", "lastDataset", "lastExam", "lastSurvey", "lastTestGroup"];
   for (const field of refFields) {
     const val = raw[field];
     if (!val) continue;
@@ -250,6 +251,16 @@ function _slimResult(result) {
   if (result.items) slim.items = result.items;
   if (result.count !== undefined) slim.count = result.count;
   if (result.overview) slim.overview = result.overview;
+  // Fields needed by the AI chat UI (navigate / copy / resume) that were
+  // previously stripped before reaching the frontend.
+  if (result.testCode) slim.testCode = result.testCode;
+  if (result.slug) slim.slug = result.slug;
+  if (result.stageCount !== undefined) slim.stageCount = result.stageCount;
+  if (result.answerCount !== undefined) slim.answerCount = result.answerCount;
+  if (result.updatedFields) slim.updatedFields = result.updatedFields;
+  if (result.deletedResults !== undefined) slim.deletedResults = result.deletedResults;
+  if (result.deletedResponses !== undefined) slim.deletedResponses = result.deletedResponses;
+  if (result.deletedDatasets !== undefined) slim.deletedDatasets = result.deletedDatasets;
   if (result.imported !== undefined) {
     slim.imported = result.imported;
     slim.skipped = result.skipped;
@@ -758,6 +769,35 @@ async function deleteKnowledgeDocument(req, res) {
   }
 }
 
+// ════════════════════════════════════════════════════════
+// GET /api/ai/agent/overview — system counters for the chat sidebar
+// GET /api/ai/agent/capabilities — capability catalogue for the UI
+// (Both are new: the frontend previously had to fake these by sending
+// a chat message and parsing the markdown reply.)
+// ════════════════════════════════════════════════════════
+
+async function getOverview(req, res) {
+  try {
+    const crudAction = require("../services/ai-agent/actions/crudAction");
+    const { overview } = await crudAction.getSystemOverview();
+    return sendSuccess(res, { overview });
+  } catch (err) {
+    return sendError(res, err.message || "خطا در دریافت آمار سیستم", 500);
+  }
+}
+
+async function getCapabilities(req, res) {
+  try {
+    const capabilities =
+      typeof aiAgent.getCapabilities === "function"
+        ? aiAgent.getCapabilities()
+        : [];
+    return sendSuccess(res, { capabilities, count: capabilities.length });
+  } catch (err) {
+    return sendError(res, err.message || "خطا در دریافت قابلیت‌ها", 500);
+  }
+}
+
 module.exports = {
   processMessage,
   uploadFile,
@@ -770,4 +810,6 @@ module.exports = {
   listKnowledgeDocuments,
   searchKnowledge,
   deleteKnowledgeDocument,
+  getOverview,
+  getCapabilities,
 };

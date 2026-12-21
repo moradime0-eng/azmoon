@@ -42,8 +42,22 @@ function handleUpload(req, res, next) {
 router.use(authMiddleware);
 router.use(adminOnly);
 
+// Agent calls can trigger long LLM generations — rate-limit per admin.
+// (Previously these expensive endpoints had no limiter at all.)
+const agentRateLimit = createRateLimiter({
+  windowMs: 60_000,
+  max: 40,
+  keyGenerator: (req) => buildUserAwareKey("ai-agent", req),
+  message: "تعداد درخواست‌های دستیار هوشمند بیش از حد مجاز است. لطفاً کمی صبر کنید.",
+});
+router.use(agentRateLimit);
+
 // ─── گفتگو ────────────────────────────────────────────────
 router.post("/message", aiAgentController.processMessage);
+
+// ─── آمار و قابلیت‌ها (برای صفحه چت جدید) ─────────────────
+router.get("/overview", aiAgentController.getOverview);
+router.get("/capabilities", aiAgentController.getCapabilities);
 
 // ─── آپلود فایل ──────────────────────────────────────────
 router.post("/upload", handleUpload, aiAgentController.uploadFile);
