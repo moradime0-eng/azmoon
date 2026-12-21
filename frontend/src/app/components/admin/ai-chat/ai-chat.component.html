@@ -1,0 +1,551 @@
+<!-- ════════════════════════════════════════════════════════
+     AI Chat — professional assistant page (RTL, fa)
+     ════════════════════════════════════════════════════════ -->
+<div class="ai-chat-shell">
+
+  <!-- Sidebar overlay (mobile) -->
+  <div class="sidebar-overlay" *ngIf="sidebarOpen" (click)="closeSidebar()"></div>
+
+  <!-- ───────────────────────── Sidebar ───────────────────────── -->
+  <aside class="sidebar" [class.open]="sidebarOpen">
+    <div class="sidebar-head">
+      <div class="brand">
+        <span class="brand-icon"><mat-icon>smart_toy</mat-icon></span>
+        <div class="brand-text">
+          <strong>دستیار هوشمند</strong>
+          <small>مرکز آزمون</small>
+        </div>
+      </div>
+    </div>
+
+    <button mat-flat-button color="primary" class="new-chat-btn" (click)="newConversation()">
+      <mat-icon>add</mat-icon>
+      <span>گفتگوی جدید</span>
+    </button>
+
+    <div class="conv-search">
+      <mat-icon>search</mat-icon>
+      <input type="text" [(ngModel)]="conversationSearch" placeholder="جستجو در گفتگوها…" autocomplete="off" />
+      <button *ngIf="conversationSearch" class="icon-btn small" (click)="conversationSearch = ''" aria-label="پاک کردن">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="conv-list">
+      <ng-container *ngFor="let group of groupedConversations">
+        <div class="group-label">{{ group.label }}</div>
+        <div
+          class="conv-item"
+          *ngFor="let conv of group.items; trackBy: trackByConvId"
+          [class.active]="conv.id === activeId"
+          (click)="loadConversation(conv.id)"
+        >
+          <mat-icon class="conv-icon">chat_bubble_outline</mat-icon>
+          <div class="conv-meta">
+            <span class="conv-title">{{ conv.title }}</span>
+            <span class="conv-time">{{ conv.updatedAt | jalaliDate }}</span>
+          </div>
+          <button
+            class="icon-btn danger conv-del"
+            (click)="deleteConversation(conv.id, $event)"
+            aria-label="حذف گفتگو"
+          >
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        </div>
+      </ng-container>
+      <div class="conv-empty" *ngIf="!groupedConversations.length">
+        <mat-icon>forum</mat-icon>
+        <span>گفتگویی یافت نشد</span>
+      </div>
+    </div>
+
+    <div class="sidebar-foot">
+      <button mat-stroked-button class="foot-btn" (click)="goDashboard()">
+        <mat-icon>dashboard</mat-icon><span>داشبورد مدیریت</span>
+      </button>
+      <span class="health-line" [class.ok]="healthOk === true" [class.bad]="healthOk === false">
+        <i></i>
+        {{ healthOk === null ? "بررسی وضعیت…" : healthOk ? "موتور AI متصل" : "موتور AI قطع است" }}
+      </span>
+      <span class="health-model" *ngIf="healthModel">{{ healthModel }}</span>
+    </div>
+  </aside>
+
+  <!-- ───────────────────────── Main ───────────────────────── -->
+  <section class="main">
+    <header class="topbar">
+      <button class="icon-btn only-mobile" (click)="toggleSidebar()" aria-label="منو">
+        <mat-icon>menu</mat-icon>
+      </button>
+      <div class="topbar-title">
+        <strong>{{ activeTitle }}</strong>
+        <span class="subtitle" *ngIf="!isBusy">دستیار عامل — ساخت، ویرایش و حذف همه بخش‌ها</span>
+        <span class="subtitle busy" *ngIf="isBusy">{{ busyStatusText }} ({{ elapsedSec }} ثانیه)</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn responsive" (click)="toggleSettings()" matTooltip="پنل‌ها و تنظیمات" aria-label="تنظیمات">
+          <mat-icon>tune</mat-icon>
+        </button>
+        <button
+          class="icon-btn responsive"
+          [class.active]="genPanelOpen"
+          (click)="genPanelOpen = !genPanelOpen"
+          matTooltip="تولید سریع سوال"
+          aria-label="تولید سوال"
+        >
+          <mat-icon>school</mat-icon>
+        </button>
+        <button class="icon-btn" (click)="toggleTheme()" matTooltip="تغییر تم" aria-label="تغییر تم">
+          <mat-icon>{{ theme === "dark" ? "light_mode" : "dark_mode" }}</mat-icon>
+        </button>
+      </div>
+    </header>
+
+    <div class="content-row">
+      <!-- Chat column -->
+      <div class="chat-column">
+        <div
+          class="chat-scroll"
+          #chatContainer
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDropFile($event)"
+        >
+          <div class="drop-overlay" *ngIf="dragOver">
+            <div class="drop-box">
+              <mat-icon>upload_file</mat-icon>
+              <strong>فایل را اینجا رها کنید</strong>
+              <span>PDF، Word، Excel، CSV، TXT، JSON، ZIP — حداکثر ۵۰ مگابایت</span>
+            </div>
+          </div>
+
+          <div class="messages" *ngIf="messages.length">
+            <ng-container *ngFor="let m of messages; trackBy: trackByMsgId">
+              <div class="msg-row" [class.user]="m.role === 'user'" [class.assistant]="m.role === 'assistant'">
+
+                <!-- loading -->
+                <ng-container *ngIf="m.type === 'loading'; else normalTpl">
+                  <div class="loading-bubble">
+                    <span class="typing"><i></i><i></i><i></i></span>
+                    <span>{{ m.content }}</span>
+                    <span class="elapsed">{{ elapsedSec }} ثانیه</span>
+                  </div>
+                </ng-container>
+
+                <ng-template #normalTpl>
+                  <div class="bubble" [class.error]="m.type === 'error'">
+                    <div class="md" [innerHTML]="formatHtml(getDisplayContent(m))"></div>
+
+                    <!-- attached file chip -->
+                    <div class="file-chip" *ngIf="m.file && m.type === 'file-upload'">
+                      <mat-icon>attach_file</mat-icon>
+                      <span>{{ m.file.name }}</span>
+                      <small>{{ formatSize(m.file.size) }}</small>
+                    </div>
+
+                    <!-- structured result card -->
+                    <div class="result-card" *ngIf="getResult(m) as result">
+                      <div class="result-head">
+                        <span class="result-icon" [style.background]="result.resourceType ? '' : ''">
+                          <mat-icon>{{ resourceIcon(result.resourceType) }}</mat-icon>
+                        </span>
+                        <div class="result-titles">
+                          <strong>{{ result.title || resourceLabel(result.resourceType) }}</strong>
+                          <small>{{ resourceLabel(result.resourceType) }}</small>
+                        </div>
+                      </div>
+                      <div class="result-stats" *ngIf="result.questionCount || result.participantCount || result.testCode || result.slug || result.updatedFields?.length">
+                        <span class="stat" *ngIf="result.questionCount">
+                          <mat-icon>quiz</mat-icon> {{ result.questionCount }} سوال
+                        </span>
+                        <span class="stat" *ngIf="result.participantCount">
+                          <mat-icon>people</mat-icon> {{ result.participantCount }} شرکت‌کننده
+                        </span>
+                        <span class="stat" *ngIf="result.testCode">
+                          <mat-icon>confirmation_number</mat-icon> کد: {{ result.testCode }}
+                        </span>
+                        <span class="stat slug-stat" *ngIf="result.slug">
+                          <mat-icon>link</mat-icon> {{ result.slug }}
+                        </span>
+                        <span class="stat updated" *ngIf="result.updatedFields?.length">
+                          <mat-icon>edit</mat-icon> به‌روزرسانی: {{ result.updatedFields?.join("، ") }}
+                        </span>
+                      </div>
+                      <div class="result-actions">
+                        <button
+                          mat-flat-button
+                          color="primary"
+                          *ngIf="canNavigate(result)"
+                          (click)="navigateToResource(result)"
+                        >
+                          <mat-icon>open_in_new</mat-icon> مشاهده / ویرایش
+                        </button>
+                        <button mat-stroked-button *ngIf="canExport(result)" (click)="exportResource(result)">
+                          <mat-icon>download</mat-icon> دانلود اکسل
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- inline confirm buttons -->
+                    <div class="msg-actions confirm-actions" *ngIf="isConfirmMessage(m) && !isBusy">
+                      <button mat-flat-button color="primary" class="yes-btn" (click)="confirmAction(true)">
+                        <mat-icon>check</mat-icon> بله، انجام بده
+                      </button>
+                      <button mat-stroked-button class="no-btn" (click)="confirmAction(false)">
+                        <mat-icon>close</mat-icon> نه، لغو
+                      </button>
+                    </div>
+
+                    <!-- per-message actions -->
+                    <div class="msg-actions" *ngIf="m.role === 'assistant' && m.type !== 'welcome'">
+                      <button class="mini-btn" (click)="copyText(m.content, m.id)" matTooltip="کپی متن">
+                        <mat-icon>{{ copiedId === m.id ? "check" : "content_copy" }}</mat-icon>
+                        <span>{{ copiedId === m.id ? "کپی شد" : "کپی" }}</span>
+                      </button>
+                      <span class="msg-time">{{ formatTime(m.timestamp) }}</span>
+                    </div>
+                  </div>
+                </ng-template>
+              </div>
+            </ng-container>
+          </div>
+
+          <!-- Capabilities grid (empty state) -->
+          <div class="hero" *ngIf="!messages.length">
+            <div class="hero-badge"><mat-icon>auto_awesome</mat-icon><span>دستیار عامل آزمون</span></div>
+            <h1>چه کاری برایتان انجام دهم؟</h1>
+            <p>دستیار می‌تواند بانک سوال، آزمون، دیتاست، پرسشنامه، گروه آزمون و شرکت‌کننده بسازد، ویرایش کند یا حذف کند (با تأیید شما). کافی است کارت‌ها را لمس کنید یا دستور خودتان را بنویسید.</p>
+          </div>
+
+          <div class="capabilities" *ngIf="!messages.length || (messages.length === 1 && messages[0].type === 'welcome')">
+            <div
+              class="cap-card"
+              *ngFor="let cap of capabilities; trackBy: trackByIndex"
+              [style.--cap-color]="cap.color"
+              (click)="sendCapability(cap)"
+              matTooltip="{{ cap.exampleFa }}"
+            >
+              <span class="cap-icon"><mat-icon>{{ cap.icon }}</mat-icon></span>
+              <div class="cap-body">
+                <strong>{{ cap.titleFa }}</strong>
+                <small>{{ cap.exampleFa }}</small>
+              </div>
+              <mat-icon class="cap-arrow">north_west</mat-icon>
+            </div>
+          </div>
+        </div>
+
+        <!-- Suggestions -->
+        <div class="suggestions" *ngIf="suggestions.length && !isBusy">
+          <button *ngFor="let s of suggestions; trackBy: trackByIndex" class="chip" (click)="sendSuggestion(s)">
+            <mat-icon *ngIf="s.icon">{{ s.icon }}</mat-icon>
+            <span>{{ s.text }}</span>
+          </button>
+        </div>
+
+        <!-- Busy bar -->
+        <div class="busy-bar" *ngIf="isBusy">
+          <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+          <span>{{ busyStatusText }}</span>
+          <span class="elapsed-chip">{{ elapsedSec }} ثانیه</span>
+          <button mat-stroked-button color="warn" class="cancel-btn" (click)="cancelBusy()">
+            <mat-icon>stop</mat-icon> لغو
+          </button>
+          <button mat-stroked-button class="regen-btn" *ngIf="lastUserText" (click)="regenerate()">
+            <mat-icon>refresh</mat-icon> تلاش مجدد
+          </button>
+        </div>
+
+        <!-- Composer -->
+        <div class="composer-wrap">
+          <input #fileInput type="file" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.json,.zip" (change)="onFileSelected($event)" />
+          <div class="composer" [class.drag]="dragOver">
+            <div class="pending-file" *ngIf="pendingFile as pf">
+              <mat-icon>attach_file</mat-icon>
+              <span class="pf-name">{{ pf.name }}</span>
+              <small>{{ formatSize(pf.size) }}</small>
+              <button class="icon-btn tiny" (click)="removePendingFile()" aria-label="حذف فایل">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+            <div class="composer-row">
+              <button class="icon-btn attach" (click)="triggerFileInput()" matTooltip="پیوست فایل (PDF، Word، Excel…)" aria-label="پیوست فایل">
+                <mat-icon>attach_file</mat-icon>
+              </button>
+              <textarea
+                #inputRef
+                [(ngModel)]="inputText"
+                (keydown)="onInputKeydown($event)"
+                (input)="autoResize()"
+                rows="1"
+                [placeholder]="inputPlaceholder"
+                [disabled]="isBusy"
+              ></textarea>
+              <button
+                mat-flat-button
+                color="primary"
+                class="send-btn"
+                [disabled]="!canSend()"
+                (click)="onSend()"
+                matTooltip="ارسال (Enter)"
+                aria-label="ارسال"
+              >
+                <mat-icon>send</mat-icon>
+              </button>
+            </div>
+            <div class="composer-hint">
+              <span>Enter برای ارسال • Shift+Enter خط جدید • فایل را اینجا رها کنید</span>
+              <span class="hint-model" *ngIf="selectedModel">{{ selectedModel }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings column -->
+      <aside class="settings-panel" *ngIf="settingsOpen">
+        <div class="panel-section">
+          <h3><mat-icon>smart_toy</mat-icon> مدل هوش مصنوعی</h3>
+          <div class="field">
+            <label>مدل فعال</label>
+            <select [(ngModel)]="selectedModel" (change)="onModelSelectChange($event)">
+              <option value="">پیش‌فرض سرور (خودکار)</option>
+              <option *ngFor="let m of filteredModels" [value]="m.id">{{ m.name || m.id }}{{ m.isFree ? " • رایگان" : "" }}</option>
+            </select>
+            <small class="field-hint">
+              {{ isLoadingModels ? "در حال بارگذاری مدل‌ها…" : models.length + " مدل در دسترس • " + freeModelsCount + " رایگان" }}
+            </small>
+          </div>
+          <mat-slide-toggle [(ngModel)]="showFreeOnly">فقط مدل‌های رایگان</mat-slide-toggle>
+          <div class="stats-mini" *ngIf="overview">
+            <div class="mini-stat"><strong>{{ overview.testBanks }}</strong><span>بانک سوال</span></div>
+            <div class="mini-stat"><strong>{{ overview.exams }}</strong><span>آزمون</span></div>
+            <div class="mini-stat"><strong>{{ overview.surveys || 0 }}</strong><span>پرسشنامه</span></div>
+            <div class="mini-stat"><strong>{{ overview.participants }}</strong><span>شرکت‌کننده</span></div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3><mat-icon>language</mat-icon> زبان پاسخ</h3>
+          <div class="lang-switch">
+            <button [class.active]="language === 'fa'" (click)="setLanguage('fa')">فارسی</button>
+            <button [class.active]="language === 'en'" (click)="setLanguage('en')">English</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3><mat-icon>folder_shared</mat-icon> این گفتگو</h3>
+          <div class="resource-list" *ngIf="resources.length; else noRes">
+            <div class="res-item" *ngFor="let r of resources; trackBy: trackByIndex">
+              <mat-icon>{{ resourceIcon(r.type) }}</mat-icon>
+              <div class="res-meta">
+                <strong>{{ r.title }}</strong>
+                <small>{{ resourceLabel(r.type) }} • {{ r.createdAt | jalaliDate }}</small>
+              </div>
+            </div>
+          </div>
+          <ng-template #noRes>
+            <p class="muted">هنوز منبعی در این گفتگو ساخته نشده است. منابعی که بسازید اینجا فهرست می‌شوند.</p>
+          </ng-template>
+        </div>
+
+        <div class="panel-section">
+          <h3><mat-icon>library_books</mat-icon> پایگاه دانش</h3>
+          <div class="kb-search">
+            <input type="text" [(ngModel)]="knowledgeQuery" placeholder="جستجو در اسناد…" (keyup.enter)="searchKnowledge()" />
+            <button mat-icon-button color="primary" (click)="searchKnowledge()" [disabled]="isSearchingKnowledge" aria-label="جستجو">
+              <mat-icon>search</mat-icon>
+            </button>
+          </div>
+          <div class="kb-results" *ngIf="knowledgeResults.length">
+            <div class="kb-hit" *ngFor="let hit of knowledgeResults; trackBy: trackByIndex">
+              <strong>{{ hit.title || hit.documentId }}</strong>
+              <p>{{ hit.text }}</p>
+              <small *ngIf="hit.score">امتیاز ارتباط: {{ hit.score | number: "1.0-2" }}</small>
+            </div>
+          </div>
+          <div class="kb-docs" *ngIf="knowledgeDocs.length">
+            <div class="kb-doc" *ngFor="let d of knowledgeDocs; trackBy: trackByIndex">
+              <mat-icon>description</mat-icon>
+              <span class="kb-doc-name">{{ d.originalName }}</span>
+              <button class="icon-btn tiny danger" (click)="deleteKnowledgeDoc(d._id)" aria-label="حذف سند">
+                <mat-icon>delete_outline</mat-icon>
+              </button>
+            </div>
+          </div>
+          <p class="muted" *ngIf="!knowledgeDocs.length && !knowledgeResults.length">
+            فایلی آپلود کنید تا متن آن برای جستجو و تولید سوال در دسترس باشد.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────────────────── Quick generation drawer ───────────────────────── -->
+<div class="gen-drawer" *ngIf="genPanelOpen">
+  <div class="drawer-backdrop" (click)="genPanelOpen = false"></div>
+  <div class="drawer">
+    <div class="drawer-head">
+      <strong><mat-icon>school</mat-icon> تولید سریع سوال</strong>
+      <button class="icon-btn" (click)="genPanelOpen = false" aria-label="بستن"><mat-icon>close</mat-icon></button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="seg">
+        <button [class.active]="genSource === 'ai'" (click)="genSource = 'ai'">تولید با هوش مصنوعی</button>
+        <button [class.active]="genSource === 'dataset'" (click)="genSource = 'dataset'">از فایل‌های دیتاست</button>
+      </div>
+
+      <label class="f-label">موضوع سوال *</label>
+      <input class="f-input" type="text" [(ngModel)]="genTopic" placeholder="مثلاً: مشتق و کاربردهای آن" />
+
+      <div class="f-row">
+        <div>
+          <label class="f-label">نوع سوال</label>
+          <select class="f-input" [(ngModel)]="genQuestionType">
+            <option value="test">تستی</option>
+            <option value="descriptive">تشریحی</option>
+            <option value="numerical">عددی</option>
+            <option value="mixed">ترکیبی</option>
+          </select>
+        </div>
+        <div>
+          <label class="f-label">سطح دشواری</label>
+          <select class="f-input" [(ngModel)]="genDifficulty">
+            <option value="easy">آسان</option>
+            <option value="medium">متوسط</option>
+            <option value="hard">سخت</option>
+          </select>
+        </div>
+        <div>
+          <label class="f-label">تعداد</label>
+          <input class="f-input" type="number" min="1" max="50" [(ngModel)]="genCount" />
+        </div>
+      </div>
+
+      <ng-container *ngIf="genSource === 'dataset'">
+        <label class="f-label">بانک سوال</label>
+        <select class="f-input" [(ngModel)]="genBankId" (change)="onGenBankChange(genBankId)">
+          <option value="">انتخاب کنید…</option>
+          <option *ngFor="let b of testBanks" [value]="b._id">{{ b.title }}</option>
+        </select>
+        <label class="f-label">دیتاست</label>
+        <select class="f-input" [(ngModel)]="genDatasetId">
+          <option value="">انتخاب کنید…</option>
+          <option *ngFor="let d of datasets" [value]="d._id">{{ d.title || d.files?.[0]?.originalName || d._id }}</option>
+        </select>
+      </ng-container>
+
+      <label class="f-label">متن راهنما (اختیاری)</label>
+      <textarea class="f-input" rows="3" [(ngModel)]="genContext" placeholder="متن یا محدوده‌ای که سوال‌ها از آن ساخته شوند…"></textarea>
+
+      <button mat-flat-button color="primary" class="gen-btn" [disabled]="isGenerating" (click)="generateQuestions()">
+        <mat-icon>{{ isGenerating ? "hourglass_top" : "auto_awesome" }}</mat-icon>
+        {{ isGenerating ? "در حال تولید…" : "تولید سوال‌ها" }}
+      </button>
+
+      <!-- Preview -->
+      <div class="preview" *ngIf="previewItems.length">
+        <div class="preview-head">
+          <strong>پیش‌نمایش ({{ previewItems.length }} سوال)</strong>
+          <div class="preview-tools">
+            <button class="mini-btn" (click)="selectAllPreview()">انتخاب همه</button>
+            <button class="mini-btn" (click)="deselectAllPreview()">هیچ‌کدام</button>
+            <button mat-flat-button color="primary" class="mini-flat" (click)="downloadPreviewCsv()">
+              <mat-icon>download</mat-icon> CSV
+            </button>
+          </div>
+        </div>
+        <div class="alert warn" *ngIf="previewWarnings.length">
+          <mat-icon>warning</mat-icon>
+          <ul><li *ngFor="let w of previewWarnings; trackBy: trackByIndex">{{ w }}</li></ul>
+        </div>
+
+        <div class="q-item" *ngFor="let item of previewItems; let i = index; trackBy: trackByIndex" [class.sel]="item.selected">
+          <div class="q-top">
+            <mat-checkbox [(ngModel)]="item.selected"></mat-checkbox>
+            <span class="q-num">سوال {{ i + 1 }}</span>
+            <span class="q-type">{{ getQuestionTypeLabel(item.question.questionType) }}</span>
+            <span class="q-badge edited-badge" *ngIf="item.edited">ویرایش شده</span>
+            <span class="q-spacer"></span>
+            <button class="icon-btn tiny" (click)="toggleItem(i)" aria-label="باز کردن">
+              <mat-icon>{{ item.expanded ? "expand_less" : "expand_more" }}</mat-icon>
+            </button>
+            <button class="icon-btn tiny danger" (click)="removeItem(i)" aria-label="حذف سوال"><mat-icon>delete_outline</mat-icon></button>
+          </div>
+          <div class="q-text" (click)="toggleItem(i)">{{ item.question.questionText }}</div>
+
+          <div class="q-body" *ngIf="item.expanded">
+            <textarea class="f-input" rows="2" [(ngModel)]="item.question.questionText" (ngModelChange)="markItemEdited(i)" placeholder="متن سوال"></textarea>
+            <div class="opt-row" *ngFor="let opt of item.question.options; let j = index; trackBy: trackByIndex">
+              <button
+                class="correct-dot"
+                [class.on]="opt.isCorrect"
+                (click)="setCorrectOption(i, j)"
+                matTooltip="پاسخ صحیح"
+                aria-label="پاسخ صحیح"
+              >
+                <mat-icon>{{ opt.isCorrect ? "check_circle" : "radio_button_unchecked" }}</mat-icon>
+              </button>
+              <input class="f-input" type="text" [(ngModel)]="opt.text" (ngModelChange)="markItemEdited(i)" placeholder="گزینه {{ j + 1 }}" />
+            </div>
+            <div class="f-row">
+              <div>
+                <label class="f-label">پاسخ صحیح (عدد گزینه)</label>
+                <input class="f-input" type="number" min="0" [(ngModel)]="item.question.correctAnswer" (ngModelChange)="markItemEdited(i)" />
+              </div>
+              <div>
+                <label class="f-label">راهنمای پاسخ</label>
+                <input class="f-input" type="text" [(ngModel)]="item.question.answerGuide" (ngModelChange)="markItemEdited(i)" />
+              </div>
+              <div>
+                <label class="f-label">وزن</label>
+                <input class="f-input" type="number" min="0.25" step="0.25" [(ngModel)]="item.question.weight" (ngModelChange)="markItemEdited(i)" />
+              </div>
+            </div>
+
+            <div class="q-ops">
+              <button class="mini-btn" [disabled]="opState(i).loading" (click)="runInlineOp(i, 'improve')">
+                <mat-icon>auto_fix_high</mat-icon> بهبود
+              </button>
+              <button class="mini-btn" [disabled]="opState(i).loading" (click)="runInlineOp(i, 'translate')">
+                <mat-icon>translate</mat-icon> ترجمه
+              </button>
+              <button class="mini-btn" [disabled]="opState(i).loading" (click)="runInlineOp(i, 'adjust')">
+                <mat-icon>signal_cellular_alt</mat-icon> دشوارتر
+              </button>
+              <button class="mini-btn" [disabled]="opState(i).loading" (click)="runInlineOp(i, 'explain')">
+                <mat-icon>lightbulb</mat-icon> توضیح
+              </button>
+            </div>
+            <div class="op-note" *ngIf="opState(i).note">
+              <div class="md" [innerHTML]="formatHtml(opState(i).note || '')"></div>
+            </div>
+            <div class="op-error" *ngIf="opState(i).error">{{ opState(i).error }}</div>
+          </div>
+        </div>
+
+        <div class="save-box">
+          <strong>ذخیره در بانک سوال ({{ selectedCount }} انتخاب شده)</strong>
+          <label class="f-label">بانک موجود</label>
+          <select class="f-input" [(ngModel)]="saveBankId">
+            <option value="">— بانک جدید می‌سازم —</option>
+            <option *ngFor="let b of testBanks" [value]="b._id">{{ b.title }}</option>
+          </select>
+          <label class="f-label" *ngIf="!saveBankId">عنوان بانک جدید</label>
+          <input *ngIf="!saveBankId" class="f-input" type="text" [(ngModel)]="newBankTitle" placeholder="عنوان بانک سوال جدید…" />
+          <button mat-flat-button color="primary" class="save-btn" [disabled]="isSavingBank" (click)="saveToTestBank()">
+            <mat-icon>save</mat-icon> {{ isSavingBank ? "در حال ذخیره…" : "ذخیره سوال‌ها" }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" *ngIf="toastVisible" [class.success]="toastKind === 'success'" [class.error]="toastKind === 'error'" [class.warning]="toastKind === 'warning'">
+  <mat-icon>{{ toastIcon }}</mat-icon>
+  <span>{{ toastMsg }}</span>
+</div>

@@ -751,6 +751,52 @@ function validateDatasetNumericalAnswers(questions, answers) {
   return { valid: errors.length === 0, errors, warnings };
 }
 
+// ── Grading (descriptive answers) ──────────────────────────
+// Lenient by design: grading must never hard-fail the whole request just
+// because the model wrapped the JSON differently.
+function validateGrading(parsed, maxScore = 20) {
+  const norm = normalizeRoot(parsed) || {};
+  const root =
+    norm && typeof norm === "object" && !Array.isArray(norm)
+      ? norm.grade && typeof norm.grade === "object"
+        ? norm.grade
+        : norm
+      : {};
+  const max = Number(maxScore) > 0 ? Number(maxScore) : 20;
+  let score = Number(root.score);
+  if (!Number.isFinite(score)) score = 0;
+  score = Math.max(0, Math.min(max, score));
+  const toStrList = (v) =>
+    Array.isArray(v) ? v.map((x) => String(x).trim()).filter(Boolean) : [];
+  return {
+    score,
+    maxScore: Number(root.maxScore) > 0 ? Number(root.maxScore) : max,
+    feedback: String(root.feedback || root.summary || "").trim(),
+    strengths: toStrList(root.strengths),
+    weaknesses: toStrList(root.weaknesses),
+    suggestions: toStrList(root.suggestions),
+  };
+}
+
+// ── Test-result analysis ───────────────────────────────────
+function validateAnalysis(parsed) {
+  const norm = normalizeRoot(parsed) || {};
+  const root =
+    norm && typeof norm === "object" && !Array.isArray(norm)
+      ? norm.analysis && typeof norm.analysis === "object"
+        ? norm.analysis
+        : norm
+      : {};
+  const toStrList = (v) =>
+    Array.isArray(v) ? v.map((x) => String(x).trim()).filter(Boolean) : [];
+  return {
+    summary: String(root.summary || "").trim(),
+    insights: toStrList(root.insights),
+    recommendations: toStrList(root.recommendations),
+    risks: toStrList(root.risks),
+  };
+}
+
 module.exports = {
   parseAIResponse,
   validateQuestions,
@@ -758,6 +804,8 @@ module.exports = {
   validateTranslation,
   validateDifficultyAdjustment,
   validateExplanation,
+  validateGrading,
+  validateAnalysis,
   validateDatasetNumericalAnswers,
   normalizeQuestionType,
   repairQuestions,

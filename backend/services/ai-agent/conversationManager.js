@@ -109,6 +109,11 @@ function _buildSessionFromDB(sessionId, db) {
       lastDatasetTitle: db.lastDatasetTitle || null,
       lastExamId: db.lastExamId || null,
       lastExamTitle: db.lastExamTitle || null,
+      lastSurveyId: db.lastSurveyId || null,
+      lastSurveyTitle: db.lastSurveyTitle || null,
+      lastSurveySlug: db.lastSurveySlug || null,
+      lastTestGroupId: db.lastTestGroupId || null,
+      lastTestGroupTitle: db.lastTestGroupTitle || null,
       lastParticipantCount: db.lastParticipantCount || 0,
       resources: [],
     },
@@ -127,6 +132,12 @@ function _updateMemoryShortcuts(session, type, id, title) {
   } else if (type === "exam") {
     session.memory.lastExamId = id;
     session.memory.lastExamTitle = title;
+  } else if (type === "survey") {
+    session.memory.lastSurveyId = id;
+    session.memory.lastSurveyTitle = title;
+  } else if (type === "testgroup") {
+    session.memory.lastTestGroupId = id;
+    session.memory.lastTestGroupTitle = title;
   }
 }
 
@@ -151,6 +162,11 @@ function _createInMemory(sessionId) {
       lastDatasetTitle: null,
       lastExamId: null,
       lastExamTitle: null,
+      lastSurveyId: null,
+      lastSurveyTitle: null,
+      lastSurveySlug: null,
+      lastTestGroupId: null,
+      lastTestGroupTitle: null,
       lastParticipantCount: 0,
       resources: [],
     },
@@ -207,6 +223,20 @@ async function _sync(sessionId) {
           collectedData: s._collectedData || {},
           wizardState: s.wizardState || null,
           pendingConfirmation: s.pendingConfirmation,
+          // BUG FIX: "last created …" shortcuts were in-memory only and
+          // were lost on restart/eviction. Now persisted on every sync.
+          lastTestBankId: s.memory?.lastTestBankId || null,
+          lastTestBankTitle: s.memory?.lastTestBankTitle || null,
+          lastDatasetId: s.memory?.lastDatasetId || null,
+          lastDatasetTitle: s.memory?.lastDatasetTitle || null,
+          lastExamId: s.memory?.lastExamId || null,
+          lastExamTitle: s.memory?.lastExamTitle || null,
+          lastSurveyId: s.memory?.lastSurveyId || null,
+          lastSurveyTitle: s.memory?.lastSurveyTitle || null,
+          lastSurveySlug: s.memory?.lastSurveySlug || null,
+          lastTestGroupId: s.memory?.lastTestGroupId || null,
+          lastTestGroupTitle: s.memory?.lastTestGroupTitle || null,
+          lastParticipantCount: s.memory?.lastParticipantCount || 0,
           lastActivity: new Date(),
         },
       },

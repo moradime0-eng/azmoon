@@ -324,10 +324,17 @@ async function executeRequest(messages, overrides = {}, extractMode = "json") {
 
   const requestedModel = overrides.model || cfg.model;
   const dynamicFree = await getDynamicFreeModels();
+  // BUG FIX: trying every free model (often 20+) with retries made a single
+  // request hang for many minutes. Cap the cascade; the first models are
+  // enough in practice and rate-limited ones are skipped instantly.
+  const MAX_MODELS_TO_TRY = Math.max(
+    1,
+    parseInt(process.env.AI_MAX_MODELS_TO_TRY || "10", 10)
+  );
   const modelsToTry = [
     requestedModel,
     ...dynamicFree.filter((m) => m !== requestedModel),
-  ];
+  ].slice(0, MAX_MODELS_TO_TRY);
 
   const headers = {
     Authorization: `Bearer ${cfg.apiKey}`,
@@ -416,6 +423,9 @@ async function executeRequest(messages, overrides = {}, extractMode = "json") {
         lastError = err;
         if (err.message.includes("403") || err.message.includes("blocked"))
           throw err;
+        // BUG FIX: a JSON-extraction failure for this model will not be
+        // fixed by retrying the same model — move to the next model.
+        if (err.message.includes("Could not extract valid JSON")) break;
         if (attempt < cfg.maxRetries && !err.message.includes("skipped")) {
           await sleep(cfg.retryDelay * Math.pow(2, attempt - 1));
         }

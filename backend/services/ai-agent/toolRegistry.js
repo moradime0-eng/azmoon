@@ -141,6 +141,29 @@ const TOOLS = {
     sampleRequest: "Upload this PDF file for processing",
   },
 
+  createSurvey: {
+    name: "createSurvey",
+    description:
+      "Create a survey template (پرسشنامه/نظرسنجی), optionally with AI-generated Likert questions",
+    category: "generation",
+    parameters: {
+      title: { type: "string", required: true, description: "Survey title" },
+      organization: { type: "string", required: false, default: "" },
+      description: { type: "string", required: false, default: "" },
+      topics: { type: "string", required: false, description: "Topic used for AI question generation" },
+      questionCount: { type: "number", required: false, default: 10, min: 1, max: 30 },
+      generateQuestions: { type: "boolean", required: false, default: false },
+      accessMode: {
+        type: "string",
+        required: false,
+        default: "public",
+        enum: ["public", "restricted"],
+      },
+    },
+    action: "surveyAction",
+    sampleRequest: "عنوان: پرسشنامه رضایت مشتری — با ۱۵ سوال بساز",
+  },
+
   searchKnowledge: {
     name: "searchKnowledge",
     description: "Search uploaded documents for relevant information",

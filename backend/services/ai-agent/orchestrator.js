@@ -1203,7 +1203,253 @@ async function _logAction(sessionId, message, intent, startTime) {
 // Intent patterns
 // ════════════════════════════════════════════════════════
 
+
+// ════════════════════════════════════════════════════════
+// Manage-resource parsing (update / delete / add-question …)
+// BUG FIX: previously the agent had NO edit/delete intents at all —
+// edit requests fell through to free-chat and the LLM only *described*
+// the change instead of performing it. crudAction already implemented
+// update/delete for every resource; it was simply unreachable from chat.
+// ════════════════════════════════════════════════════════
+
+const _RESOURCE_KEYWORDS = [
+  ["testbank", /(بانک\s*سوال|بانک\s*ازمون|بانک\s*آزمون|testbank|question\s*bank)/i],
+  ["dataset", /(دیتاست|dataset|پاسخنامه|پاسخ\s*نامه)/i],
+  ["survey", /(پرسشنامه|نظرسنجی|survey)/i],
+  ["testgroup", /(گروه\s*آزمون|گروه\s*ازمون|testgroup|test\s*group)/i],
+  ["exam", /(آزمون|ازمون|امتحان|exam)/i],
+  ["participant", /(شرکت\s*کننده|شرکتکننده|participant)/i],
+];
+
+function _detectResourceType(text) {
+  for (const [type, re] of _RESOURCE_KEYWORDS) {
+    if (re.test(text)) return type;
+  }
+  return null;
+}
+
+/**
+ * Detect manage intents (edit/delete/add-question/remove-question).
+ * Returns { op, resourceType } or null.
+ */
+function _detectManageIntent(message) {
+  const text = String(message || "").trim();
+  if (!text) return null;
+
+  const resourceType = _detectResourceType(text);
+  if (!resourceType) return null;
+
+  const isDelete = /(حذف|پاک\s*کن|از\s*بین\s*ببر|delete|remove|erase)/i.test(text);
+  const isUpdate =
+    /(ویرایش|اصلاح|تغییر\s*(بده|بدهید|کن|کنید)?|عوض\s*کن|نامش\s*را|عنوانش\s*را|rename|update|edit|modify)/i.test(
+      text
+    ) ||
+    /(غیرفعال\s*کن|فعال\s*کن|عمومی\s*کن|خصوصی\s*کن|محدود\s*کن)/i.test(text);
+  const wantsAddQuestion =
+    resourceType === "testbank" &&
+    /(سوال|سؤال|question).{0,40}(اضافه|اضافه\s*کن|جدید\s*بساز|جدید\s*اضافه)|به\s*(این\s*)?(بانک|بانک\s*سوال).{0,30}(سوال|سؤال).{0,20}(اضافه|اضافه\s*کن)/i.test(
+      text
+    );
+  const wantsRemoveQuestion =
+    resourceType === "testbank" &&
+    isDelete &&
+    /(سوال|سؤال|question)/i.test(text);
+
+  if (wantsRemoveQuestion) return { op: "remove_question", resourceType };
+  if (wantsAddQuestion) return { op: "add_question", resourceType };
+  if (isDelete) return { op: "delete", resourceType };
+  if (isUpdate) return { op: "update", resourceType };
+  return null;
+}
+
+function _parseManageRef(message, resourceType) {
+  const text = String(message || "");
+  const ref = {};
+
+  const hex = text.match(/\b([0-9a-fA-F]{24})\b/);
+  if (hex) ref.id = hex[1];
+
+  if (/(آخرین|همین|این|اون|آن)/i.test(text) && !ref.id) {
+    // Only treat as "latest" when it is not followed by a quoted title.
+    if (!/«[^»]+»/.test(text)) ref.latest = true;
+  }
+
+  const quoted =
+    text.match(/«([^»]{2,80})»/) || text.match(/"([^"]{2,80})"/);
+  if (quoted) ref.title = quoted[1].trim();
+
+  if (!ref.title) {
+    const patterns = [
+      /(?:بانک\s*سوال|دیتاست|آزمون|ازمون|پرسشنامه|نظرسنجی|گروه\s*آزمون)\s*(?:با\s*نام|به\s*نام|نام|عنوان)\s*[:：]?\s*«?([^«»"\n]{2,60})/i,
+      /(?:بانک\s*سوال|دیتاست|آزمون|ازمون|پرسشنامه|نظرسنجی|گروه\s*آزمون)\s+«?([^«»"\n]{2,60}?)(?:\s*(?:را|رو)\s|$)/,
+    ];
+    for (const re of patterns) {
+      const m = text.match(re);
+      if (m && m[1]) {
+        let t = m[1].trim().replace(/\s+/g, " ");
+        // Drop trailing verbs captured accidentally.
+        t = t
+          .replace(/\s*(را|رو|حذف|ویرایش|تغییر|اصلاح).*$/, "")
+          .trim();
+        const stopWords = [
+          "را",
+          "رو",
+          "حذف",
+          "ویرایش",
+          "بساز",
+          "ایجاد",
+          "جدید",
+          "آخرین",
+          "این",
+          "همین",
+        ];
+        if (t && !stopWords.includes(t)) {
+          ref.title = t.slice(0, 60);
+          break;
+        }
+      }
+    }
+  }
+
+  return ref;
+}
+
+function _parseManageFields(message) {
+  const text = String(message || "");
+  const fields = {};
+  const grab = (re) => {
+    const m = text.match(re);
+    return m && m[1] ? m[1].trim() : null;
+  };
+
+  const newTitle =
+    grab(/(?:عنوان|نام)\s*(?:جدید)?\s*[:：=]\s*([^\n،,]{2,80})/i) ||
+    grab(/(?:عنوان|نام).*?(?:را|به)\s+(?:به\s+)?«?([^«»"\n]{2,80}?)(?:«?\s*(?:تغییر|عوض|rename)|$)/i) ||
+    grab(/rename\s*(?:to)?\s*[:：]?\s*([^\n]{2,80})/i);
+  // Special form: «عنوان X را به Y تغییر بده»
+  const renameMatch = text.match(
+    /(?:عنوان|نام)\s+(?:آن|این|او).{0,30}?(?:را\s+)?به\s+«?([^«»"\n]{2,80}?)(?:«?\s*(?:تغییر|عوض)|$)/i
+  );
+  if (newTitle) fields.title = newTitle.replace(/\s+/g, " ").trim();
+  else if (renameMatch && renameMatch[1])
+    fields.title = renameMatch[1].trim().replace(/\s+/g, " ");
+
+  const desc = grab(/(?:توضیحات|شرح|description)\s*[:：=]\s*([^\n]{2,300})/i);
+  if (desc) fields.description = desc;
+
+  const org = grab(/(?:سازمان|organization)\s*[:：=]\s*([^\n،,]{2,80})/i);
+  if (org) fields.organization = org;
+
+  if (/غیرفعال/.test(text)) fields.isActive = false;
+  else if (/(فعال\s*کن|فعالش\s*کن)/.test(text)) fields.isActive = true;
+
+  if (/خصوصی\s*کن/.test(text)) fields.isPublic = false;
+  else if (/عمومی\s*کن/.test(text)) fields.isPublic = true;
+
+  if (/دسترسی\s*محدود|محدود\s*کن/.test(text))
+    fields.accessMode = "restricted";
+  else if (/دسترسی\s*عمومی/.test(text)) fields.accessMode = "public";
+
+  const dur = grab(/(?:مدت(?:\s*زمان)?|duration)\s*[:：=]?\s*(\d{1,3})/i);
+  if (dur) fields.duration = parseInt(dur, 10);
+
+  const pass = grab(/(?:نمره\s*قبولی|pass\s*threshold|حد\s*نصاب)\s*[:：=]?\s*(\d{1,3})/i);
+  if (pass) fields.passThreshold = parseInt(pass, 10);
+
+  const est = grab(/(?:زمان\s*تخمینی|estimated)\s*[:：=]?\s*(\d{1,3})/i);
+  if (est) fields.estimatedMinutes = parseInt(est, 10);
+
+  // Participant fields
+  const name = grab(/(?:نام\s*(?:کامل)?|full\s*name)\s*[:：=]\s*([^\n،,]{2,60})/i);
+  if (!fields.title && name) fields.fullName = name;
+  const phone = grab(/(?:موبایل|تلفن|phone)\s*[:：=]?\s*([0-9۰-۹\s-]{10,15})/i);
+  if (phone) fields.phoneNumber = phone.replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[\s-]/g, "");
+  const nc = grab(/(?:کد\s*ملی|national\s*code)\s*[:：=]?\s*([0-9۰-۹]{10})/i);
+  if (nc) fields.nationalCode = nc.replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+
+  return fields;
+}
+
+function _parseBankQuestionFromMessage(message) {
+  const text = String(message || "");
+  // Explicit test-question form: «سوال: ... گزینه‌ها: a|b|c|d پاسخ صحیح: b»
+  const qmRaw = text.match(/(?:سوال|سؤال|question)\s*[:：]\s*([^\n]{3,500})/i);
+  // Single-line forms put options on the same line — cut the question text
+  // where the options/answer sections start.
+  const qm = qmRaw
+    ? [
+        qmRaw[0],
+        qmRaw[1]
+          .split(/(?:گزینه‌ها|گزینه ها|options?|پاسخ\s*صحیح|correct(?:\s*answer)?)\s*[:：]/i)[0]
+          .trim(),
+      ]
+    : null;
+  const om = text.match(/(?:گزینه‌ها|گزینه ها|options?)\s*[:：]\s*([^\n]+)/i);
+  const cm = text.match(/(?:پاسخ\s*صحیح|جواب\s*صحیح|correct(?:\s*answer)?)\s*[:：]\s*([^\n]+)/i);
+  const qText =
+    (qm && qm[1].trim()) ||
+    (() => {
+      const quoted = text.match(/«([^»]{5,500})»/);
+      return quoted ? quoted[1].trim() : "";
+    })();
+  if (!qText) return null;
+
+  const rawOptions = om
+    ? om[1]
+        .split(/[|،,]/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+  const correctRaw = cm ? cm[1].trim() : "";
+  const letters = { "۱": 0, "۲": 1, "۳": 2, "۴": 3, "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3, "الف": 0, "ب": 1, "ج": 2, "د": 3 };
+  let correctIdx = -1;
+  if (correctRaw) {
+    const key = correctRaw.toLowerCase().replace(/[.)]/g, "").trim();
+    if (key in letters) correctIdx = letters[key];
+    else {
+      const found = rawOptions.findIndex((o) => o.trim() === correctRaw);
+      if (found >= 0) correctIdx = found;
+    }
+  }
+
+  const isNumerical = /(عددی|numerical|محاسبه)/i.test(text);
+  const isDescriptive = /(تشریحی|descriptive)/i.test(text) || !rawOptions.length;
+  if (isNumerical) {
+    return {
+      questionText: qText,
+      questionType: "numerical",
+      options: [],
+      weight: 1,
+      order: 0,
+      unit: "",
+      answerGuide: correctRaw || "",
+    };
+  }
+  if (isDescriptive) {
+    return {
+      questionText: qText,
+      questionType: "descriptive",
+      options: [],
+      weight: 1,
+      order: 0,
+      answerGuide: correctRaw || "",
+    };
+  }
+  return {
+    questionText: qText,
+    questionType: "test",
+    options: rawOptions.map((t, i) => ({ text: t, isCorrect: i === correctIdx })),
+    weight: 1,
+    order: 0,
+    answerGuide: "",
+  };
+}
+
 const INTENT_PATTERNS = {
+  // Edit/delete/add-question intents are detected by _detectManageIntent()
+  // (special-cased at the top of detectIntent) because they also need the
+  // resource type. This entry only keeps the priority loop consistent.
+  manage_resource: [/(ویرایش|حذف|تغییر|اصلاح|update|edit|delete)/i],
   export_resource: [
     /(خروجی|دانلود|export|download)\s*(اکسل|excel|فایل|xlsx)/i,
     /(اکسل|excel)\s*(بده|بگیر|بساز|خروجی|دانلود)/i,
@@ -1277,6 +1523,7 @@ const INTENT_PATTERNS = {
     /participant\s*(to|into)\s*(exam|test)/i,
   ],
   list: [
+    /(لیست|نمایش|show|list|مشاهده)\s*(پرسشنامه|نظرسنجی|survey|گروه\s*آزمون)/i,
     /(لیست|نمایش|show|list|مشاهده|ببین|بده|نشون)\s*(بانک|testbank|dataset|دیتاست|آزمون|exam|شرکت|participant|نتیجه|result)/i,
     /لیست\s*(آزمون|شرکت|بانک|دیتاست|نتیجه)/i,
     /وضعیت\s*سیستم/i,
@@ -1290,6 +1537,19 @@ const INTENT_PATTERNS = {
     /کل\s*(بانک|دیتاست|آزمون)/i,
   ],
   help: [/^(راهنما|help|کمک|چه\s*کار)/i, /چه\s*کارهایی/i],
+  create_survey: [
+    /(پرسشنامه|نظرسنجی|survey)\s*(جدید|بساز|ایجاد|ساخت|create|make)/i,
+    /(بساز|ایجاد|ساخت|create|make)\s*(یک\s*)?(پرسشنامه|نظرسنجی|survey)/i,
+    /پرسشنامه\s*بساز/i,
+    /نظرسنجی\s*بساز/i,
+    /(پرسشنامه|نظرسنجی|survey).{0,80}(بساز|ایجاد\s*کن|ساخت|create|make)/i,
+    /(عنوان\s*[:：].*(پرسشنامه|نظرسنجی))/i,
+  ],
+  create_testgroup: [
+    /(گروه\s*آزمون|testgroup|test\s*group)\s*(جدید|بساز|ایجاد|ساخت|create)/i,
+    /(بساز|ایجاد|ساخت|create)\s*(یک\s*)?(گروه\s*آزمون|testgroup)/i,
+    /(گروه\s*آزمون|testgroup).{0,60}(بساز|ایجاد|ساخت|create)/i,
+  ],
   upload_file: [
     /^(آپلود|upload)\s+(فایل|file)/i,
     /فایل\s*(آپلود|upload)\s*(کن|کنید)/i,
@@ -1298,10 +1558,13 @@ const INTENT_PATTERNS = {
 };
 
 const INTENT_PRIORITY_ORDER = [
+  "manage_resource",
   "export_resource",
   "generate_excel",
   "create_testbank",
   "create_dataset",
+  "create_survey",
+  "create_testgroup",
   "create_exam",
   "import_participants",
   "list",
@@ -1311,6 +1574,10 @@ const INTENT_PRIORITY_ORDER = [
 
 function detectIntent(message) {
   if (!message || typeof message !== "string") return "chat";
+
+  // Manage (edit/delete/add-question) must win over create/export/list —
+  // e.g. «آخرین آزمون را حذف کن» is a delete, not an export.
+  if (_detectManageIntent(message)) return "manage_resource";
 
   if (
     /^آخرین\s*(بانک\s*سوال|دیتاست|آزمون).{0,20}(نشان|ببین|مشاهده|بده\s*ببینم)/i.test(
@@ -1532,6 +1799,31 @@ class AiAgentOrchestrator {
       );
     }
 
+    if (currentIntent === "manage_resource" && currentStep === "gathering_info") {
+      return this._handleManageInfoGathering(
+        message,
+        sessionId,
+        language,
+        frontendContext
+      );
+    }
+
+    if (currentIntent === "create_survey" && currentStep === "gathering_info") {
+      return this._handleCreateSurveyGathering(message, sessionId, language, model);
+    }
+
+    if (
+      currentIntent === "create_testgroup" &&
+      currentStep === "gathering_info"
+    ) {
+      return this._handleCreateTestGroupGathering(
+        message,
+        sessionId,
+        language,
+        model
+      );
+    }
+
     if (currentIntent && currentStep === "gathering_info") {
       return this._handleInfoGathering(
         message,
@@ -1552,6 +1844,27 @@ class AiAgentOrchestrator {
     }
     if (pendingConfirmLate && _isNegativeResponse(message)) {
       return this._handleReject(sessionId, language);
+    }
+
+    // BUG FIX: survey/testgroup/manage messages containing the word «سوال»
+    // were hijacked by the direct-testbank checks below. Route them first.
+    if (_detectManageIntent(message)) {
+      return this._handleManageResource(
+        message,
+        sessionId,
+        language,
+        model,
+        frontendContext
+      );
+    }
+    {
+      const earlyIntent = detectIntent(message);
+      if (earlyIntent === "create_survey") {
+        return this._handleCreateSurvey(message, sessionId, language, model);
+      }
+      if (earlyIntent === "create_testgroup") {
+        return this._handleCreateTestGroup(message, sessionId, language, model);
+      }
     }
 
     if (_isStructuredTestBankForm(message)) {
@@ -1650,6 +1963,18 @@ class AiAgentOrchestrator {
         return this._handleList(message, sessionId, language);
       case "upload_file":
         return this._handleFileRequest(language);
+      case "manage_resource":
+        return this._handleManageResource(
+          message,
+          sessionId,
+          language,
+          model,
+          frontendContext
+        );
+      case "create_survey":
+        return this._handleCreateSurvey(message, sessionId, language, model);
+      case "create_testgroup":
+        return this._handleCreateTestGroup(message, sessionId, language, model);
       case "create_exam":
         return this._startExamWizard(
           message,
@@ -2569,6 +2894,16 @@ class AiAgentOrchestrator {
         session.memory.lastExamTitle = frontendContext.lastExam.title || "";
         changed = true;
       }
+      if (frontendContext.lastSurvey?.id && !session.memory.lastSurveyId) {
+        session.memory.lastSurveyId = frontendContext.lastSurvey.id;
+        session.memory.lastSurveyTitle = frontendContext.lastSurvey.title || "";
+        changed = true;
+      }
+      if (frontendContext.lastTestGroup?.id && !session.memory.lastTestGroupId) {
+        session.memory.lastTestGroupId = frontendContext.lastTestGroup.id;
+        session.memory.lastTestGroupTitle = frontendContext.lastTestGroup.title || "";
+        changed = true;
+      }
       if (frontendContext.createdResources?.length > 0) {
         const res = frontendContext.createdResources;
         if (!session.memory.lastTestBankId) {
@@ -3011,6 +3346,874 @@ class AiAgentOrchestrator {
   // ✅ FIX: _handleConfirm — با step=null بعد از موفقیت
   // ════════════════════════════════════════════════════════
 
+
+  // ════════════════════════════════════════════════════════
+  // Manage resources: edit / delete / add-question (NEW)
+  // ════════════════════════════════════════════════════════
+
+  _resourceLabel(type, language) {
+    const isFa = language === "fa";
+    const fa = {
+      testbank: "بانک سوال",
+      dataset: "دیتاست",
+      exam: "آزمون",
+      survey: "پرسشنامه",
+      testgroup: "گروه آزمون",
+      participant: "شرکت‌کننده",
+    };
+    const en = {
+      testbank: "Question Bank",
+      dataset: "Dataset",
+      exam: "Exam",
+      survey: "Survey",
+      testgroup: "Test Group",
+      participant: "Participant",
+    };
+    return isFa ? fa[type] || type : en[type] || type;
+  }
+
+  async _listManageCandidates(resourceType, limit = 5) {
+    try {
+      const crudAction = require("./actions/crudAction");
+      if (resourceType === "testbank") {
+        const r = await crudAction.listTestBanks({ limit });
+        return (r.items || []).map((i) => i.title);
+      }
+      if (resourceType === "dataset") {
+        const r = await crudAction.listDatasets({ limit });
+        return (r.items || []).map((i) => i.title);
+      }
+      if (resourceType === "exam") {
+        const r = await crudAction.listExams({ limit });
+        return (r.items || []).map((i) => i.title);
+      }
+      if (resourceType === "survey") {
+        const surveyAction = require("./actions/surveyAction");
+        const r = await surveyAction.listSurveys({ limit });
+        return (r.items || []).map((i) => i.title);
+      }
+      if (resourceType === "testgroup") {
+        const r = await crudAction.listTestGroups({ limit });
+        return (r.items || []).map((i) => i.name);
+      }
+      if (resourceType === "participant") {
+        const r = await crudAction.listParticipants({ limit });
+        return (r.items || []).map((i) => i.fullName);
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  async _resolveManageTarget(ref, resourceType, sessionId, frontendContext) {
+    const crudAction = require("./actions/crudAction");
+    let session = null;
+    try {
+      session = await ConversationManager.getOrCreateSession(sessionId);
+    } catch (_) {}
+    const memory = session?.memory || {};
+
+    const memoryRef = {
+      testbank: { id: memory.lastTestBankId, title: memory.lastTestBankTitle },
+      dataset: { id: memory.lastDatasetId, title: memory.lastDatasetTitle },
+      exam: { id: memory.lastExamId, title: memory.lastExamTitle },
+      survey: { id: memory.lastSurveyId, title: memory.lastSurveyTitle },
+      testgroup: {
+        id: memory.lastTestGroupId,
+        title: memory.lastTestGroupTitle,
+      },
+      participant: { id: null, title: null },
+    }[resourceType] || { id: null, title: null };
+
+    const frontendRef = {
+      testbank: frontendContext?.lastTestBank,
+      dataset: frontendContext?.lastDataset,
+      exam: frontendContext?.lastExam,
+    }[resourceType];
+
+    async function getById(id) {
+      if (!id) return null;
+      try {
+        if (resourceType === "testbank") {
+          const d = await crudAction.getTestBank({ id });
+          return { id: String(id), title: d.title || d.item?.title || "" };
+        }
+        if (resourceType === "dataset") {
+          const d = await crudAction.getDataset({ id });
+          return { id: String(id), title: d.title || d.item?.title || "" };
+        }
+        if (resourceType === "exam") {
+          const d = await crudAction.getExam({ id });
+          return { id: String(id), title: d.title || d.item?.title || "" };
+        }
+        if (resourceType === "survey") {
+          const surveyAction = require("./actions/surveyAction");
+          const d = await surveyAction.getSurvey({ id });
+          return { id: String(id), title: d.title || "" };
+        }
+        if (resourceType === "testgroup") {
+          const TestGroup = require("../../models/TestGroup");
+          const g = await TestGroup.findById(id).select("name").lean();
+          return g ? { id: String(g._id), title: g.name } : null;
+        }
+        if (resourceType === "participant") {
+          const Participant = require("../../models/Participant");
+          const pp = await Participant.findById(id)
+            .select("fullName")
+            .lean();
+          return pp ? { id: String(pp._id), title: pp.fullName } : null;
+        }
+      } catch (_) {
+        return null;
+      }
+      return null;
+    }
+
+    if (ref?.id) {
+      const byId = await getById(ref.id);
+      if (byId) return byId;
+    }
+
+    if (ref?.latest) {
+      const memId = memoryRef.id || frontendRef?.id;
+      if (memId) {
+        const byId = await getById(memId);
+        if (byId) return byId;
+        return {
+          id: String(memId),
+          title: memoryRef.title || frontendRef?.title || "",
+        };
+      }
+      // Fall back to the newest record in the database.
+      try {
+        if (resourceType === "testbank") {
+          const r = await crudAction.listTestBanks({ limit: 1 });
+          const it = r.items?.[0];
+          if (it) return { id: it.id, title: it.title };
+        } else if (resourceType === "dataset") {
+          const r = await crudAction.listDatasets({ limit: 1 });
+          const it = r.items?.[0];
+          if (it) return { id: it.id, title: it.title };
+        } else if (resourceType === "exam") {
+          const r = await crudAction.listExams({ limit: 1 });
+          const it = r.items?.[0];
+          if (it) return { id: it.id, title: it.title };
+        } else if (resourceType === "survey") {
+          const surveyAction = require("./actions/surveyAction");
+          const r = await surveyAction.listSurveys({ limit: 1 });
+          const it = r.items?.[0];
+          if (it) return { id: it.id, title: it.title };
+        } else if (resourceType === "testgroup") {
+          const r = await crudAction.listTestGroups({ limit: 1 });
+          const it = r.items?.[0];
+          if (it) return { id: it.id, title: it.name };
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    if (ref?.title) {
+      const query = String(ref.title).trim();
+      try {
+        if (resourceType === "testbank") {
+          const r = await crudAction.listTestBanks({ search: query, limit: 5 });
+          const items = r.items || [];
+          const exact = items.find(
+            (i) => String(i.title).toLowerCase() === query.toLowerCase()
+          );
+          const pick = exact || items[0];
+          if (pick) return { id: pick.id, title: pick.title };
+        } else if (resourceType === "exam") {
+          const r = await crudAction.listExams({ search: query, limit: 5 });
+          const items = r.items || [];
+          const exact = items.find(
+            (i) => String(i.title).toLowerCase() === query.toLowerCase()
+          );
+          const pick = exact || items[0];
+          if (pick) return { id: pick.id, title: pick.title };
+        } else if (resourceType === "survey") {
+          const surveyAction = require("./actions/surveyAction");
+          const d = await surveyAction.getSurvey({ title: query });
+          return { id: d.resourceId, title: d.title };
+        } else if (resourceType === "dataset") {
+          const Dataset = require("../../models/Dataset");
+          const rx = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+          const rows = await Dataset.find({ title: rx })
+            .sort({ createdAt: -1 })
+            .limit(5)
+            .lean();
+          const exact =
+            rows.find((x) => String(x.title).toLowerCase() === query.toLowerCase()) ||
+            rows[0];
+          if (exact) return { id: String(exact._id), title: exact.title };
+        } else if (resourceType === "testgroup") {
+          const TestGroup = require("../../models/TestGroup");
+          const rx = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+          const rows = await TestGroup.find({ name: rx })
+            .sort({ createdAt: -1 })
+            .limit(5)
+            .lean();
+          const exact =
+            rows.find((x) => String(x.name).toLowerCase() === query.toLowerCase()) ||
+            rows[0];
+          if (exact) return { id: String(exact._id), title: exact.name };
+        } else if (resourceType === "participant") {
+          const Participant = require("../../models/Participant");
+          const digits = query.replace(/\D/g, "");
+          const rows = digits.length >= 10
+            ? await Participant.find({ phoneNumber: digits }).limit(5).lean()
+            : await Participant.find({
+                fullName: new RegExp(
+                  query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+                  "i"
+                ),
+              })
+                .sort({ createdAt: -1 })
+                .limit(5)
+                .lean();
+          if (rows.length) return { id: String(rows[0]._id), title: rows[0].fullName };
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    return null;
+  }
+
+  _buildManageSummary(data, language) {
+    const isFa = language === "fa";
+    const label = this._resourceLabel(data.resourceType, language);
+    const title = data.resourceTitle || data.resourceId || "";
+    const confirmLine = isFa
+      ? "\n\n**آیا تأیید می‌کنید؟** پاسخ: **بله** / **نه**"
+      : "\n\n**Do you confirm?** Reply: **yes** / **no**";
+    const lines = [];
+
+    if (data.op === "delete") {
+      lines.push(
+        isFa
+          ? `⚠️ **حذف ${label} «${title}»**`
+          : `⚠️ **Delete ${label} "${title}"**`
+      );
+      if (data.force)
+        lines.push(isFa ? "🔥 حذف اجباری (همراه وابستگی‌ها)" : "🔥 Force delete");
+      lines.push(
+        isFa
+          ? "این عملیات قابل بازگشت نیست."
+          : "This operation cannot be undone."
+      );
+    } else if (data.op === "update") {
+      lines.push(
+        isFa
+          ? `✏️ **ویرایش ${label} «${title}»**`
+          : `✏️ **Edit ${label} "${title}"**`
+      );
+      const f = data.fields || {};
+      const human = {
+        title: isFa ? "عنوان جدید" : "New title",
+        description: isFa ? "توضیحات" : "Description",
+        organization: isFa ? "سازمان" : "Organization",
+        isActive: isFa ? "وضعیت فعال" : "Active",
+        isPublic: isFa ? "عمومی بودن" : "Public",
+        duration: isFa ? "مدت زمان (دقیقه)" : "Duration (min)",
+        passThreshold: isFa ? "نمره قبولی" : "Pass threshold",
+        accessMode: isFa ? "نحوه دسترسی" : "Access mode",
+        estimatedMinutes: isFa ? "زمان تخمینی (دقیقه)" : "Estimated minutes",
+        fullName: isFa ? "نام کامل" : "Full name",
+        phoneNumber: isFa ? "شماره موبایل" : "Phone",
+        nationalCode: isFa ? "کد ملی" : "National code",
+        name: isFa ? "نام جدید" : "New name",
+      };
+      for (const [k, v] of Object.entries(f)) {
+        if (v === undefined) continue;
+        const val =
+          v === true ? (isFa ? "بله" : "yes") : v === false ? (isFa ? "خیر" : "no") : v;
+        lines.push(`  • ${human[k] || k}: ${val}`);
+      }
+    } else if (data.op === "add_question") {
+      const q = data.question || {};
+      lines.push(
+        isFa
+          ? `➕ **افزودن سوال به ${label} «${title}»**`
+          : `➕ **Add question to ${label} "${title}"**`
+      );
+      lines.push(`\n📝 ${q.questionText || ""}`);
+      lines.push(
+        isFa
+          ? `نوع: ${q.questionType || "test"}`
+          : `Type: ${q.questionType || "test"}`
+      );
+      if (Array.isArray(q.options) && q.options.length) {
+        q.options.forEach((o, i) => {
+          lines.push(`  ${i + 1}. ${o.text}${o.isCorrect ? " ✅" : ""}`);
+        });
+      }
+    } else if (data.op === "remove_question") {
+      lines.push(
+        isFa
+          ? `🗑 **حذف سوال از ${label} «${title}»**`
+          : `🗑 **Remove question from ${label} "${title}"**`
+      );
+      if (data.questionIndex)
+        lines.push(isFa ? `شماره سوال: ${data.questionIndex}` : `Question #: ${data.questionIndex}`);
+      if (data.questionId)
+        lines.push(`\`${data.questionId}\``);
+    }
+
+    lines.push(`📋 ID: \`${data.resourceId}\``);
+    return lines.join("\n") + confirmLine;
+  }
+
+  async _prepareManageConfirmation(manageData, sessionId, language) {
+    await ConversationManager.setPendingConfirmation(sessionId, {
+      intent: "manage_resource",
+      data: manageData,
+    });
+    const summary = this._buildManageSummary(manageData, language);
+    await ConversationManager.addMessage(sessionId, "assistant", summary);
+    return { reply: summary, action: "awaiting_confirmation", intent: "manage_resource" };
+  }
+
+  async _askManageInfo(sessionId, language, collectedPatch, text, wizardField) {
+    await ConversationManager.setIntent(sessionId, "manage_resource", {
+      step: "gathering_info",
+      missingFields: [wizardField || "target"],
+    });
+    await ConversationManager.setCollectedData(sessionId, collectedPatch);
+    await ConversationManager.addMessage(sessionId, "assistant", text);
+    return {
+      reply: text,
+      action: "asking_info",
+      intent: "manage_resource",
+      missingField: wizardField || "target",
+      wizard: { field: wizardField || "target" },
+    };
+  }
+
+  async _continueManage(parts, sessionId, language) {
+    const { op, resourceType, target, fields, question, questionIndex, questionId, force } = parts;
+    const isFa = language === "fa";
+    const label = this._resourceLabel(resourceType, language);
+
+    if (op === "delete") {
+      return this._prepareManageConfirmation(
+        { op, resourceType, resourceId: target.id, resourceTitle: target.title, force: !!force },
+        sessionId,
+        language
+      );
+    }
+
+    if (op === "update") {
+      if (!fields || !Object.keys(fields).length) {
+        const text = isFa
+          ? [
+              `✏️ **چه چیزی از ${label} «${target.title}» ویرایش شود؟**`,
+              "",
+              "مثال‌ها (همه در یک پیام):",
+              "  • `عنوان=بانک سوال جدید من`",
+              "  • `توضیحات=این یک توضیح کوتاه است`",
+              "  • `غیرفعال کن` یا `فعال کن`",
+              resourceType === "exam"
+                ? "  • `مدت=۶۰` و `نمره قبولی=۵۰`"
+                : "",
+              resourceType === "survey"
+                ? "  • `دسترسی محدود` یا `عمومی کن`"
+                : "",
+              "",
+              "یا فقط **عنوان جدید** را بنویسید.",
+            ]
+              .filter(Boolean)
+              .join("\n")
+          : `What should change in ${label} "${target.title}"? e.g. title=New Title, or just send the new title.`;
+        return this._askManageInfo(
+          sessionId,
+          language,
+          {
+            manageOp: "update",
+            resourceType,
+            manageStage: "awaiting_fields",
+            targetId: target.id,
+            targetTitle: target.title,
+            force: !!force,
+          },
+          text,
+          "fields"
+        );
+      }
+      return this._prepareManageConfirmation(
+        { op, resourceType, resourceId: target.id, resourceTitle: target.title, fields },
+        sessionId,
+        language
+      );
+    }
+
+    if (op === "add_question") {
+      if (!question) {
+        const text = isFa
+          ? [
+              `➕ **متن سوال جدید برای ${label} «${target.title}» را بفرستید:**`,
+              "",
+              "مثال سوال تستی (همه در یک پیام):",
+              "```",
+              "سوال: پایتخت ایران چیست؟",
+              "گزینه‌ها: تهران|مشهد|اصفهان|شیراز",
+              "پاسخ صحیح: تهران",
+              "```",
+              "برای سوال تشریحی فقط متن سوال را بنویسید؛ برای عددی بنویسید: `عددی`",
+            ].join("\n")
+          : "Send the new question text (e.g. Question: ... Options: a|b|c|d Correct answer: a).";
+        return this._askManageInfo(
+          sessionId,
+          language,
+          {
+            manageOp: "add_question",
+            resourceType: "testbank",
+            manageStage: "awaiting_question",
+            targetId: target.id,
+            targetTitle: target.title,
+          },
+          text,
+          "question"
+        );
+      }
+      return this._prepareManageConfirmation(
+        { op, resourceType: "testbank", resourceId: target.id, resourceTitle: target.title, question },
+        sessionId,
+        language
+      );
+    }
+
+    if (op === "remove_question") {
+      if (!questionIndex && !questionId) {
+        const text = isFa
+          ? `🗑 شماره سوالی که از ${label} «${target.title}» حذف شود را بنویسید (مثلاً: ۳).`
+          : "Send the question number to remove.";
+        return this._askManageInfo(
+          sessionId,
+          language,
+          {
+            manageOp: "remove_question",
+            resourceType: "testbank",
+            manageStage: "awaiting_question_index",
+            targetId: target.id,
+            targetTitle: target.title,
+          },
+          text,
+          "questionIndex"
+        );
+      }
+      return this._prepareManageConfirmation(
+        {
+          op,
+          resourceType: "testbank",
+          resourceId: target.id,
+          resourceTitle: target.title,
+          questionIndex: questionIndex || null,
+          questionId: questionId || null,
+        },
+        sessionId,
+        language
+      );
+    }
+
+    return this._freeChat("", sessionId, language);
+  }
+
+  async _handleManageResource(message, sessionId, language, model, frontendContext) {
+    const manage = _detectManageIntent(message);
+    if (!manage) return this._freeChat(message, sessionId, language, model, Date.now());
+    const { op, resourceType } = manage;
+    const isFa = language === "fa";
+    const label = this._resourceLabel(resourceType, language);
+    const force = /(حذف\s*اجباری|اجباری.*حذف|force)/i.test(message);
+
+    const ref = _parseManageRef(message, resourceType);
+    let fields = _parseManageFields(message);
+    if (resourceType === "participant" && fields.title && !fields.fullName) {
+      fields.fullName = fields.title;
+      delete fields.title;
+    }
+
+    let question = op === "add_question" ? _parseBankQuestionFromMessage(message) : null;
+    let questionIndex = null;
+    let questionId = null;
+    if (op === "remove_question") {
+      const hexes = [...String(message).matchAll(/\b([0-9a-fA-F]{24})\b/g)].map((m) => m[1]);
+      if (hexes.length > 1) questionId = hexes[1];
+      const numMatch = String(message).match(/(?:سوال|سؤال|question)\s*(?:شماره\s*)?(\d{1,4})/i);
+      if (numMatch) questionIndex = parseInt(numMatch[1], 10);
+    }
+
+    const target = await this._resolveManageTarget(ref, resourceType, sessionId, frontendContext).catch(() => null);
+    if (!target) {
+      const candidates = await this._listManageCandidates(resourceType);
+      const text = isFa
+        ? [
+            `❓ **کدام ${label}؟**`,
+            "",
+            candidates.length
+              ? `موارد موجود:\n${candidates.map((c, i) => `  ${i + 1}. ${c}`).join("\n")}\n`
+              : "هنوز موردی ثبت نشده است.",
+            "عنوان دقیق، شناسه (ObjectId) یا عبارت «آخرین " + label + "» را بفرستید.",
+          ]
+            .filter(Boolean)
+            .join("\n")
+        : `Which ${label}? Send its exact title, ID, or "latest ${label}".`;
+      return this._askManageInfo(
+        sessionId,
+        language,
+        {
+          manageOp: op,
+          resourceType,
+          manageStage: "awaiting_target",
+          pendingFields: fields,
+          pendingQuestion: question,
+          force,
+        },
+        text,
+        "target"
+      );
+    }
+
+    return this._continueManage(
+      { op, resourceType, target, fields, question, questionIndex, questionId, force },
+      sessionId,
+      language
+    );
+  }
+
+  async _handleManageInfoGathering(message, sessionId, language, frontendContext) {
+    const isFa = language === "fa";
+    const collected = ConversationManager.getCollectedData(sessionId) || {};
+    const op = collected.manageOp;
+    const resourceType = collected.resourceType;
+    if (!op || !resourceType) {
+      await ConversationManager.setStep(sessionId, null);
+      return this._freeChat(message, sessionId, language, null, Date.now());
+    }
+
+    const stage = collected.manageStage;
+    const force = !!collected.force;
+
+    if (stage === "awaiting_target") {
+      let ref = _parseManageRef(message, resourceType);
+      if (!ref.id && !ref.title && !ref.latest) {
+        const plain = String(message || "").trim();
+        if (plain.length >= 2) ref.title = plain.slice(0, 60);
+      }
+      const target = await this._resolveManageTarget(ref, resourceType, sessionId, frontendContext).catch(() => null);
+      if (!target) {
+        const label = this._resourceLabel(resourceType, language);
+        const candidates = await this._listManageCandidates(resourceType);
+        const text = isFa
+          ? `❓ چنین ${label}ی پیدا نشد.${candidates.length ? `\nموجودها:\n${candidates.map((c, i) => `  ${i + 1}. ${c}`).join("\n")}` : ""}\n\nعنوان دقیق یا شناسه را دوباره بفرستید.`
+          : "Not found. Send the exact title or ID again.";
+        return this._askManageInfo(
+          sessionId,
+          language,
+          { ...collected, manageStage: "awaiting_target" },
+          text,
+          "target"
+        );
+      }
+      const fields = { ...(collected.pendingFields || {}), ..._parseManageFields(message) };
+      if (resourceType === "participant" && fields.title && !fields.fullName) {
+        fields.fullName = fields.title;
+        delete fields.title;
+      }
+      const question =
+        op === "add_question"
+          ? collected.pendingQuestion || _parseBankQuestionFromMessage(message)
+          : null;
+      return this._continueManage(
+        { op, resourceType, target, fields, question, force },
+        sessionId,
+        language
+      );
+    }
+
+    const target = { id: collected.targetId, title: collected.targetTitle };
+
+    if (stage === "awaiting_fields") {
+      let fields = _parseManageFields(message);
+      if (!Object.keys(fields).length) {
+        const plain = String(message || "").trim();
+        if (resourceType === "participant") fields.fullName = plain;
+        else fields.title = plain;
+      }
+      if (resourceType === "participant" && fields.title && !fields.fullName) {
+        fields.fullName = fields.title;
+        delete fields.title;
+      }
+      return this._continueManage({ op, resourceType, target, fields, force }, sessionId, language);
+    }
+
+    if (stage === "awaiting_question") {
+      let question = _parseBankQuestionFromMessage(message);
+      if (!question) {
+        const plain = String(message || "").trim();
+        question = {
+          questionText: plain,
+          questionType: /تستی|test/i.test(message) ? "test" : /عددی|numerical/i.test(message) ? "numerical" : "descriptive",
+          options: [],
+          weight: 1,
+          order: 0,
+          answerGuide: "",
+        };
+      }
+      return this._continueManage({ op, resourceType, target, question }, sessionId, language);
+    }
+
+    if (stage === "awaiting_question_index") {
+      const numMatch = String(message).match(/(\d{1,4})/);
+      const hex = String(message).match(/\b([0-9a-fA-F]{24})\b/);
+      return this._continueManage(
+        {
+          op,
+          resourceType,
+          target,
+          questionIndex: numMatch ? parseInt(numMatch[1], 10) : null,
+          questionId: hex ? hex[1] : null,
+        },
+        sessionId,
+        language
+      );
+    }
+
+    // Unknown stage — restart manage flow with the new message.
+    return this._handleManageResource(message, sessionId, language, null, frontendContext);
+  }
+
+  _parseSurveyParams(message) {
+    const text = String(message || "");
+    const grab = (re) => {
+      const m = text.match(re);
+      return m && m[1] ? m[1].trim() : null;
+    };
+    let title =
+      grab(/(?:عنوان)\s*[:：=]\s*([^\n]{2,80})/i) ||
+      grab(/«([^»]{2,80})»/) ||
+      grab(/(?:پرسشنامه|نظرسنجی)\s*(?:با\s*نام|به\s*نام|نام)\s*[:：]?\s*([^،,\n]{2,60})/i);
+    if (!title) {
+      const m = text.match(/(?:بساز|ایجاد|ساخت|create|make).{0,30}?(?:پرسشنامه|نظرسنجی|survey)\s+(?:به\s*نام\s*)?([^،,\n]{2,60})/i);
+      if (m) {
+        title = m[1]
+          .replace(/\s*(با|همراه|دارای).*(سوال|سؤال).*$/, "")
+          .replace(/\s*(بساز|ایجاد).*$/, "")
+          .trim();
+      }
+    }
+    const organization = grab(/(?:سازمان|organization)\s*[:：=]\s*([^\n،,]{2,80})/i);
+    const description = grab(/(?:توضیحات|شرح)\s*[:：=]\s*([^\n]{2,300})/i);
+    const topics = grab(/(?:موضوع|topics?)\s*[:：=]\s*([^\n]{2,200})/i);
+    const count = _parseFlexibleCount(text);
+    const wantsQuestions =
+      /(سوال|سؤال|question)/i.test(text) &&
+      /(بساز|تولید|بده|همراه|خودکار|هوش)/i.test(text);
+    return {
+      title: title || "",
+      organization: organization || "",
+      description: description || "",
+      topics: topics || title || "",
+      questionCount: count || 10,
+      count: count || 10,
+      generateQuestions: wantsQuestions || !!count,
+      accessMode: /دسترسی\s*محدود|محدود/.test(text) ? "restricted" : "public",
+    };
+  }
+
+  async _showSurveyConfirmation(params, sessionId, language) {
+    const isFa = language === "fa";
+    const summary = isFa
+      ? [
+          "📋 **خلاصه پرسشنامه**",
+          "",
+          `عنوان: ${params.title || "---"}`,
+          params.organization ? `سازمان: ${params.organization}` : null,
+          params.description ? `توضیحات: ${params.description}` : null,
+          `تولید خودکار سوالات با هوش مصنوعی: ${params.generateQuestions ? `${params.questionCount || 10} سوال` : "خیر"}`,
+          `نحوه دسترسی: ${params.accessMode === "restricted" ? "محدود" : "عمومی"}`,
+          "",
+          "**آیا تأیید می‌کنید؟** پاسخ: **بله** / **نه**",
+        ]
+          .filter(Boolean)
+          .join("\n")
+      : [
+          "📋 **Survey summary**",
+          "",
+          `Title: ${params.title || "---"}`,
+          params.organization ? `Organization: ${params.organization}` : null,
+          `AI-generated questions: ${params.generateQuestions ? `${params.questionCount || 10}` : "no"}`,
+          "",
+          "**Do you confirm?** Reply: **yes** / **no**",
+        ]
+          .filter(Boolean)
+          .join("\n");
+    await ConversationManager.setPendingConfirmation(sessionId, {
+      intent: "create_survey",
+      data: params,
+    });
+    await ConversationManager.addMessage(sessionId, "assistant", summary);
+    return { reply: summary, action: "awaiting_confirmation", intent: "create_survey" };
+  }
+
+  async _handleCreateSurvey(message, sessionId, language, model) {
+    const isFa = language === "fa";
+    const params = this._parseSurveyParams(message);
+    if (!params.title) {
+      await ConversationManager.setIntent(sessionId, "create_survey", {
+        step: "gathering_info",
+        missingFields: ["title"],
+      });
+      await ConversationManager.setCollectedData(sessionId, { surveyDraft: params });
+      const text = isFa
+        ? [
+            "📋 **برای ساخت پرسشنامه، عنوان را در یک پیام بفرستید:**",
+            "",
+            "مثال:",
+            "```",
+            "عنوان: پرسشنامه رضایت مشتری",
+            "سازمان: شرکت نمونه",
+            "با ۱۵ سوال، سوالات را خودت بساز",
+            "```",
+            "یا فقط عنوان پرسشنامه را بنویسید.",
+          ].join("\n")
+        : "Send the survey title (e.g. Title: Customer satisfaction survey, with 15 AI-generated questions).";
+      await ConversationManager.addMessage(sessionId, "assistant", text);
+      return { reply: text, action: "asking_info", intent: "create_survey", wizard: { field: "title" } };
+    }
+    return this._showSurveyConfirmation(params, sessionId, language);
+  }
+
+  async _handleCreateSurveyGathering(message, sessionId, language, model) {
+    const collected = ConversationManager.getCollectedData(sessionId) || {};
+    const draft = collected.surveyDraft || {};
+    const parsed = this._parseSurveyParams(message);
+    const merged = {
+      ...draft,
+      ...parsed,
+      title: parsed.title || draft.title || String(message || "").trim(),
+      organization: parsed.organization || draft.organization || "",
+      description: parsed.description || draft.description || "",
+      topics: parsed.topics || draft.topics || "",
+      generateQuestions:
+        parsed.generateQuestions || draft.generateQuestions || false,
+      questionCount: parsed.questionCount || draft.questionCount || 10,
+      count: parsed.count || draft.count || 10,
+      accessMode: parsed.accessMode || draft.accessMode || "public",
+    };
+    if (!merged.title || merged.title.length < 2) {
+      return this._handleCreateSurvey(message, sessionId, language, model);
+    }
+    return this._showSurveyConfirmation(merged, sessionId, language);
+  }
+
+  _parseTestGroupParams(message) {
+    const text = String(message || "");
+    const grab = (re) => {
+      const m = text.match(re);
+      return m && m[1] ? m[1].trim() : null;
+    };
+    let name =
+      grab(/(?:نام\s*(?:گروه)?|عنوان)\s*[:：=]\s*([^\n]{2,80})/i) ||
+      grab(/«([^»]{2,80})»/) ||
+      grab(/(?:گروه\s*آزمون)\s*(?:با\s*نام|به\s*نام|نام)\s*[:：]?\s*([^،,\n]{2,60})/i);
+    const organization = grab(/(?:سازمان|organization)\s*[:：=]\s*([^\n،,]{2,80})/i);
+    const description = grab(/(?:توضیحات|شرح)\s*[:：=]\s*([^\n]{2,300})/i);
+    return {
+      name: name || "",
+      organization: organization || "",
+      description: description || "",
+    };
+  }
+
+  async _showTestGroupConfirmation(params, sessionId, language) {
+    const isFa = language === "fa";
+    const summary = isFa
+      ? [
+          "📋 **خلاصه گروه آزمون**",
+          "",
+          `نام گروه: ${params.name || "---"}`,
+          `سازمان: ${params.organization || "---"}`,
+          params.description ? `توضیحات: ${params.description}` : null,
+          "",
+          "**آیا تأیید می‌کنید؟** پاسخ: **بله** / **نه**",
+        ]
+          .filter(Boolean)
+          .join("\n")
+      : `📋 Test group: ${params.name} / ${params.organization}\n\n**Do you confirm?** **yes** / **no**`;
+    await ConversationManager.setPendingConfirmation(sessionId, {
+      intent: "create_testgroup",
+      data: params,
+    });
+    await ConversationManager.addMessage(sessionId, "assistant", summary);
+    return { reply: summary, action: "awaiting_confirmation", intent: "create_testgroup" };
+  }
+
+  async _handleCreateTestGroup(message, sessionId, language, model) {
+    const isFa = language === "fa";
+    const params = this._parseTestGroupParams(message);
+    if (!params.name || !params.organization) {
+      await ConversationManager.setIntent(sessionId, "create_testgroup", {
+        step: "gathering_info",
+        missingFields: [!params.name ? "name" : "organization"].filter(Boolean),
+      });
+      await ConversationManager.setCollectedData(sessionId, { testGroupDraft: params });
+      const text = isFa
+        ? [
+            "👥 **برای ساخت گروه آزمون، نام گروه و سازمان را در یک پیام بفرستید:**",
+            "",
+            "مثال:",
+            "```",
+            "نام گروه: آزمون‌های ورودی ۱۴۰۵",
+            "سازمان: دانشگاه نمونه",
+            "```",
+          ].join("\n")
+        : "Send group name and organization, e.g. Name: Exams 2026, Organization: Example University.";
+      await ConversationManager.addMessage(sessionId, "assistant", text);
+      return { reply: text, action: "asking_info", intent: "create_testgroup", wizard: { field: !params.name ? "name" : "organization" } };
+    }
+    return this._showTestGroupConfirmation(params, sessionId, language);
+  }
+
+  async _handleCreateTestGroupGathering(message, sessionId, language, model) {
+    const collected = ConversationManager.getCollectedData(sessionId) || {};
+    const draft = collected.testGroupDraft || {};
+    const parsed = this._parseTestGroupParams(message);
+    const merged = {
+      name: parsed.name || draft.name || "",
+      organization: parsed.organization || draft.organization || "",
+      description: parsed.description || draft.description || "",
+    };
+    // Plain-text replies fill whichever field is still missing, in order.
+    const plain = String(message || "").trim();
+    if (!merged.name && plain.length >= 2 && !/نام|سازمان/.test(message)) merged.name = plain;
+    else if (merged.name && !merged.organization && plain.length >= 2 && !/سازمان/.test(message) && !parsed.organization) merged.organization = plain;
+    if (!merged.name || !merged.organization) {
+      return this._handleCreateTestGroup(message, sessionId, language, model);
+    }
+    return this._showTestGroupConfirmation(merged, sessionId, language);
+  }
+
+  // Capabilities catalogue served to the frontend chat page
+  // (GET /api/ai/agent/capabilities) so the UI stays in sync with the agent.
+  getCapabilities() {
+    return [
+      { id: "create_testbank", icon: "school", color: "#6366F1", category: "ساخت", titleFa: "ساخت بانک سوال", titleEn: "Create question bank", exampleFa: "یک بانک سوال ریاضی با ۲۰ سوال تستی و سطح متوسط بساز", exampleEn: "Create a math question bank with 20 medium test questions", sendable: true },
+      { id: "create_exam", icon: "assignment", color: "#0EA5E9", category: "ساخت", titleFa: "ساخت آزمون", titleEn: "Create exam", exampleFa: "یک آزمون بساز", exampleEn: "Create an exam", sendable: true },
+      { id: "create_dataset", icon: "dataset", color: "#F59E0B", category: "ساخت", titleFa: "ساخت دیتاست / پاسخنامه", titleEn: "Create dataset", exampleFa: "برای آخرین بانک سوال یک دیتاست بساز", exampleEn: "Create a dataset for the latest question bank", sendable: true },
+      { id: "create_survey", icon: "poll", color: "#EC4899", category: "ساخت", titleFa: "ساخت پرسشنامه", titleEn: "Create survey", exampleFa: "عنوان: پرسشنامه رضایت مشتری — با ۱۵ سوال، سوالات را خودت بساز", exampleEn: "Title: Customer satisfaction survey — generate 15 questions", sendable: true },
+      { id: "create_testgroup", icon: "groups", color: "#10B981", category: "ساخت", titleFa: "ساخت گروه آزمون", titleEn: "Create test group", exampleFa: "نام گروه: آزمون‌های ورودی ۱۴۰۵ — سازمان: دانشگاه نمونه", exampleEn: "Name: Entrance exams 2026 — Organization: Example University", sendable: true },
+      { id: "update_resource", icon: "edit", color: "#8B5CF6", category: "ویرایش", titleFa: "ویرایش هر بخش", titleEn: "Edit anything", exampleFa: "آخرین بانک سوال را ویرایش کن: عنوان=بانک ریاضی جدید", exampleEn: "Edit the latest question bank: title=New Math Bank", sendable: false },
+      { id: "delete_resource", icon: "delete", color: "#EF4444", category: "حذف", titleFa: "حذف با تأیید", titleEn: "Delete with confirmation", exampleFa: "آخرین آزمون را حذف کن", exampleEn: "Delete the latest exam", sendable: false },
+      { id: "add_question", icon: "help_center", color: "#14B8A6", category: "ویرایش", titleFa: "افزودن سوال به بانک", titleEn: "Add question to bank", exampleFa: "به آخرین بانک سوال یک سوال اضافه کن: سوال: پایتخت ایران چیست؟ گزینه‌ها: تهران|مشهد|اصفهان پاسخ صحیح: تهران", exampleEn: "Add a question to the latest bank: Question: Capital of Iran? Options: Tehran|Mashhad Correct: Tehran", sendable: true },
+      { id: "participants", icon: "person_add", color: "#06B6D4", category: "شرکت‌کننده", titleFa: "شرکت‌کننده", titleEn: "Participants", exampleFa: "به آخرین آزمون شرکت‌کننده اضافه کن: نام=علی رضایی موبایل=09121234567 کد ملی=0012345678", exampleEn: "Add participant to the latest exam: name=Ali Rezaei phone=...", sendable: false },
+      { id: "list", icon: "list", color: "#64748B", category: "اطلاعات", titleFa: "لیست و آمار سیستم", titleEn: "List & system stats", exampleFa: "وضعیت سیستم را نشان بده", exampleEn: "Show system overview", sendable: true },
+      { id: "export", icon: "download", color: "#84CC16", category: "خروجی", titleFa: "خروجی اکسل", titleEn: "Excel export", exampleFa: "خروجی اکسل آخرین بانک سوال را بده", exampleEn: "Export the latest question bank to Excel", sendable: true },
+      { id: "upload_file", icon: "upload_file", color: "#F97316", category: "فایل", titleFa: "ساخت سوال از فایل", titleEn: "Questions from file", exampleFa: "از این فایل بانک سوال بساز", exampleEn: "Create a question bank from this file", sendable: false },
+      { id: "chat", icon: "smart_toy", color: "#6366F1", category: "گفتگو", titleFa: "چت آزاد و پرسش از فایل‌ها", titleEn: "Free chat & ask files", exampleFa: "بر اساس فایل آپلودشده یک برنامه مطالعه بنویس", exampleEn: "Write a study plan based on the uploaded file", sendable: false },
+    ];
+  }
+
   async _handleConfirm(sessionId, language, model) {
     const confirmation = ConversationManager.getPendingConfirmation(sessionId);
     if (!confirmation) {
@@ -3321,6 +4524,199 @@ class AiAgentOrchestrator {
           };
         }
 
+        case "manage_resource": {
+          const crudAction = require("./actions/crudAction");
+          const surveyAction = require("./actions/surveyAction");
+          const op = data.op;
+          const rType = data.resourceType;
+          const rid = data.resourceId;
+          const f = data.fields || {};
+          let m = null;
+
+          if (op === "update") {
+            if (rType === "testbank")
+              m = await crudAction.updateTestBank({
+                id: rid,
+                title: f.title,
+                description: f.description,
+                testType: f.testType,
+                questionMode: f.questionMode,
+                isActive: f.isActive,
+              });
+            else if (rType === "dataset")
+              m = await crudAction.updateDataset({
+                id: rid,
+                title: f.title,
+                description: f.description,
+              });
+            else if (rType === "exam")
+              m = await crudAction.updateExam({ id: rid, ...f });
+            else if (rType === "survey")
+              m = await surveyAction.updateSurvey({ id: rid, ...f });
+            else if (rType === "testgroup")
+              m = await crudAction.updateTestGroup({
+                id: rid,
+                name: f.name || f.title,
+                organization: f.organization,
+                description: f.description,
+                isActive: f.isActive,
+              });
+            else if (rType === "participant")
+              m = await crudAction.updateParticipant({
+                id: rid,
+                fullName: f.fullName || f.title,
+                phoneNumber: f.phoneNumber,
+                nationalCode: f.nationalCode,
+                isActive: f.isActive,
+              });
+          } else if (op === "delete") {
+            const force = !!data.force;
+            if (rType === "testbank")
+              m = await crudAction.deleteTestBank({ id: rid, force });
+            else if (rType === "dataset")
+              m = await crudAction.deleteDataset({ id: rid, force });
+            else if (rType === "exam")
+              m = await crudAction.deleteExam({ id: rid, force });
+            else if (rType === "survey")
+              m = await surveyAction.deleteSurvey({ id: rid, force });
+            else if (rType === "testgroup")
+              m = await crudAction.deleteTestGroup({ id: rid, force });
+            else if (rType === "participant")
+              m = await crudAction.removeParticipant({ participantId: rid });
+          } else if (op === "add_question") {
+            m = await crudAction.addQuestionToTestBank({
+              testBankId: rid,
+              question: data.question,
+            });
+          } else if (op === "remove_question") {
+            m = await crudAction.removeQuestionFromTestBank({
+              testBankId: rid,
+              questionId: data.questionId || undefined,
+              index: data.questionIndex || undefined,
+            });
+          }
+
+          if (!m) throw new Error("عملیات پشتیبانی نمی‌شود.");
+
+          result = {
+            resourceType: m.resourceType || rType,
+            resourceId: m.resourceId || rid,
+            title: m.title || data.resourceTitle,
+            questionCount: m.questionCount,
+            testCode: m.testCode,
+            slug: m.slug,
+            updatedFields: m.updatedFields,
+            deletedResults: m.deletedResults,
+            deletedResponses: m.deletedResponses,
+            deletedDatasets: m.deletedDatasets,
+          };
+
+          await ConversationManager.rememberResource(
+            sessionId,
+            rType,
+            result.resourceId,
+            result.title,
+            { questionCount: result.questionCount }
+          );
+
+          reply =
+            language === "fa"
+              ? [
+                  `✅ ${m.message}`,
+                  result.questionCount !== undefined
+                    ? `📊 تعداد سوالات: ${result.questionCount}`
+                    : null,
+                  result.updatedFields
+                    ? `🛠 فیلدهای تغییرکرده: ${result.updatedFields.join("، ")}`
+                    : null,
+                  `📋 شناسه: \`${result.resourceId}\``,
+                ]
+                  .filter(Boolean)
+                  .join("\n")
+              : [
+                  `✅ ${m.message}`,
+                  result.questionCount !== undefined
+                    ? `📊 Questions: ${result.questionCount}`
+                    : null,
+                  `📋 ID: \`${result.resourceId}\``,
+                ]
+                  .filter(Boolean)
+                  .join("\n");
+          break;
+        }
+
+        case "create_survey": {
+          const surveyAction = require("./actions/surveyAction");
+          result = await surveyAction.createSurvey({
+            ...data,
+            language,
+            model,
+          });
+          await ConversationManager.rememberResource(
+            sessionId,
+            "survey",
+            result.resourceId,
+            result.title,
+            { slug: result.slug, questionCount: result.questionCount }
+          );
+          // Keep the slug shortcut so «آخرین پرسشنامه» resolves later.
+          {
+            const sess = await ConversationManager.getOrCreateSession(sessionId);
+            if (sess?.memory) {
+              sess.memory.lastSurveySlug = result.slug;
+              await ConversationManager._sync(sessionId);
+            }
+          }
+          reply =
+            language === "fa"
+              ? [
+                  `✅ **پرسشنامه «${result.title}» ایجاد شد.**`,
+                  result.questionCount
+                    ? `📊 تعداد سوال: ${result.questionCount}`
+                    : null,
+                  result.slug ? `🔗 slug: \`${result.slug}\`` : null,
+                  `📋 شناسه: \`${result.resourceId}\``,
+                  "",
+                  "می‌توانید از بخش پرسشنامه‌ها آن را ویرایش و فعال کنید.",
+                ]
+                  .filter(Boolean)
+                  .join("\n")
+              : [
+                  `✅ **Survey "${result.title}" created.**`,
+                  result.questionCount
+                    ? `📊 Questions: ${result.questionCount}`
+                    : null,
+                  result.slug ? `🔗 slug: \`${result.slug}\`` : null,
+                  `📋 ID: \`${result.resourceId}\``,
+                ]
+                  .filter(Boolean)
+                  .join("\n");
+          break;
+        }
+
+        case "create_testgroup": {
+          const crudAction = require("./actions/crudAction");
+          result = await crudAction.createTestGroup({ ...data });
+          await ConversationManager.rememberResource(
+            sessionId,
+            "testgroup",
+            result.resourceId,
+            result.title,
+            {}
+          );
+          reply =
+            language === "fa"
+              ? [
+                  `✅ **گروه آزمون «${result.title}» ایجاد شد.**`,
+                  `📋 شناسه: \`${result.resourceId}\``,
+                ].join("\n")
+              : [
+                  `✅ **Test group "${result.title}" created.**`,
+                  `📋 ID: \`${result.resourceId}\``,
+                ].join("\n");
+          break;
+        }
+
         default:
           reply = language === "fa" ? "عملیات نامشخص." : "Unknown operation.";
           break;
@@ -3345,6 +4741,14 @@ class AiAgentOrchestrator {
           participantCount: result.participantCount,
           startTimeJalali: result.startTimeJalali,
           startTimeISO: result.startTimeISO,
+          testCode: result.testCode,
+          slug: result.slug,
+          updatedFields: result.updatedFields,
+          deletedResults: result.deletedResults,
+          deletedResponses: result.deletedResponses,
+          deletedDatasets: result.deletedDatasets,
+          stageCount: result.stageCount,
+          answerCount: result.answerCount,
           imported: result.imported,
           skipped: result.skipped,
           errors: result.errors,
@@ -3882,7 +5286,17 @@ class AiAgentOrchestrator {
             "👥 **فایل اکسل شرکت‌کننده‌ها**: فایل را آپلود کن",
             "📄 **ساخت سوال از فایل**: فایل را آپلود کن و بنویس: «از این فایل بانک سوال بساز»",
             "📋 **لیست**: «لیست آزمون‌ها»",
+            "📋 **پرسشنامه‌ها**: «لیست پرسشنامه‌ها»",
             "📊 **Excel**: «فایل اکسل بانک سوال را بده»",
+            "",
+            "✏️ **ویرایش (جدید)**: «آخرین بانک سوال را ویرایش کن: عنوان=بانک جدید»",
+            "✏️ **ویرایش آزمون**: «آزمون [شناسه] را ویرایش کن: مدت=۶۰ نمره قبولی=۵۰»",
+            "✏️ **غیرفعال‌کردن**: «آخرین آزمون را غیرفعال کن»",
+            "🗑 **حذف (با تأیید)**: «آخرین دیتاست را حذف کن»",
+            "➕ **افزودن سوال**: «به آخرین بانک سوال سوال اضافه کن: سوال: ... گزینه‌ها: الف|ب پاسخ صحیح: الف»",
+            "📋 **پرسشنامه**: «عنوان: پرسشنامه رضایت مشتری — با ۱۵ سوال، سوالات را خودت بساز»",
+            "👥 **گروه آزمون**: «نام گروه: ورودی ۱۴۰۵ سازمان: دانشگاه نمونه»",
+            "👤 **شرکت‌کننده تکی**: «شرکت‌کننده اضافه کن: نام=علی رضایی موبایل=09121234567 کد ملی=0012345678»",
           ].join("\n")
         : [
             "🤖 **AI Exam Assistant**",
@@ -3904,8 +5318,9 @@ class AiAgentOrchestrator {
     const lastBankMatch = /آخرین\s*(بانک\s*سوال|testbank)/i.test(message);
     const lastDatasetMatch = /آخرین\s*دیتاست/i.test(message);
     const lastExamMatch = /آخرین\s*آزمون/i.test(message);
+    const lastSurveyMatch = /آخرین\s*(پرسشنامه|نظرسنجی|survey)/i.test(message);
 
-    if (lastBankMatch || lastDatasetMatch || lastExamMatch) {
+    if (lastBankMatch || lastDatasetMatch || lastExamMatch || lastSurveyMatch) {
       const session = await ConversationManager.getOrCreateSession(sessionId);
       const memory = session.memory || {};
 
@@ -4062,6 +5477,8 @@ class AiAgentOrchestrator {
       const showTB = wantsTB || showAll;
       const showDS = wantsDS || showAll;
       const showEX = wantsEX || showAll;
+      const showSurvey = wantsSurvey || showAll;
+      const showGroup = wantsGroup;
       const showParts = wantsParts;
 
       const requestedLimit = (() => {
@@ -4084,6 +5501,7 @@ class AiAgentOrchestrator {
                 `  • گروه آزمون: ${overview.testGroups}`,
                 `  • شرکت‌کننده: ${overview.participants}`,
                 `  • نتیجه: ${overview.results}`,
+                `  • پرسشنامه: ${overview.surveys || 0} (${overview.surveyResponses || 0} پاسخ)`,
               ].join("\n")
             : `📊 Banks: ${overview.testBanks} | Datasets: ${overview.datasets} | Exams: ${overview.exams}`,
         );
@@ -4175,6 +5593,50 @@ class AiAgentOrchestrator {
             );
           } else {
             lines.push(isFa ? "  (موردی یافت نشد)" : "  (none)");
+          }
+          lines.push("");
+        }
+
+        if (showSurvey) {
+          try {
+            const surveyAction = require("./actions/surveyAction");
+            const res = await surveyAction.listSurveys({ limit: requestedLimit });
+            const items = res.items || [];
+            lines.push(
+              isFa
+                ? `📋 **پرسشنامه‌ها (${items.length}):**`
+                : `📋 **Surveys (${items.length}):**`
+            );
+            if (items.length > 0) {
+              items.forEach((sv, i) =>
+                lines.push(
+                  `  ${i + 1}. ${sv.title} — ${sv.questionCount || 0} سوال${sv.isActive ? " ✅" : ""} \`/${sv.slug}\``
+                )
+              );
+            } else {
+              lines.push(isFa ? "  (موردی یافت نشد)" : "  (none)");
+            }
+          } catch (err) {
+            lines.push(isFa ? "❌ خطا در دریافت پرسشنامه‌ها." : "❌ Error fetching surveys.");
+          }
+          lines.push("");
+        }
+
+        if (showGroup) {
+          try {
+            const crudAction = require("./actions/crudAction");
+            const res = await crudAction.listTestGroups({ limit: requestedLimit });
+            const items = res.items || [];
+            lines.push(isFa ? "👥 **گروه‌های آزمون:**" : "👥 **Test Groups:**");
+            if (items.length > 0) {
+              items.forEach((g, i) =>
+                lines.push(`  ${i + 1}. ${g.name} — ${g.organization || ""} (${g.testCount || 0} آزمون)`)
+              );
+            } else {
+              lines.push(isFa ? "  (موردی یافت نشد)" : "  (none)");
+            }
+          } catch (err) {
+            lines.push(isFa ? "❌ خطا در دریافت گروه‌ها." : "❌ Error fetching groups.");
           }
           lines.push("");
         }

@@ -660,7 +660,81 @@ async function getModels(req, res) {
   }
 }
 
+// ── POST /api/ai/grade-descriptive ──────────────────────
+async function gradeDescriptive(req, res) {
+  try {
+    if (!req.body.question || typeof req.body.question !== "object") {
+      return sendError(res, "question object is required", 400);
+    }
+    const userAnswer =
+      optionalString(req.body.userAnswer) ||
+      optionalString(req.body.answer) ||
+      optionalString(req.body.studentAnswer);
+    if (!userAnswer) return sendError(res, "userAnswer is required", 400);
+
+    const result = await aiService.gradeDescriptiveAnswer({
+      question: req.body.question,
+      userAnswer,
+      maxScore: req.body.maxScore,
+      rubric: optionalString(req.body.rubric) || undefined,
+      language: parseLanguage(req.body.language),
+      model: optionalString(req.body.model) || undefined,
+    });
+    return sendSuccess(res, result);
+  } catch (err) {
+    return handleAIError(res, err);
+  }
+}
+
+// ── POST /api/ai/analyze-results ────────────────────────
+async function analyzeResults(req, res) {
+  try {
+    const results = req.body.results || req.body.testResults;
+    if (!Array.isArray(results) || results.length === 0) {
+      return sendError(res, "results array is required", 400);
+    }
+    const result = await aiService.analyzeTestResults({
+      results,
+      examTitle: optionalString(req.body.examTitle),
+      language: parseLanguage(req.body.language),
+      model: optionalString(req.body.model) || undefined,
+    });
+    return sendSuccess(res, result);
+  } catch (err) {
+    return handleAIError(res, err);
+  }
+}
+
+// ── POST /api/ai/extract-questions ──────────────────────
+// Body: { text, language?, count?, topic?, questionType?, model? }
+// For binary files use the agent upload endpoint (PDF/Word/Excel…).
+async function extractQuestions(req, res) {
+  try {
+    const text = optionalString(req.body.text);
+    if (!text) return sendError(res, "text is required", 400);
+    const result = await aiService.extractQuestionsFromPDF({
+      text,
+      language: parseLanguage(req.body.language),
+      count: parseCount(req.body.count, 10),
+      topic: optionalString(req.body.topic),
+      questionType: parseQuestionType(req.body.questionType),
+      model: optionalString(req.body.model) || undefined,
+    });
+    return sendSuccess(res, {
+      questions: result.questions,
+      count: result.questions.length,
+      warnings: result.warnings,
+      textLength: result.textLength,
+    });
+  } catch (err) {
+    return handleAIError(res, err);
+  }
+}
+
 module.exports = {
+  gradeDescriptive,
+  analyzeResults,
+  extractQuestions,
   chat, // ✅ ADDED
   generateQuestions,
   generateQuestionsExcel,
